@@ -1,0 +1,67 @@
+// Automatic Irrigation with Water Level Monitoring
+#define RELAY_PIN 2           // Water pump relay
+#define WATER_LEVEL_PIN 3     // CQRobot sensor
+#define PUMP_DURATION 5000   // Run pump for 5 seconds when triggered
+
+#define PUMP_ON LOW          // Relay active
+#define PUMP_OFF HIGH          // Relay inactive
+
+unsigned long lastPumpTime = 0;
+unsigned long pumpStartTime = 0;
+bool pumpActive = false;
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(RELAY_PIN, OUTPUT);
+  pinMode(WATER_LEVEL_PIN, INPUT);
+  digitalWrite(RELAY_PIN, PUMP_OFF);  // Pump OFF initially
+  
+  Serial.println("Automatic Irrigation System Started");
+  Serial.println("Monitoring water level...");
+}
+
+void loop() {
+
+  int waterLevel = digitalRead(WATER_LEVEL_PIN);  // HIGH or LOW
+  
+  // Display water status
+  if (waterLevel == HIGH) {
+    Serial.println("Status: Water level OK");
+  } else {
+    if (!pumpActive) {
+      Serial.println("Status: Water level LOW - Refill reservoir!");
+    } else {
+      Serial.println("Refilling reservoir...");
+    }
+  }
+  
+  // Check if it's time to water (every hour as example)
+  unsigned long currentTime = millis();
+  
+  // Water the plants every hour if water is available
+  if (!pumpActive && waterLevel == LOW && 
+      (currentTime - lastPumpTime > 30000)) {  // 3600000ms = 1 hour
+    
+    Serial.println("Starting watering cycle...");
+    digitalWrite(RELAY_PIN, PUMP_ON);
+    pumpActive = true;
+    pumpStartTime = currentTime;
+  }
+  
+  // Turn off pump after duration
+  if (pumpActive && (currentTime - pumpStartTime > PUMP_DURATION)) {
+    Serial.println("Watering complete");
+    digitalWrite(RELAY_PIN, PUMP_OFF);
+    pumpActive = false;
+    lastPumpTime = currentTime;
+  }
+  
+  // Safety: Don't run pump if water is high
+  if (pumpActive && waterLevel == HIGH) {
+    Serial.println("Emergency stop - Water level too low!");
+    digitalWrite(RELAY_PIN, PUMP_OFF);
+    pumpActive = false;
+  }
+
+  delay(1000);  // Check every second
+}

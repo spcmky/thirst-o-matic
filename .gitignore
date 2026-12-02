@@ -1,0 +1,7 @@
+test/build/
+legacy/arduino/test/build/
+.DS_Store
+esphome/secrets.yaml
+esphome/.esphome/
+enclosure/stl/
+enclosure/previews/

@@ -1,0 +1,448 @@
+# Christmas Tree Watering - ESPHome firmware (v3)
+#
+# Board: ESP32 DevKitC (WROOM-32). Wiring: docs/diagrams/wiring-schematic.svg
+# Safety logic: tree_watering.h (unit tested in test/). It runs on the device,
+# so every protection works with Wi-Fi or Home Assistant offline.
+
+substitutions:
+  name: tree-watering
+  friendly_name: Tree Watering
+
+  # GPIO map
+  pin_pump: GPIO25          # MOSFET gate (10k pull-down on board)
+  pin_stand: GPIO32         # Stand level sensor (via 10k/20k divider)
+  pin_reservoir: GPIO34     # Reservoir level sensor (via 10k/20k divider, input-only pin)
+  pin_buzzer: GPIO26        # Active buzzer via S8050
+  pin_led: GPIO14           # Panel status LED
+  pin_button: GPIO13        # Panel button to GND
+
+  # Sensor polarity. "false" = pin reads HIGH when water is present.
+  # Recommended: wire the CQRobot MODE so the output is LOW with water present
+  # and set these to "true" -- then a cut stand-sensor cable reads "water
+  # present" and the pump stays off.
+  stand_inverted: "false"
+  reservoir_inverted: "false"
+
+  # Set to "false" if no reservoir sensor is fitted (reservoir assumed full;
+  # the no-progress lockout still catches an empty bucket).
+  reservoir_installed: "true"
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+  project:
+    name: spcmky.tree-watering
+    version: "3.0.0"
+  includes:
+    - tree_watering.h
+  on_shutdown:
+    then:
+      - output.turn_off: pump_out
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+
+preferences:
+  flash_write_interval: 10s   # Persist lockouts promptly; writes only happen on change
+
+logger:
+  level: INFO
+
+api:
+  encryption:
+    key: !secret api_encryption_key
+
+ota:
+  - platform: esphome
+    encryption: {}
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: "Tree-Watering Setup"
+    password: !secret fallback_ap_password
+
+captive_portal:
+
+web_server:
+  port: 80
+  version: 3
+  ota: false        # Firmware uploads only via encrypted ESPHome OTA
+
+time:
+  - platform: homeassistant
+    id: ha_time
+    on_time:
+      - seconds: 0
+        minutes: 0
+        hours: 0
+        then:
+          - lambda: |-
+              id(runs_today) = 0;
+              id(pump_ms_today) = 0;
+
+# ---------------------------------------------------------------- State
+globals:
+  - id: saved_fault           # Survives reboot so a leak lockout is not cleared by a power blip
+    type: int
+    restore_value: true
+    initial_value: "0"
+  - id: runs_today
+    type: uint32_t
+    restore_value: true
+    initial_value: "0"
+  - id: pump_ms_today
+    type: uint32_t
+    restore_value: true
+    initial_value: "0"
+  - id: pump_ms_lifetime
+    type: uint32_t
+    restore_value: true
+    initial_value: "0"
+
+# ---------------------------------------------------------------- Hardware
+output:
+  - platform: gpio
+    id: pump_out
+    pin: ${pin_pump}
+  - platform: gpio
+    id: buzzer_out
+    pin: ${pin_buzzer}
+  - platform: gpio
+    id: led_out
+    pin: ${pin_led}
+
+binary_sensor:
+  # Raw sensor inputs; debouncing happens in the controller.
+  - platform: gpio
+    id: stand_raw
+    internal: true
+    pin:
+      number: ${pin_stand}
+      inverted: ${stand_inverted}
+  - platform: gpio
+    id: reservoir_raw
+    internal: true
+    pin:
+      number: ${pin_reservoir}
+      inverted: ${reservoir_inverted}
+
+  - platform: gpio
+    id: panel_button
+    internal: true
+    pin:
+      number: ${pin_button}
+      inverted: true
+      mode:
+        input: true
+        pullup: true
+    on_multi_click:
+      - timing:
+          - ON for at least 3s
+        then:
+          - button.press: clear_lockout
+      - timing:
+          - ON for at most 1s
+          - OFF for at least 0.3s
+        then:
+          - switch.turn_on: alarm_mute
+
+  # Published to Home Assistant from the control loop.
+  - platform: template
+    id: pump_running
+    name: Pump running
+    device_class: running
+  - platform: template
+    id: stand_water
+    name: Stand water
+    device_class: moisture
+  - platform: template
+    id: reservoir_empty
+    name: Reservoir empty
+    device_class: problem
+  - platform: template
+    id: locked_out
+    name: Locked out
+    device_class: problem
+
+text_sensor:
+  - platform: template
+    id: state_text
+    name: State
+    icon: mdi:state-machine
+    update_interval: never
+  - platform: template
+    id: fault_text
+    name: Lockout reason
+    icon: mdi:alert-octagon
+    update_interval: never
+
+sensor:
+  - platform: template
+    id: runs_today_s
+    name: Runs today
+    icon: mdi:counter
+    state_class: total_increasing
+    accuracy_decimals: 0
+    update_interval: never
+  - platform: template
+    id: water_today
+    name: Water delivered today
+    unit_of_measurement: mL
+    device_class: volume
+    state_class: total_increasing
+    accuracy_decimals: 0
+    update_interval: never
+  - platform: template
+    id: water_total
+    name: Water delivered total
+    unit_of_measurement: L
+    device_class: water
+    state_class: total_increasing
+    accuracy_decimals: 2
+    update_interval: never
+  - platform: template
+    id: last_run_s
+    name: Last run duration
+    unit_of_measurement: s
+    device_class: duration
+    accuracy_decimals: 1
+    update_interval: never
+  - platform: template
+    id: last_watered
+    name: Last watered
+    device_class: timestamp
+    update_interval: never
+  - platform: template
+    id: no_progress_s
+    name: Runs without progress
+    icon: mdi:alert-circle-outline
+    accuracy_decimals: 0
+    entity_category: diagnostic
+    update_interval: never
+  - platform: wifi_signal
+    name: Wi-Fi signal
+    update_interval: 60s
+  - platform: uptime
+    name: Uptime
+    update_interval: 60s
+
+# ---------------------------------------------------------------- Controls
+switch:
+  - platform: template
+    id: auto_enabled
+    name: Auto watering
+    icon: mdi:sprinkler
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+  - platform: template
+    id: alarm_mute
+    name: Mute alarm
+    icon: mdi:volume-off
+    optimistic: true
+    restore_mode: ALWAYS_OFF
+
+button:
+  - platform: template
+    id: clear_lockout
+    name: Clear lockout
+    icon: mdi:lock-reset
+    on_press:
+      - lambda: |-
+          tree::g_ctl.clear_lockout(millis());
+          id(saved_fault) = 0;
+      - switch.turn_off: alarm_mute
+  - platform: template
+    name: Prime pump
+    icon: mdi:pump
+    on_press:
+      - lambda: tree::g_ctl.request_prime();
+  - platform: restart
+    name: Restart
+  - platform: safe_mode
+    name: Safe mode boot
+
+number:
+  - platform: template
+    id: max_run_s
+    name: Max pump run
+    unit_of_measurement: s
+    min_value: 1
+    max_value: 30
+    step: 1
+    initial_value: 5
+    optimistic: true
+    restore_value: true
+    entity_category: config
+    mode: box
+  - platform: template
+    id: settle_s
+    name: Settle time
+    unit_of_measurement: s
+    min_value: 10
+    max_value: 300
+    step: 5
+    initial_value: 30
+    optimistic: true
+    restore_value: true
+    entity_category: config
+    mode: box
+  - platform: template
+    id: max_no_progress
+    name: Max runs without progress
+    min_value: 1
+    max_value: 10
+    step: 1
+    initial_value: 4
+    optimistic: true
+    restore_value: true
+    entity_category: config
+    mode: box
+  - platform: template
+    id: hourly_cap_s
+    name: Hourly pump cap
+    unit_of_measurement: s
+    min_value: 10
+    max_value: 600
+    step: 5
+    initial_value: 60
+    optimistic: true
+    restore_value: true
+    entity_category: config
+    mode: box
+  - platform: template
+    id: daily_cap_s
+    name: Daily pump cap
+    unit_of_measurement: s
+    min_value: 30
+    max_value: 1800
+    step: 10
+    initial_value: 300
+    optimistic: true
+    restore_value: true
+    entity_category: config
+    mode: box
+  - platform: template
+    id: flow_ml_s
+    name: Pump flow rate
+    unit_of_measurement: mL/s
+    min_value: 1
+    max_value: 200
+    step: 0.5
+    initial_value: 20
+    optimistic: true
+    restore_value: true
+    entity_category: config
+    mode: box
+
+# ---------------------------------------------------------------- Control loop
+interval:
+  - interval: 50ms
+    then:
+      - lambda: |-
+          auto &c = tree::g_ctl;
+          const uint32_t now = millis();
+
+          static bool started = false;
+          static int last_state = -1, last_fault = -1;
+          static int last_flags = -1;
+          static uint32_t seen_runs = 0, seen_ms = 0;
+
+          if (!started) {
+            started = true;
+            c.begin(now);
+            if (id(saved_fault) != 0) c.force_lockout(static_cast<tree::Fault>(id(saved_fault)), now);
+            seen_runs = c.runs_completed;
+            seen_ms = c.pumped_ms_total;
+          }
+
+          // Tuning from HA number entities (persisted on device).
+          c.cfg.max_run_ms = (uint32_t)(id(max_run_s).state * 1000);
+          c.cfg.settle_ms = (uint32_t)(id(settle_s).state * 1000);
+          c.cfg.max_no_progress = (uint8_t) id(max_no_progress).state;
+          c.cfg.hourly_cap_ms = (uint32_t)(id(hourly_cap_s).state * 1000);
+          c.cfg.daily_cap_ms = (uint32_t)(id(daily_cap_s).state * 1000);
+
+          tree::Inputs in;
+          in.stand_water = id(stand_raw).state;
+          in.overflow = false;   // No overflow sensor fitted
+          in.reservoir_water = ${reservoir_installed} ? id(reservoir_raw).state : true;
+          in.leak = false;       // No leak probe fitted
+          in.auto_enabled = id(auto_enabled).state;
+          c.update(now, in);
+
+          // Drive the pump.
+          if (c.pump_on()) id(pump_out).turn_on(); else id(pump_out).turn_off();
+
+          // Persist fault code so lockouts survive reboot.
+          int fault = static_cast<int>(c.fault());
+          if (fault != id(saved_fault)) id(saved_fault) = fault;
+
+          // Publish state changes only.
+          int st = static_cast<int>(c.state());
+          if (st != last_state) {
+            last_state = st;
+            id(state_text).publish_state(tree::state_name(c.state()));
+            id(locked_out).publish_state(c.state() == tree::State::Lockout);
+            ESP_LOGI("tree", "State -> %s", tree::state_name(c.state()));
+          }
+          if (fault != last_fault) {
+            last_fault = fault;
+            id(fault_text).publish_state(tree::fault_text(c.fault()));
+            if (fault) ESP_LOGW("tree", "LOCKOUT: %s", tree::fault_text(c.fault()));
+            id(no_progress_s).publish_state(c.no_progress_runs);
+          }
+          int flags = (c.pump_on() << 0) | (c.stand_water() << 1) | (c.reservoir_empty() << 2);
+          if (flags != last_flags) {
+            last_flags = flags;
+            id(pump_running).publish_state(c.pump_on());
+            id(stand_water).publish_state(c.stand_water());
+            id(reservoir_empty).publish_state(c.reservoir_empty());
+            id(no_progress_s).publish_state(c.no_progress_runs);
+          }
+
+          // Usage stats when a run completes.
+          if (c.runs_completed != seen_runs) {
+            uint32_t ms = c.pumped_ms_total - seen_ms;
+            seen_runs = c.runs_completed;
+            seen_ms = c.pumped_ms_total;
+            id(runs_today) += 1;
+            id(pump_ms_today) += ms;
+            id(pump_ms_lifetime) += ms;
+            const float flow = id(flow_ml_s).state;
+            id(runs_today_s).publish_state(id(runs_today));
+            id(water_today).publish_state(id(pump_ms_today) / 1000.0f * flow);
+            id(water_total).publish_state(id(pump_ms_lifetime) / 1000.0f * flow / 1000.0f);
+            id(last_run_s).publish_state(c.last_run_ms / 1000.0f);
+            auto t = id(ha_time).now();
+            if (t.is_valid()) id(last_watered).publish_state(t.timestamp);
+          }
+
+          // Panel LED: solid = pumping, fast blink = lockout, slow blink = reservoir empty, dim heartbeat = OK.
+          bool led;
+          if (c.state() == tree::State::Lockout) led = (now / 250) % 2;
+          else if (c.pump_on()) led = true;
+          else if (c.reservoir_empty()) led = (now / 1000) % 2;
+          else led = (now % 3000) < 100;
+          if (led) id(led_out).turn_on(); else id(led_out).turn_off();
+
+          // Buzzer: chirp every 10 s on lockout, every 60 s on empty reservoir.
+          bool chirp = false;
+          if (!id(alarm_mute).state) {
+            if (c.state() == tree::State::Lockout) chirp = (now % 10000) < 200;
+            else if (c.reservoir_empty()) chirp = (now % 60000) < 150;
+          }
+          if (chirp) id(buzzer_out).turn_on(); else id(buzzer_out).turn_off();
+
+  # Publish stats once HA is connected after boot (template sensors are update_interval: never).
+  - interval: 5min
+    then:
+      - lambda: |-
+          const float flow = id(flow_ml_s).state;
+          id(runs_today_s).publish_state(id(runs_today));
+          id(water_today).publish_state(id(pump_ms_today) / 1000.0f * flow);
+          id(water_total).publish_state(id(pump_ms_lifetime) / 1000.0f * flow / 1000.0f);
+          id(no_progress_s).publish_state(tree::g_ctl.no_progress_runs);

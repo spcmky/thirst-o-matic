@@ -1,0 +1,262 @@
+// Tree watering safety controller.
+//
+// Plain C++ (no Arduino/ESPHome dependencies) so the same logic runs on the
+// ESP32 and in the host-side unit tests (test/controller_test.cpp).
+//
+// All protection lives here, on the device. Wi-Fi or Home Assistant being down
+// never disables a safety check.
+//
+// The overflow and leak inputs are optional extras; the current build has no
+// such sensors and feeds them false. Protection then comes from the stand
+// sensor, the no-progress lockout, and the hourly/daily runtime caps.
+#pragma once
+
+#include <cstdint>
+
+namespace tree {
+
+enum class State : uint8_t { Idle = 0, Pumping, Settling, Lockout };
+
+enum class Fault : uint8_t {
+  None = 0,
+  Leak,             // Water in the drip tray
+  Overflow,         // Overflow sensor tripped while pumping
+  SensorConflict,  // Overflow says wet but the lower stand sensor says dry
+  NoProgress,      // Pumped N times and the stand never read full
+  HourlyCap,       // Pump runtime cap for the hour reached
+  DailyCap,        // Pump runtime cap for the day reached
+};
+
+inline const char *state_name(State s) {
+  switch (s) {
+    case State::Idle:     return "Idle";
+    case State::Pumping:  return "Pumping";
+    case State::Settling: return "Settling";
+    case State::Lockout:  return "Lockout";
+  }
+  return "Unknown";
+}
+
+inline const char *fault_text(Fault f) {
+  switch (f) {
+    case Fault::None:            return "None";
+    case Fault::Leak:            return "Leak detected in drip tray";
+    case Fault::Overflow:        return "Overflow sensor tripped while pumping";
+    case Fault::SensorConflict: return "Sensor conflict: overflow wet, stand dry";
+    case Fault::NoProgress:     return "Level not recovering (empty reservoir, pump/tube fault, or stuck sensor)";
+    case Fault::HourlyCap:      return "Hourly pump runtime cap reached";
+    case Fault::DailyCap:       return "Daily pump runtime cap reached";
+  }
+  return "Unknown";
+}
+
+struct Config {
+  uint32_t debounce_ms = 3000;        // Stand/reservoir level must hold this long
+  uint32_t overflow_debounce_ms = 500;
+  uint32_t leak_debounce_ms = 1000;
+  uint32_t max_run_ms = 5000;         // Longest single pump run
+  uint32_t settle_ms = 30000;         // Wait after a run before re-checking
+  uint8_t max_no_progress = 4;        // Runs in a row without reaching full -> lockout
+  uint32_t hourly_cap_ms = 60000;
+  uint32_t daily_cap_ms = 300000;
+  uint32_t prime_ms = 3000;           // Manual "prime pump" run length
+};
+
+// Sensor readings with polarity already resolved: true always means "water there".
+struct Inputs {
+  bool stand_water = true;
+  bool overflow = false;
+  bool reservoir_water = true;
+  bool leak = false;
+  bool auto_enabled = true;
+};
+
+class Debounced {
+ public:
+  void reset(bool v, uint32_t now) {
+    raw_ = stable_ = v;
+    changed_ = now;
+  }
+  bool update(bool raw, uint32_t now, uint32_t hold_ms) {
+    if (raw != raw_) {
+      raw_ = raw;
+      changed_ = now;
+    }
+    if (raw_ != stable_ && now - changed_ >= hold_ms) stable_ = raw_;
+    return stable_;
+  }
+  bool stable() const { return stable_; }
+  bool raw() const { return raw_; }
+
+ private:
+  bool raw_ = false;
+  bool stable_ = false;
+  uint32_t changed_ = 0;
+};
+
+class Controller {
+ public:
+  Config cfg;
+
+  // Start in a safe, "nothing to do" state: assume the stand is full until a
+  // debounced reading proves otherwise.
+  void begin(uint32_t now) {
+    stand_.reset(true, now);
+    overflow_.reset(false, now);
+    reservoir_.reset(true, now);
+    leak_.reset(false, now);
+    hour_start_ = day_start_ = now;
+    enter(State::Idle, now);
+  }
+
+  void update(uint32_t now, const Inputs &in) {
+    stand_.update(in.stand_water, now, cfg.debounce_ms);
+    overflow_.update(in.overflow, now, cfg.overflow_debounce_ms);
+    reservoir_.update(in.reservoir_water, now, cfg.debounce_ms);
+    leak_.update(in.leak, now, cfg.leak_debounce_ms);
+    roll_windows(now);
+
+    if (state_ != State::Lockout) {
+      // Hard interlocks, checked before anything else.
+      if (leak_.stable()) return lockout(Fault::Leak, now);
+      if (state_ == State::Pumping && in.overflow) return lockout(Fault::Overflow, now);
+      if (overflow_.stable() && !stand_.stable()) return lockout(Fault::SensorConflict, now);
+    }
+
+    switch (state_) {
+      case State::Idle: {
+        bool want = (in.auto_enabled && !stand_.stable()) || prime_requested_;
+        if (!want) break;
+        if (!reservoir_.stable() || overflow_.stable()) {
+          prime_requested_ = false;  // Nothing safe to do; wait.
+          break;
+        }
+        if (hour_runtime_ms >= cfg.hourly_cap_ms) return lockout(Fault::HourlyCap, now);
+        if (day_runtime_ms >= cfg.daily_cap_ms) return lockout(Fault::DailyCap, now);
+        run_is_prime_ = prime_requested_;
+        prime_requested_ = false;
+        pump_ = true;
+        runs_started++;
+        enter(State::Pumping, now);
+        break;
+      }
+
+      case State::Pumping: {
+        uint32_t ran = now - since_;
+        uint32_t limit = run_is_prime_ ? cfg.prime_ms : cfg.max_run_ms;
+        bool full = !run_is_prime_ && in.stand_water;  // React to "full" without debounce
+        bool cap = hour_runtime_ms + ran >= cfg.hourly_cap_ms || day_runtime_ms + ran >= cfg.daily_cap_ms;
+        if (full || cap || ran >= limit || !reservoir_.stable()) {
+          stop_pump(now);
+          enter(State::Settling, now);
+        }
+        break;
+      }
+
+      case State::Settling:
+        if (now - since_ < cfg.settle_ms) break;
+        if (!run_is_prime_) {
+          if (stand_.stable()) {
+            no_progress_runs = 0;
+          } else if (++no_progress_runs >= cfg.max_no_progress) {
+            return lockout(Fault::NoProgress, now);
+          }
+        }
+        enter(State::Idle, now);
+        break;
+
+      case State::Lockout:
+        pump_ = false;
+        break;
+    }
+  }
+
+  void request_prime() {
+    if (state_ != State::Lockout) prime_requested_ = true;
+  }
+
+  // Clears the lockout and runtime counters. If the fault condition is still
+  // present (e.g. tray still wet) the next update() locks out again.
+  void clear_lockout(uint32_t now) {
+    if (state_ != State::Lockout) return;
+    fault_ = Fault::None;
+    no_progress_runs = 0;
+    hour_runtime_ms = day_runtime_ms = 0;
+    hour_start_ = day_start_ = now;
+    run_is_prime_ = true;  // Skip no-progress accounting for this settle period
+    enter(State::Settling, now);
+  }
+
+  // Used on boot to restore a lockout that was active before a power cycle.
+  void force_lockout(Fault f, uint32_t now) { lockout(f, now); }
+
+  bool pump_on() const { return pump_; }
+  State state() const { return state_; }
+  Fault fault() const { return fault_; }
+  bool stand_water() const { return stand_.stable(); }
+  bool overflow() const { return overflow_.stable(); }
+  bool reservoir_empty() const { return !reservoir_.stable(); }
+  bool leak() const { return leak_.stable(); }
+
+  // Monotonic counters for reporting.
+  uint32_t runs_started = 0;
+  uint32_t runs_completed = 0;
+  uint32_t pumped_ms_total = 0;
+  uint32_t last_run_ms = 0;
+  uint8_t no_progress_runs = 0;
+  uint32_t hour_runtime_ms = 0;
+  uint32_t day_runtime_ms = 0;
+
+ private:
+  static constexpr uint32_t HOUR_MS = 3600000UL;
+  static constexpr uint32_t DAY_MS = 86400000UL;
+
+  void enter(State s, uint32_t now) {
+    state_ = s;
+    since_ = now;
+  }
+
+  void stop_pump(uint32_t now) {
+    if (!pump_) return;
+    pump_ = false;
+    uint32_t ran = now - since_;
+    hour_runtime_ms += ran;
+    day_runtime_ms += ran;
+    pumped_ms_total += ran;
+    last_run_ms = ran;
+    runs_completed++;
+  }
+
+  void lockout(Fault f, uint32_t now) {
+    stop_pump(now);
+    prime_requested_ = false;
+    fault_ = f;
+    enter(State::Lockout, now);
+  }
+
+  void roll_windows(uint32_t now) {
+    if (now - hour_start_ >= HOUR_MS) {
+      hour_start_ = now;
+      hour_runtime_ms = 0;
+    }
+    if (now - day_start_ >= DAY_MS) {
+      day_start_ = now;
+      day_runtime_ms = 0;
+    }
+  }
+
+  Debounced stand_, overflow_, reservoir_, leak_;
+  State state_ = State::Idle;
+  Fault fault_ = Fault::None;
+  uint32_t since_ = 0;
+  uint32_t hour_start_ = 0;
+  uint32_t day_start_ = 0;
+  bool pump_ = false;
+  bool prime_requested_ = false;
+  bool run_is_prime_ = false;
+};
+
+// Single instance used by the ESPHome lambdas.
+inline Controller g_ctl;
+
+}  // namespace tree
