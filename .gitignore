@@ -4,3 +4,4 @@ legacy/arduino/test/build/
 esphome/secrets.yaml
 esphome/.esphome/
 .claude/
+docs/CHECKLIST.md
