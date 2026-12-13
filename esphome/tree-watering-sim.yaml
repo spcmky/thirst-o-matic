@@ -1,0 +1,126 @@
+# Thirst-O-Matic - simulation mode, for bench testing the event log,
+# Home Assistant and Grafana without water.
+#
+# Same device name and entities as tree-watering.yaml, so HA history and
+# dashboards carry straight over. The real controller runs unchanged; its
+# sensor inputs come from tree::TreeSim (a tree drinking from the stand, the
+# pump moving water from the bucket) and the relay stays off.
+#
+#   esphome run tree-watering-sim.yaml --device 192.168.212.102
+#
+# Flash tree-watering.yaml again before putting it at the tree.
+
+packages:
+  main: !include tree-watering.yaml
+
+substitutions:
+  simulate: "true"
+  leak_installed: "false"      # Leak comes from the "Sim leak" switch instead
+  reservoir_installed: "false"
+
+esphome:
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          tree::g_sim.speed = id(sim_speed).state;
+
+number:
+  - platform: template
+    id: sim_speed
+    name: Sim speed
+    icon: mdi:fast-forward
+    unit_of_measurement: x
+    min_value: 1
+    max_value: 20
+    step: 1
+    initial_value: 10
+    optimistic: true
+    restore_value: true
+    entity_category: config
+    mode: box
+    on_value:
+      - lambda: tree::g_sim.speed = x;
+  - platform: template
+    id: sim_drink
+    name: Sim drink rate
+    icon: mdi:cup-water
+    unit_of_measurement: mL/h
+    min_value: 0
+    max_value: 1000
+    step: 10
+    initial_value: 150
+    optimistic: true
+    restore_value: true
+    entity_category: config
+    mode: box
+    on_value:
+      - lambda: tree::g_sim.drink_ml_h = x;
+
+switch:
+  - platform: template
+    id: sim_leak
+    name: Sim leak
+    icon: mdi:water-alert
+    optimistic: true
+    restore_mode: ALWAYS_OFF
+    turn_on_action:
+      - lambda: tree::g_sim.leak = true;
+    turn_off_action:
+      - lambda: tree::g_sim.leak = false;
+  - platform: template
+    id: sim_stuck_dry
+    name: Sim stand sensor stuck dry
+    icon: mdi:water-off
+    optimistic: true
+    restore_mode: ALWAYS_OFF
+    turn_on_action:
+      - lambda: tree::g_sim.stand_stuck_dry = true;
+    turn_off_action:
+      - lambda: tree::g_sim.stand_stuck_dry = false;
+  - platform: template
+    id: sim_pump_dead
+    name: Sim pump dead
+    icon: mdi:pump-off
+    optimistic: true
+    restore_mode: ALWAYS_OFF
+    turn_on_action:
+      - lambda: tree::g_sim.pump_dead = true;
+    turn_off_action:
+      - lambda: tree::g_sim.pump_dead = false;
+
+button:
+  - platform: template
+    name: Sim refill bucket
+    icon: mdi:bucket
+    on_press:
+      - lambda: tree::g_sim.refill_bucket();
+  - platform: template
+    name: Sim empty bucket
+    icon: mdi:bucket-outline
+    on_press:
+      - lambda: tree::g_sim.bucket_ml = 0;
+
+# Ground truth from the model, to graph next to what the controller saw.
+sensor:
+  - platform: template
+    name: Sim stand water
+    unit_of_measurement: mL
+    icon: mdi:pine-tree
+    accuracy_decimals: 0
+    update_interval: 10s
+    lambda: return tree::g_sim.stand_ml;
+  - platform: template
+    name: Sim bucket water
+    unit_of_measurement: mL
+    icon: mdi:bucket
+    accuracy_decimals: 0
+    update_interval: 10s
+    lambda: return tree::g_sim.bucket_ml;
+  - platform: template
+    name: Sim spilled
+    unit_of_measurement: mL
+    icon: mdi:water-alert
+    accuracy_decimals: 0
+    update_interval: 10s
+    lambda: return tree::g_sim.spilled_ml;

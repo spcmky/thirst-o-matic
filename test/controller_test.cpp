@@ -276,6 +276,86 @@ int main() {
     CHECK(b.update(true, 100) == BucketGauge::None, "gauge: boot-empty is not an edge");
   }
 
+  // 14. Simulation mode: the TreeSim world drives the real controller.
+  //     Steps of 500 ms = the 50 ms loop at 10x speed.
+  auto sim_run = [](Controller &c, TreeSim &w, uint32_t &t, uint32_t ms) {
+    const uint32_t dt = 500;
+    for (uint32_t e = 0; e < ms; e += dt) {
+      c.update(t, w.inputs(true));
+      w.step(t, dt, c.pump_on(), 20.0f);
+      t += dt;
+    }
+  };
+  {
+    Controller c;
+    TreeSim w;
+    uint32_t t = 0;
+    c.begin(t);
+    sim_run(c, w, t, 3 * 86400000UL);
+    CHECK(c.state() != State::Lockout, "sim: 3 days normal, no lockout");
+    CHECK(c.runs_completed >= 30, "sim: tree drinks, pump tops up");
+    CHECK(w.spilled_ml == 0 && w.stand_ml < w.sensor_line_ml + 60, "sim: never overfills the bowl");
+    CHECK(c.last_stop == StopReason::Full, "sim: runs end on stand full");
+  }
+  {
+    Controller c;
+    TreeSim w;
+    uint32_t t = 0;
+    c.begin(t);
+    w.bucket_ml = 1000;  // Nearly empty bucket
+    sim_run(c, w, t, 2 * 86400000UL);
+    CHECK(c.reservoir_empty() && c.state() != State::Lockout, "sim: empty bucket stops pumping, no lockout");
+    w.refill_bucket();
+    sim_run(c, w, t, 6 * 3600000UL);
+    CHECK(!c.reservoir_empty() && c.stand_water(), "sim: refill -> stand topped up again");
+  }
+  {
+    Controller c;
+    TreeSim w;
+    uint32_t t = 0;
+    c.begin(t);
+    sim_run(c, w, t, 3600000UL);
+    w.leak = true;
+    sim_run(c, w, t, 5000);
+    CHECK(c.fault() == Fault::Leak, "sim: leak switch -> leak lockout");
+  }
+  {
+    Controller c;
+    TreeSim w;
+    uint32_t t = 0;
+    c.begin(t);
+    w.pump_dead = true;
+    sim_run(c, w, t, 12 * 3600000UL);
+    CHECK(c.fault() == Fault::NoProgress, "sim: dead pump -> no-progress lockout");
+  }
+  {
+    Controller c;
+    TreeSim w;
+    uint32_t t = 0;
+    c.begin(t);
+    w.stand_stuck_dry = true;
+    sim_run(c, w, t, 3600000UL);
+    CHECK(c.fault() == Fault::NoProgress && w.spilled_ml == 0, "sim: stuck-dry sensor -> lockout before spilling");
+  }
+  {
+    // Worst case for the recovery allowance: S1 fails dry while the bucket is
+    // empty, then the bucket is refilled. Bounded by recovery_runs x max_run.
+    Controller c;
+    TreeSim w;
+    uint32_t t = 0;
+    c.begin(t);
+    w.bucket_ml = 300;  // Empty from the start
+    sim_run(c, w, t, 3600000UL);
+    w.stand_ml = w.sensor_line_ml + 50;  // Stand actually full...
+    w.stand_stuck_dry = true;            // ...but S1 reads dry
+    w.refill_bucket();
+    sim_run(c, w, t, 3600000UL);
+    const float max_ml = c.cfg.recovery_runs * (c.cfg.max_run_ms / 1000.0f) * 20.0f;
+    CHECK(c.fault() == Fault::NoProgress, "sim: stuck dry after refill still locks out");
+    CHECK(c.runs_completed == c.cfg.recovery_runs, "sim: recovery allowance is exactly recovery_runs");
+    CHECK(w.stand_ml + w.spilled_ml - (w.sensor_line_ml + 50) <= max_ml + 1, "sim: worst-case overfill bounded (~1.2 L)");
+  }
+
   printf(g_fail ? "\n%d FAILED\n" : "\nALL PASSED\n", g_fail);
   return g_fail;
 }

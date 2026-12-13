@@ -65,6 +65,11 @@ substitutions:
   # with the probe in water; set wet_v just above the wet reading and dry_v
   # just below the dry reading.
   # Set leak_installed "false" to run without the probe (e.g. bench testing).
+
+  # Simulation mode: sensors come from a model of a tree drinking from the
+  # stand (tree_watering.h TreeSim) and the relay stays off. Use the
+  # tree-watering-sim.yaml wrapper, which turns this on and adds the controls.
+  simulate: "false"
   leak_installed: "true"
   leak_wet_v: "1.6"
   leak_dry_v: "2.0"
@@ -952,7 +957,7 @@ button:
     icon: mdi:lock-reset
     on_press:
       - lambda: |-
-          tree::g_ctl.clear_lockout(millis());
+          tree::g_ctl.clear_lockout(tree::g_now);
           id(saved_fault) = 0;
   - platform: template
     id: new_tree
@@ -1081,6 +1086,11 @@ interval:
       - lambda: |-
           auto &c = tree::g_ctl;
           const uint32_t now = millis();
+          // Controller clock: real time, or sped-up simulated time in sim mode.
+          static uint32_t last_real = now;
+          const uint32_t sim_dt = ${simulate} ? (uint32_t) ((now - last_real) * tree::g_sim.speed) : 0;
+          last_real = now;
+          tree::g_now = ${simulate} ? tree::g_now + sim_dt : now;
 
           static bool started = false;
           static int last_state = -1, last_fault = -1;
@@ -1105,7 +1115,7 @@ interval:
 
           if (!started) {
             started = true;
-            c.begin(now);
+            c.begin(tree::g_now);
             const char *why;
             switch (esp_reset_reason()) {
               case ESP_RST_POWERON:   why = "power on"; break;
@@ -1120,7 +1130,7 @@ interval:
             snprintf(msg, sizeof(msg), "Boot: %s", why);
             ev(msg);
             if (id(saved_fault) != 0) {
-              c.force_lockout(static_cast<tree::Fault>(id(saved_fault)), now);
+              c.force_lockout(static_cast<tree::Fault>(id(saved_fault)), tree::g_now);
               snprintf(msg, sizeof(msg), "Lockout restored after reboot: %s", tree::fault_text(c.fault()));
               ev(msg);
               ev_state = static_cast<int>(tree::State::Lockout);
@@ -1141,16 +1151,21 @@ interval:
           c.cfg.daily_cap_ms = (uint32_t)(id(daily_cap_s).state * 1000);
 
           tree::Inputs in;
-          in.stand_water = id(stand_raw).state;
-          in.overflow = false;   // No overflow sensor fitted
-          in.reservoir_water = ${reservoir_installed} ? id(reservoir_raw).state : true;
-          in.leak = ${leak_installed} ? id(leak_raw).state : false;
-          in.auto_enabled = id(auto_enabled).state;
-          c.update(now, in);
+          if (${simulate}) {
+            in = tree::g_sim.inputs(id(auto_enabled).state);
+          } else {
+            in.stand_water = id(stand_raw).state;
+            in.overflow = false;   // No overflow sensor fitted
+            in.reservoir_water = ${reservoir_installed} ? id(reservoir_raw).state : true;
+            in.leak = ${leak_installed} ? id(leak_raw).state : false;
+            in.auto_enabled = id(auto_enabled).state;
+          }
+          c.update(tree::g_now, in);
+          if (${simulate}) tree::g_sim.step(tree::g_now, sim_dt, c.pump_on(), id(flow_ml_s).state);
 
           // Bucket gauge: seed on the first pass, then watch empty/refill edges.
           static bool bucket_seeded = false;
-          const bool bucket_empty = ${reservoir_installed} && c.reservoir_empty();
+          const bool bucket_empty = (${reservoir_installed} || ${simulate}) && c.reservoir_empty();
           if (!bucket_seeded) { bucket_seeded = true; bucket.begin(bucket_empty); }
           switch (bucket.update(bucket_empty, now)) {
             case tree::BucketGauge::RanEmpty:
@@ -1179,7 +1194,8 @@ interval:
           }
 
           // Drive the pump.
-          if (c.pump_on()) id(pump_out).turn_on(); else id(pump_out).turn_off();
+          // In sim mode the relay stays off: nothing real is pumped.
+          if (c.pump_on() && !${simulate}) id(pump_out).turn_on(); else id(pump_out).turn_off();
 
           // Event log: state transitions and sensor edges.
           if (id(auto_toggle_event)) {
@@ -1212,10 +1228,18 @@ interval:
             if (ev_stand >= 0) ev(c.stand_water() ? "Stand full" : "Stand low");
             ev_stand = c.stand_water();
           }
-          const int bucket_ev = ${reservoir_installed} && c.reservoir_empty();
+          const int bucket_ev = (${reservoir_installed} || ${simulate}) && c.reservoir_empty();
           if (bucket_ev != ev_bucket) {
             if (ev_bucket >= 0) ev(bucket_ev ? "Bucket empty" : "Bucket has water");
             ev_bucket = bucket_ev;
+          }
+          static bool ev_recovering = false;
+          if (c.recovering() != ev_recovering) {
+            ev_recovering = c.recovering();
+            if (ev_recovering) {
+              snprintf(msg, sizeof(msg), "Catching up after refill: up to %u runs allowed", c.cfg.recovery_runs);
+              ev(msg);
+            }
           }
           if ((int) c.leak() != ev_leak) {
             if (ev_leak >= 0 || c.leak()) ev(c.leak() ? "Leak probe wet" : "Leak probe dry");

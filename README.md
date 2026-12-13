@@ -24,6 +24,7 @@
 | **No piezo** | Alerts go to the phone and the touchscreen instead. No local beeps. |
 | **Leak probe** under the stand | Water on the floor locks the pump out right away. See [Sensors](#sensors). |
 | **Event log** | Plain-sentence events in HA's Logbook for diagnostics. See [Diagnostics (event log)](#diagnostics-event-log). |
+| **Simulation mode** | Bench-test the event log, HA, and Grafana with no water. A model of the tree stands in for the sensors. See [Simulation mode (bench testing)](#simulation-mode-bench-testing). |
 | **New name: Thirst-O-Matic** | On the lid, the touchscreen splash, and HA entity names. Hostname stays `tree-watering`, so HA keeps the device. |
 
 ## Architecture
@@ -199,6 +200,7 @@ Logic lives in `esphome/tree_watering.h` and is unit tested in `test/`.
 | Max single run | 5 s | Pump stops at the limit, or right away when the stand reads full |
 | Settle time | 30 s | Wait after each run before checking the level again |
 | No-progress limit | 4 runs | That many runs in a row without the stand reaching full → **lockout** |
+| Refill recovery allowance | 12 runs | After a bucket refill (S2 goes from empty to water), the no-progress limit rises to this until the stand reads full again. Set in firmware (`recovery_runs`), not in HA. |
 | Hourly cap | 60 s pump time | Reached → **lockout** |
 | Daily cap | 300 s pump time | Reached → **lockout** |
 | Bucket low | — | Pump held off, and a running pump stops. Clears by itself once S2 reads water again. |
@@ -208,11 +210,14 @@ Logic lives in `esphome/tree_watering.h` and is unit tested in `test/`.
 - **Clear a lockout:** press **Clear lockout** in HA, or hold the panel button for 3 s while locked out. This also resets the hourly/daily counters.
 - **Boot state:** the controller assumes the stand is full until a debounced reading says otherwise.
 - **Leak lockout:** clearing it while the probe is still wet locks out again.
-- All defaults except debounce are editable in HA and stored on the device.
+- All defaults except debounce and the refill allowance (`recovery_runs`) are editable in HA and stored on the device.
+- **Why the refill allowance exists:** while the bucket is empty, the stand keeps draining, often far below the sensor line (about 1 L overnight). Each run adds only ~100 mL (5 s at 20 mL/s), so 4 runs is not enough to catch up. The event log shows `Catching up after refill: up to 12 runs allowed`.
 
 **Known limits:**
 
 - **A stuck relay is not detected.** If the relay contacts weld shut, the pump keeps running and the firmware can't tell. This is an accepted risk for now. A pump-power sense line could catch it in a future rev.
+- **The refill allowance can overflow once.** If S1 also failed "dry" while the bucket was empty, up to ~1.2 L (12 runs × 5 s × 20 mL/s) could overflow before the lockout. This is an accepted risk. The leak probe under the stand would usually catch it first.
+- **Future idea (not built):** size the allowance automatically from how long the bucket was empty and the tree's recent drinking rate. Then no per-tree setup would be needed.
 
 ## Talking tree
 
@@ -395,6 +400,7 @@ The **Event** text sensor posts one plain sentence each time something happens. 
 | `Stand full` / `Stand low` | Stand sensor changes |
 | `Bucket empty` / `Bucket has water` / `Bucket refilled` | Bucket sensor and gauge |
 | `Bucket size learned: 14.2 L usable` | Gauge self-calibration |
+| `Catching up after refill: up to 12 runs allowed` | Bucket refilled after running empty. See [Safety behaviour](#safety-behaviour). |
 | `Leak probe wet` / `Leak probe dry` | Leak probe changes |
 | `Auto watering on` / `Auto watering off` | Auto watering switch |
 
@@ -406,6 +412,56 @@ Where to see them:
   ```bash
   esphome logs tree-watering.yaml --device 192.168.212.102
   ```
+
+## Simulation mode (bench testing)
+
+**Simulation mode** lets you test the whole chain (event log, HA, Grafana) on the bench, with no water and no tree. The real controller code runs unchanged. Only its sensor inputs are fake: they come from a small model of the world (`tree::TreeSim` in `esphome/tree_watering.h`).
+
+### How it works
+
+- **The tree:** drinks from the stand. Default 150 mL/h, more in the afternoon and less at night.
+- **The pump:** moves water from a 15 L bucket at the **Pump flow rate** setting.
+- **The relay stays OFF.** Nothing real is pumped, even when HA shows **Pump running**.
+- **Faster clock:** **Sim speed** (1–20x, default 10x) speeds up the controller clock. At 10x, a day of drinking takes about 2.4 h.
+- **Same device:** same device name and entities, so HA history and Grafana dashboards carry over.
+
+The wrapper `esphome/tree-watering-sim.yaml` includes `tree-watering.yaml` as a package and sets `simulate: "true"`. It also sets `leak_installed` and `reservoir_installed` to `"false"`, because the model supplies the leak and bucket readings.
+
+**Heads-up:** daily totals (**Water delivered today**, **Tree drank yesterday**) still roll over at real midnight, not simulated midnight.
+
+### Flash it
+
+```bash
+esphome run tree-watering-sim.yaml --device 192.168.212.102
+```
+
+**Always flash `tree-watering.yaml` again before installing at the tree.** The sim build never turns the relay on.
+
+### HA controls
+
+| Entity | Type | What it does |
+|---|---|---|
+| **Sim speed** | Number | Clock speed-up, 1–20x |
+| **Sim drink rate** | Number (mL/h) | Tree's average drinking rate |
+| **Sim leak** | Switch | Water at the floor probe |
+| **Sim stand sensor stuck dry** | Switch | S1 always reads dry (cable cut or sensor fell off) |
+| **Sim pump dead** | Switch | Relay "clicks" but no water moves |
+| **Sim refill bucket** | Button | Fills the bucket back to 15 L |
+| **Sim empty bucket** | Button | Empties the bucket |
+
+**Ground-truth sensors** show what is really in the model: **Sim stand water**, **Sim bucket water**, and **Sim spilled** (all mL). Graph them next to **Stand water** and **Pump running** to compare what the controller saw with what actually happened.
+
+### Test scenarios
+
+| Scenario | Do this | Expect |
+|---|---|---|
+| Normal | Leave it for ~1 h | Pump on/off events every so often. Sim stand water stays near the sensor line. |
+| Leak | Turn on **Sim leak** | `LOCKOUT` within ~1 s. Turn it off, then press **Clear lockout**. |
+| Dead pump | Turn on **Sim pump dead** | `Level not recovering` lockout after 4 runs |
+| Stuck sensor | Turn on **Sim stand sensor stuck dry** | Lockout after 4 runs. **Sim spilled** stays small. |
+| Empty bucket, then refill | Press **Sim empty bucket**, wait, then press **Sim refill bucket** | `Bucket empty` and pumping stops. After the refill: `Catching up after refill` event, and the stand recovers. |
+
+The host tests (`bash test/run.sh`) also run the same model against the controller, for 3 simulated days and for each fault.
 
 ## Enclosure
 
@@ -459,6 +515,7 @@ Previews:
 | Path | Contents |
 |---|---|
 | `esphome/tree-watering.yaml` | ESPHome config: pins, entities, display, control loop |
+| `esphome/tree-watering-sim.yaml` | Simulation mode wrapper: fake sensors from a model, relay off, Sim controls in HA |
 | `esphome/tree_watering.h` | Safety controller and bucket gauge (plain C++, shared with the tests) |
 | `esphome/secrets.yaml.example` | Template for `secrets.yaml` (git-ignored) |
 | `test/` | Host unit tests for the controller |

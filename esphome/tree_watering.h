@@ -11,6 +11,7 @@
 // sensor, the no-progress lockout, and the hourly/daily runtime caps.
 #pragma once
 
+#include <cmath>
 #include <cstdint>
 #include <deque>   // event queue in tree-watering.yaml
 #include <string>
@@ -73,6 +74,8 @@ struct Config {
   uint32_t max_run_ms = 5000;         // Longest single pump run
   uint32_t settle_ms = 30000;         // Wait after a run before re-checking
   uint8_t max_no_progress = 4;        // Runs in a row without reaching full -> lockout
+  uint8_t recovery_runs = 12;         // Allowance right after a bucket refill: the stand
+                                      // may have drained far below the line while it was dry
   uint32_t hourly_cap_ms = 60000;
   uint32_t daily_cap_ms = 300000;
   uint32_t prime_ms = 3000;           // Manual "prime pump" run length
@@ -128,7 +131,12 @@ class Controller {
   void update(uint32_t now, const Inputs &in) {
     stand_.update(in.stand_water, now, cfg.debounce_ms);
     overflow_.update(in.overflow, now, cfg.overflow_debounce_ms);
+    const bool was_empty = !reservoir_.stable();
     reservoir_.update(in.reservoir_water, now, cfg.debounce_ms);
+    if (was_empty && reservoir_.stable()) {  // Bucket refilled: allow a longer catch-up
+      recovering_ = true;
+      no_progress_runs = 0;
+    }
     leak_.update(in.leak, now, cfg.leak_debounce_ms);
     roll_windows(now);
 
@@ -178,7 +186,9 @@ class Controller {
         if (!run_is_prime_) {
           if (stand_.stable()) {
             no_progress_runs = 0;
-          } else if (++no_progress_runs >= cfg.max_no_progress) {
+            recovering_ = false;
+          } else if (++no_progress_runs >= (recovering_ ? cfg.recovery_runs : cfg.max_no_progress)) {
+            recovering_ = false;
             return lockout(Fault::NoProgress, now);
           }
         }
@@ -218,6 +228,7 @@ class Controller {
   bool reservoir_empty() const { return !reservoir_.stable(); }
   bool leak() const { return leak_.stable(); }
   bool run_is_prime() const { return run_is_prime_; }
+  bool recovering() const { return recovering_; }
   StopReason last_stop = StopReason::None;
 
   // Monotonic counters for reporting.
@@ -277,6 +288,7 @@ class Controller {
   bool pump_ = false;
   bool prime_requested_ = false;
   bool run_is_prime_ = false;
+  bool recovering_ = false;  // Bucket was just refilled: recovery_runs allowance applies
 };
 
 // Estimated bucket level. The bucket sensor only knows "empty", so the gauge
@@ -360,8 +372,61 @@ struct BucketGauge {
   uint32_t wet_since_ = 0;
 };
 
+// Simulation mode (tree-watering-sim.yaml): a simple physical model that
+// stands in for the sensors so the whole chain (events, HA, Grafana) can be
+// exercised on the bench. The real controller runs unchanged on its output.
+struct TreeSim {
+  // World
+  float stand_ml = 900;          // Water in the stand bowl
+  float stand_max_ml = 1500;     // Bowl overflows above this
+  float sensor_line_ml = 800;    // S1 reads "water" at or above this level
+  float bucket_ml = 15000;
+  float bucket_max_ml = 15000;
+  float bucket_sensor_ml = 400;  // S2 reads "empty" below this
+  float drink_ml_h = 150;        // Average drinking rate (varies over the day)
+  float spilled_ml = 0;          // Overflowed past the bowl rim
+  // Faults, toggled from HA
+  bool leak = false;             // Water at the floor probe
+  bool stand_stuck_dry = false;  // S1 always reads dry (cable cut / sensor fell off)
+  bool pump_dead = false;        // Relay clicks but no water moves
+  float speed = 10;              // Simulated seconds per real second
+
+  // Advance the world by dt_ms of simulated time. t_ms = simulated clock.
+  void step(uint32_t t_ms, uint32_t dt_ms, bool pump_on, float flow_ml_s) {
+    const float dt = dt_ms / 1000.0f;
+    // Drinks more in the warm afternoon, less at night: 0.4x .. 1.6x.
+    const float day = (t_ms % 86400000UL) / 86400000.0f;
+    const float k = 1.0f + 0.6f * sinf(2.0f * 3.14159265f * (day - 0.375f));
+    stand_ml -= drink_ml_h * k * dt / 3600.0f;
+    if (pump_on && !pump_dead && bucket_ml > 0) {
+      float q = flow_ml_s * dt;
+      if (q > bucket_ml) q = bucket_ml;
+      bucket_ml -= q;
+      stand_ml += q;
+    }
+    if (stand_ml < 0) stand_ml = 0;
+    if (stand_ml > stand_max_ml) {
+      spilled_ml += stand_ml - stand_max_ml;
+      stand_ml = stand_max_ml;
+    }
+  }
+
+  Inputs inputs(bool auto_enabled) const {
+    Inputs in;
+    in.stand_water = !stand_stuck_dry && stand_ml >= sensor_line_ml;
+    in.reservoir_water = bucket_ml >= bucket_sensor_ml;
+    in.leak = leak;
+    in.auto_enabled = auto_enabled;
+    return in;
+  }
+
+  void refill_bucket() { bucket_ml = bucket_max_ml; }
+};
+
 // Single instances used by the ESPHome lambdas.
 inline Controller g_ctl;
 inline BucketGauge g_bucket;
+inline TreeSim g_sim;
+inline uint32_t g_now = 0;  // Controller clock (simulated time in sim mode)
 
 }  // namespace tree
