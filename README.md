@@ -217,7 +217,8 @@ Logic lives in `esphome/tree_watering.h` and is unit tested in `test/`.
   - **Missing water** = how long the bucket was empty (S2 empty → water edge, timed by the controller) × the tree's drinking rate.
   - **Drinking rate** = HA **Tree drank yesterday** / 24, or 150 mL/h until a full day is logged.
   - **Water per run** = **Pump flow rate** × max run time (5 s) → 100 mL at the default 20 mL/s.
-  - **Allowance** = ceil(1.25 × missing / per-run) + 1 runs. Never below the normal 4. Never more than 1500 mL of pumping (`recovery_cap_ml`).
+  - **Allowance** = ceil(1.25 × missing / per-run) + 1 runs. Never below the normal 4. Never more than 1500 mL of pumping (`recovery_cap_ml`), except that the 4-run floor wins: with a very fast pump, 4 runs can top 1.5 L, the same as normal running.
+  - **Only a real dry spell counts.** The bucket must read empty for at least 10 minutes (`Config::recovery_min_empty_ms`). Shorter empty readings (sensor flicker, slosh) are not a refill, so they can't reset the no-progress count and dodge the lockout.
 
   | Bucket empty for | Runs allowed (20 mL/s) |
   |---|---|
@@ -482,6 +483,8 @@ esphome run tree-watering-sim.yaml --device 192.168.212.102
 ```
 
 **Always flash `tree-watering.yaml` again before installing at the tree.** The sim build never turns the relay on.
+
+**Switching builds resets saved data.** Both builds share the same saved values. So on the first boot after a switch (either direction), the device clears usage stats (today/lifetime pump time, daily history, season water and start), any saved lockout, and the bucket-used estimate. It also sets **Bucket usable volume** back to 15 L and logs a `Switched to ... build` event. This keeps simulated water from sizing the real refill allowance. After flashing the real build, re-enter your bucket volume if it isn't 15 L.
 
 ### HA controls
 
