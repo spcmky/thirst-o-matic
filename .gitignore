@@ -3,3 +3,4 @@ legacy/arduino/test/build/
 .DS_Store
 esphome/secrets.yaml
 esphome/.esphome/
+.claude/
