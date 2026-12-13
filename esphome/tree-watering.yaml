@@ -385,8 +385,7 @@ sensor:
     id: drank_yesterday
     name: Tree drank yesterday
     unit_of_measurement: mL
-    device_class: volume
-    state_class: measurement
+    state_class: measurement   # A daily amount: HA forbids device_class volume with measurement
     icon: mdi:pine-tree
     accuracy_decimals: 0
     update_interval: never
@@ -442,7 +441,8 @@ sensor:
     id: bucket_remaining
     name: Bucket remaining
     unit_of_measurement: L
-    device_class: volume
+    device_class: volume_storage
+    state_class: measurement
     accuracy_decimals: 1
     update_interval: never
   - platform: wifi_signal
