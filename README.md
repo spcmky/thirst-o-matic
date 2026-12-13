@@ -20,7 +20,7 @@
 | **Tree drinking history** | 30 days of daily water, season total, and daily average, on the touchscreen and in HA |
 | **Siphon breaks** | A full bucket sits higher than the stand. An anti-siphon hole and a raised outlet stop it draining into the stand with the pump off. |
 | **GX12 panel connectors** | Locking, keyed plugs. Cables can't be swapped or pulled loose by accident. |
-| **Separate speaker box** | Hardware for a voice feature (firmware is in progress on another branch) |
+| **Talking tree** | A speaker box and voice lines. Tap a button in the HA app and the tree talks. See [Talking tree](#talking-tree). |
 | **No piezo** | Alerts go to the phone and the touchscreen instead. No local beeps. |
 | **New name: Thirst-O-Matic** | On the lid, the touchscreen splash, and HA entity names. Hostname stays `tree-watering`, so HA keeps the device. |
 
@@ -121,7 +121,7 @@ With the [siphon broken](#siphon-breaks-required), water only moves when the pum
 
 ### Audio
 
-MAX98357A I2S amp (U4) on GPIO 38/39/40 drives a Dayton DMA105-8 in its own printed box through J4. The hardware is in place now; the voice feature is still being built on another branch.
+MAX98357A I2S amp (U4) on GPIO 38/39/40 drives a Dayton DMA105-8 in its own printed box through J4. See [Talking tree](#talking-tree).
 
 ### Pin map
 
@@ -194,6 +194,17 @@ Logic lives in `esphome/tree_watering.h` and is unit tested in `test/`.
 - **Clear a lockout:** press **Clear lockout** in HA, or hold the panel button for 3 s while locked out. This also resets the hourly/daily counters.
 - **Boot state:** the controller assumes the stand is full until a debounced reading says otherwise.
 - All defaults except debounce are editable in HA and stored on the device.
+
+## Talking tree
+
+The tree talks like an over-excited golden retriever: breathless, warm, a bit dopey, and easily distracted. It gasps when the water arrives and begs for pets when you double-tap the panel button.
+
+- **From your phone:** the dashboard's voice card has 8 category buttons and a phrase picker.
+- **At the tree:** double-tap the panel button, or press **Say something!** on the Status tab.
+- **On its own:** thirsty, drinking, full, bucket empty, lockout, and Christmas morning. An optional motion greeting uses any HA motion sensor.
+- **Setup:** clips from `voice/generate.sh`, plus the HA package `homeassistant/packages/tree_voice.yaml`.
+
+Full guide: [voice/README.md](voice/README.md).
 
 ## Quick start
 

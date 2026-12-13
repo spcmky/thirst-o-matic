@@ -27,7 +27,10 @@ substitutions:
   pin_touch_sda: GPIO17     # CTP_SDA
   pin_touch_scl: GPIO18     # CTP_SCL
   pin_touch_rst: GPIO21     # CTP_RST
-  # GPIO38/39/40 reserved for the MAX98357A I2S amp (voice feature)
+  # MAX98357A I2S amp -> Dayton DMA105-8 in the speaker box (J4)
+  pin_i2s_bclk: GPIO38      # BCLK
+  pin_i2s_lrclk: GPIO39     # LRC
+  pin_i2s_dout: GPIO40      # DIN
 
   # Relay polarity. AEDIKO module with its jumper on H = active high ("false").
   # Last year's blue Songle kit relay is active low -- use "true" if you swap it in.
@@ -231,9 +234,20 @@ binary_sensor:
                 - button.press: clear_lockout
               else:
                 - button.press: bucket_filled
+      # Double tap: ask Home Assistant for a voice line (homeassistant/packages/tree_voice.yaml).
+      # Listed before the single tap so it wins when the taps are close together.
       - timing:
           - ON for at most 1s
-          - OFF for at least 0.3s
+          - OFF for at most 0.4s
+          - ON for at most 1s
+          - OFF for at least 0.4s
+        then:
+          - event.trigger:
+              id: panel_event
+              event_type: double_tap
+      - timing:
+          - ON for at most 1s
+          - OFF for at least 0.4s
         then:
           - light.turn_on:
               id: lcd_backlight
@@ -382,6 +396,47 @@ sensor:
     id: uptime_s
     name: Uptime
     update_interval: 60s
+
+# ---------------------------------------------------------------- Voice
+# Clips live in Home Assistant (voice/, homeassistant/packages/tree_voice.yaml), which
+# decides what to say and when; this device only plays what it is sent. Cosmetic:
+# no safety logic depends on it.
+event:
+  - platform: template
+    id: panel_event
+    name: Panel button
+    icon: mdi:gesture-double-tap
+    event_types:
+      - double_tap      # physical panel button
+      - screen_talk     # "Say something" on the touchscreen
+
+i2s_audio:
+  - id: i2s_bus
+    i2s_bclk_pin: ${pin_i2s_bclk}
+    i2s_lrclk_pin: ${pin_i2s_lrclk}
+
+speaker:
+  - platform: i2s_audio
+    id: amp
+    i2s_audio_id: i2s_bus
+    dac_type: external
+    i2s_dout_pin: ${pin_i2s_dout}
+    channel: mono
+    sample_rate: 22050
+    bits_per_sample: 16bit
+
+media_player:
+  - platform: speaker
+    id: voice
+    name: Voice
+    icon: mdi:pine-tree
+    volume_initial: 0.6
+    volume_max: 1.0             # 4" Dayton driver handles the amp's full ~1.4 W
+    announcement_pipeline:
+      speaker: amp
+      format: WAV
+      sample_rate: 22050
+      num_channels: 1
 
 # ---------------------------------------------------------------- Tree drinking history
 script:
@@ -809,6 +864,21 @@ lvgl:
                       width: 450
                       text_font: montserrat_20
                       text: "--"
+                  - button:
+                      styles: big_btn
+                      x: 6
+                      y: 150
+                      width: 300
+                      height: 56
+                      bg_color: 0x15803D
+                      widgets:
+                        - label:
+                            align: CENTER
+                            text: "\uF028  Say something!"
+                      on_click:
+                        - event.trigger:
+                            id: panel_event
+                            event_type: screen_talk
 
 # ---------------------------------------------------------------- Controls
 switch:

@@ -1,0 +1,302 @@
+# Tree voice: Home Assistant package for the Golden Retriever tree.
+#
+# Install: copy to <config>/packages/ and enable packages in configuration.yaml:
+#   homeassistant:
+#     packages: !include_dir_named packages
+# Clips: render with voice/generate.sh and copy the MP3s to <config>/media/tree_voice/.
+#
+# Entity ids assume HA named the device "Thirst-O-Matic". If yours
+# differ (e.g. added earlier as "tree-watering"), search and replace "thirst_o_matic_".
+#
+# Keep the clip lists in sync with voice/lines.tsv (test/voice_test.py checks).
+
+input_boolean:
+  tree_voice_enabled:
+    name: Tree voice
+    icon: mdi:account-voice
+    initial: true
+  # Optional: greet people walking past. Off by default; point the motion
+  # automation at any motion sensor you already have in HA.
+  tree_voice_motion:
+    name: Tree voice on motion
+    icon: mdi:motion-sensor
+    initial: false
+
+input_datetime:
+  tree_voice_quiet_start:
+    name: Tree voice quiet from
+    has_date: false
+    has_time: true
+    initial: "21:30:00"
+  tree_voice_quiet_end:
+    name: Tree voice quiet until
+    has_date: false
+    has_time: true
+    initial: "07:30:00"
+
+# Pick a phrase from a dashboard, then run script.tree_voice_say_selected.
+input_select:
+  tree_voice_phrase:
+    name: Tree phrase
+    icon: mdi:message-text
+    options:
+      - thirsty_01
+      - thirsty_02
+      - thirsty_03
+      - thirsty_04
+      - drinking_01
+      - drinking_02
+      - drinking_03
+      - drinking_04
+      - full_01
+      - full_02
+      - full_03
+      - bucket_empty_01
+      - bucket_empty_02
+      - bucket_empty_03
+      - lockout_01
+      - lockout_02
+      - pet_01
+      - pet_02
+      - pet_03
+      - pet_04
+      - greeting_01
+      - greeting_02
+      - decorating_01
+      - decorating_02
+      - cat_01
+      - cat_02
+      - vacuum_01
+      - presents_01
+      - christmas_01
+      - goodnight_01
+      - curb_01
+
+script:
+  # Say one line. Pass clip for a specific line, or category for a random one.
+  # Callable from dashboards, other automations, or the HA app anywhere.
+  tree_voice_say:
+    alias: Tree voice - say
+    icon: mdi:pine-tree
+    mode: queued
+    max: 4
+    fields:
+      category:
+        name: Category
+        description: Say a random line from this category.
+        example: drinking
+        selector:
+          select:
+            options:
+            - thirsty
+            - drinking
+            - full
+            - bucket_empty
+            - lockout
+            - pet
+            - greeting
+            - decorating
+            - cat
+            - vacuum
+            - presents
+            - christmas
+            - goodnight
+            - curb
+      clip:
+        name: Clip
+        description: Say this exact clip id (overrides category).
+        example: pet_01
+        selector:
+          text:
+    variables:
+      clips:
+          thirsty: [thirsty_01, thirsty_02, thirsty_03, thirsty_04]
+          drinking: [drinking_01, drinking_02, drinking_03, drinking_04]
+          full: [full_01, full_02, full_03]
+          bucket_empty: [bucket_empty_01, bucket_empty_02, bucket_empty_03]
+          lockout: [lockout_01, lockout_02]
+          pet: [pet_01, pet_02, pet_03, pet_04]
+          greeting: [greeting_01, greeting_02]
+          decorating: [decorating_01, decorating_02]
+          cat: [cat_01, cat_02]
+          vacuum: [vacuum_01]
+          presents: [presents_01]
+          christmas: [christmas_01]
+          goodnight: [goodnight_01]
+          curb: [curb_01]
+      chosen: >-
+        {% set c = clip | default('') %}
+        {% if c %}{{ c }}{% else %}{{ clips.get(category | default(''), ['']) | random }}{% endif %}
+    sequence:
+      - condition: template
+        value_template: "{{ chosen != '' }}"
+      - action: media_player.play_media
+        target:
+          entity_id: media_player.thirst_o_matic_voice
+        data:
+          media_content_id: "media-source://media_source/local/tree_voice/{{ chosen }}.mp3"
+          media_content_type: music
+          announce: true
+      # Queued calls wait for this clip to finish instead of cutting it off.
+      - wait_template: "{{ is_state('media_player.thirst_o_matic_voice', 'playing') }}"
+        timeout: "00:00:05"
+        continue_on_timeout: true
+      - wait_template: "{{ not is_state('media_player.thirst_o_matic_voice', 'playing') }}"
+        timeout: "00:00:30"
+        continue_on_timeout: true
+
+  tree_voice_say_selected:
+    alias: Tree voice - say selected phrase
+    icon: mdi:play
+    sequence:
+      - action: script.tree_voice_say
+        data:
+          clip: "{{ states('input_select.tree_voice_phrase') }}"
+
+automation:
+  # Stand runs low -> thirsty; pump kicks in -> drinking; stand full -> happy.
+  # One run per drink cycle, so multi-run refills don't repeat themselves.
+  - id: tree_voice_drink_cycle
+    alias: Tree voice - drink cycle
+    mode: single
+    max_exceeded: silent
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.thirst_o_matic_stand_water
+        from: "on"
+        to: "off"
+    conditions: &awake
+      - condition: state
+        entity_id: input_boolean.tree_voice_enabled
+        state: "on"
+      - condition: time
+        after: input_datetime.tree_voice_quiet_end
+        before: input_datetime.tree_voice_quiet_start
+    actions:
+      - action: script.tree_voice_say
+        data:
+          category: thirsty
+      - wait_for_trigger:
+          - trigger: state
+            entity_id: binary_sensor.thirst_o_matic_pump_running
+            to: "on"
+        timeout: "00:02:00"
+        continue_on_timeout: false
+      - action: script.tree_voice_say
+        data:
+          category: drinking
+      - wait_for_trigger:
+          - trigger: state
+            entity_id: binary_sensor.thirst_o_matic_stand_water
+            to: "on"
+        timeout: "00:10:00"
+        continue_on_timeout: false
+      - action: script.tree_voice_say
+        data:
+          category: full
+      - delay: "00:10:00"   # Cooldown if the sensor bobs around the threshold
+
+  # Bucket empty: tell people once it is confirmed, then every 2 hours.
+  - id: tree_voice_bucket_empty
+    alias: Tree voice - bucket empty
+    mode: single
+    max_exceeded: silent
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.thirst_o_matic_reservoir_empty
+        to: "on"
+        for: "00:01:00"
+      - trigger: time_pattern
+        hours: "/2"
+        minutes: 0
+    conditions:
+      - condition: state
+        entity_id: binary_sensor.thirst_o_matic_reservoir_empty
+        state: "on"
+      - condition: state
+        entity_id: input_boolean.tree_voice_enabled
+        state: "on"
+      - condition: time
+        after: input_datetime.tree_voice_quiet_end
+        before: input_datetime.tree_voice_quiet_start
+    actions:
+      - action: script.tree_voice_say
+        data:
+          category: bucket_empty
+
+  - id: tree_voice_lockout
+    alias: Tree voice - lockout
+    mode: single
+    max_exceeded: silent
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.thirst_o_matic_locked_out
+        to: "on"
+    conditions: *awake
+    actions:
+      - action: script.tree_voice_say
+        data:
+          category: lockout
+
+  # Double-tap the panel button or press "Say something!" on the touchscreen.
+  # Someone is standing there, so quiet hours don't apply.
+  - id: tree_voice_pet
+    alias: Tree voice - pet
+    mode: single
+    max_exceeded: silent
+    triggers:
+      - trigger: state
+        entity_id: event.thirst_o_matic_panel_button
+    conditions:
+      - condition: template
+        value_template: "{{ trigger.to_state.attributes.event_type in ['double_tap', 'screen_talk'] }}"
+      - condition: state
+        entity_id: input_boolean.tree_voice_enabled
+        state: "on"
+    actions:
+      - action: script.tree_voice_say
+        data:
+          category: pet
+
+  - id: tree_voice_christmas_morning
+    alias: Tree voice - Christmas morning
+    triggers:
+      - trigger: time
+        at: input_datetime.tree_voice_quiet_end
+    conditions:
+      - condition: template
+        value_template: "{{ now().month == 12 and now().day == 25 }}"
+      - condition: state
+        entity_id: input_boolean.tree_voice_enabled
+        state: "on"
+    actions:
+      - delay: "00:00:05"   # Let the quiet-hours window open
+      - action: script.tree_voice_say
+        data:
+          category: christmas
+
+  # Optional: say hello when someone walks past. Turn on "Tree voice on motion"
+  # and change the entity below to a motion sensor near the tree.
+  - id: tree_voice_motion_greeting
+    alias: Tree voice - motion greeting
+    mode: single
+    max_exceeded: silent
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.living_room_motion   # <-- your motion sensor
+        to: "on"
+    conditions:
+      - condition: state
+        entity_id: input_boolean.tree_voice_motion
+        state: "on"
+      - condition: state
+        entity_id: input_boolean.tree_voice_enabled
+        state: "on"
+      - condition: time
+        after: input_datetime.tree_voice_quiet_end
+        before: input_datetime.tree_voice_quiet_start
+    actions:
+      - action: script.tree_voice_say
+        data:
+          category: greeting
+      - delay: "00:30:00"   # at most one greeting per 30 min

@@ -100,3 +100,54 @@ views:
           - entity: button.thirst_o_matic_new_tree_start_season
           - entity: number.thirst_o_matic_pump_flow_rate
           - entity: number.thirst_o_matic_bucket_usable_volume
+
+      # Talking tree (needs homeassistant/packages/tree_voice.yaml). Tap a button
+      # in the HA phone app to make the tree say something.
+      - type: vertical-stack
+        cards:
+          - type: media-control
+            entity: media_player.thirst_o_matic_voice
+          - type: grid
+            columns: 4
+            square: false
+            cards:
+              - type: button
+                name: Pet me
+                icon: mdi:dog
+                tap_action: {action: perform-action, perform_action: script.tree_voice_say, data: {category: pet}}
+              - type: button
+                name: Hello
+                icon: mdi:hand-wave
+                tap_action: {action: perform-action, perform_action: script.tree_voice_say, data: {category: greeting}}
+              - type: button
+                name: Presents
+                icon: mdi:gift
+                tap_action: {action: perform-action, perform_action: script.tree_voice_say, data: {category: presents}}
+              - type: button
+                name: Cat!
+                icon: mdi:cat
+                tap_action: {action: perform-action, perform_action: script.tree_voice_say, data: {category: cat}}
+              - type: button
+                name: Decorating
+                icon: mdi:ornament
+                tap_action: {action: perform-action, perform_action: script.tree_voice_say, data: {category: decorating}}
+              - type: button
+                name: Vacuum
+                icon: mdi:robot-vacuum
+                tap_action: {action: perform-action, perform_action: script.tree_voice_say, data: {category: vacuum}}
+              - type: button
+                name: Goodnight
+                icon: mdi:weather-night
+                tap_action: {action: perform-action, perform_action: script.tree_voice_say, data: {category: goodnight}}
+              - type: button
+                name: Thirsty
+                icon: mdi:water-alert
+                tap_action: {action: perform-action, perform_action: script.tree_voice_say, data: {category: thirsty}}
+          - type: entities
+            entities:
+              - input_select.tree_voice_phrase
+              - script.tree_voice_say_selected
+              - input_boolean.tree_voice_enabled
+              - input_boolean.tree_voice_motion
+              - input_datetime.tree_voice_quiet_start
+              - input_datetime.tree_voice_quiet_end

@@ -1,0 +1,44 @@
+# Golden Retriever Christmas tree: voice lines.
+# Columns (tab-separated): category  clip_id  text
+# clip_id becomes the file name: <clip_id>.mp3. Bracketed [tags] are ElevenLabs v3
+# delivery cues (gasps, panting, laughs); they are not spoken.
+#
+# Event categories (played by Home Assistant automations):
+#   thirsty       stand water dropped below the sensor
+#   drinking      pump started
+#   full          stand reads full again
+#   bucket_empty  reservoir bucket is empty; a human must refill it
+#   lockout       controller locked out; something needs a look
+#   pet           panel button double-tapped
+# Everything else is only played on request (dashboard or script).
+thirsty	thirsty_01	[panting] Hey. Hey! Is anybody — my bowl is getting low! Not an emergency! Okay, a little bit an emergency!
+thirsty	thirsty_02	[gasps] Water! Where'd my water go?! I was drinking it! That was ME, wasn't it. Oh boy.
+thirsty	thirsty_03	[whines] I'm so thirsty I could drink the whole river. Is there a river? Can we go to the river?!
+thirsty	thirsty_04	Bowl's empty, bowl's empty, bowl's empty! [panting] I'm being so patient right now!
+drinking	drinking_01	[excited] WATER! Oh boy, oh boy, oh boy — [slurping] — this is the BEST water! It's the same water! I LOVE IT!
+drinking	drinking_02	[gasps] It's coming! The little tube is bringing me water! Good tube! GOOD TUBE!
+drinking	drinking_03	[slurping] Mmmph — sorry, mouth full — [happy sigh] — okay, I'm back. MORE PLEASE!
+drinking	drinking_04	Drink drink drink drink drink! [panting] I'm a VERY good drinker!
+full	full_01	[happy sigh] Ahhh. That hit the spot. I'm a hydrated, handsome tree.
+full	full_02	[panting] All full! Did you see that?! I drank ALL of it! Who's a good tree? ME!
+full	full_03	[contented] Belly's full. Needles are perky. Best day EVER. Again!
+bucket_empty	bucket_empty_01	[whines] Um... the big water bucket is empty. I checked twice. Can somebody fill it? I'll be SO good!
+bucket_empty	bucket_empty_02	[gasps] Guys! GUYS! The bucket's out of water! I'm not mad, I'm just... thirsty. Very thirsty. Please!
+bucket_empty	bucket_empty_03	[panting] Every time I shake, it snows needles! I'm making magic! Also I need water. Mostly the water.
+lockout	lockout_01	[nervous] Uh oh. I stopped the pump. Something's not right. I'm not in trouble... am I in trouble?
+lockout	lockout_02	[whimpers] My water machine is doing a weird thing, so I'm staying very still. Can a human come look?
+pet	pet_01	[gasps] You BOOPED me! Do it again! Again! I'm SUCH a good tree!
+pet	pet_02	[excited] Hi! Hi! Hi! Oh, I missed you! You were gone for like, a whole minute!
+pet	pet_03	[panting] Am I a good tree? Say I'm a good tree! [gasps] I KNEW it!
+pet	pet_04	Scratch behind my branches! Lower! LOWER! [happy sigh] Yeah. That's the spot.
+greeting	greeting_01	I LOVE MY NEW PACK! They brought me inside, gave me a tiny green water bowl for my stump, and every morning they gather around to tell me how handsome I am! I'm a VERY good tree!
+greeting	greeting_02	[gasps] Good morning! Did everybody sleep?! I didn't! I was guarding the presents ALL NIGHT!
+decorating	decorating_01	Oh boy, oh boy, oh boy — TENNIS BALLS! [gasps] Wait, these are glass. Do NOT drop them. Okay, I'm holding them! Look at me holding fifty shiny balls! Nobody move, I'm doing great!
+decorating	decorating_02	[excited] Lights?! On ME?! I'm glowing! Am I a lamp now? I'm a lamp! I'm the HAPPIEST lamp!
+cat	cat_01	Hey! Hey, tiny furry guy! Why are you climbing my leg?! Are we playing?! [yelps] Ow, sharp claws! Still love you! Best friends!
+cat	cat_02	[whispering] The cat's looking at my ornaments again. I'm not scared. I'm... [gulps] ...mostly not scared.
+vacuum	vacuum_01	[gasps] Why is the loud vacuum monster back?! It's fine, I'm protecting the presents! [barks] BARK!
+presents	presents_01	[sniffing] Presents! Is one for me?! It smells like socks. I LOVE socks!
+christmas	christmas_01	[excited] IT'S CHRISTMAS! This is the day! This is the BEST day! Open the presents! Open them! Can I help?!
+goodnight	goodnight_01	[yawns] Okay. Goodnight, pack. I'll keep the lights warm. [sleepy] Love you. Love you all. Good night.
+curb	curb_01	A car ride?! To the curb?! With the woodchipper truck?! [gasps] Oh man, I love loud trucks! Am I going to the farm?!
