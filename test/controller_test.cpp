@@ -339,7 +339,7 @@ int main() {
   }
   {
     // Worst case for the recovery allowance: S1 fails dry while the bucket is
-    // empty, then the bucket is refilled. Bounded by recovery_runs x max_run.
+    // empty, then the bucket is refilled. Bounded by recovery_cap_ml.
     Controller c;
     TreeSim w;
     uint32_t t = 0;
@@ -350,10 +350,38 @@ int main() {
     w.stand_stuck_dry = true;            // ...but S1 reads dry
     w.refill_bucket();
     sim_run(c, w, t, 3600000UL);
-    const float max_ml = c.cfg.recovery_runs * (c.cfg.max_run_ms / 1000.0f) * 20.0f;
     CHECK(c.fault() == Fault::NoProgress, "sim: stuck dry after refill still locks out");
-    CHECK(c.runs_completed == c.cfg.recovery_runs, "sim: recovery allowance is exactly recovery_runs");
-    CHECK(w.stand_ml + w.spilled_ml - (w.sensor_line_ml + 50) <= max_ml + 1, "sim: worst-case overfill bounded (~1.2 L)");
+    CHECK(c.runs_completed == c.recovery_limit(), "sim: catch-up stops at the sized allowance");
+    CHECK(w.stand_ml + w.spilled_ml - (w.sensor_line_ml + 50) <= c.cfg.recovery_cap_ml + 1,
+          "sim: worst-case overfill bounded by recovery_cap_ml (1.5 L)");
+  }
+
+  // 15. Refill allowance sizing: (empty time x drink rate) / water per run.
+  {
+    Controller c;  // Defaults: 150 mL/h, 20 mL/s x 5 s = 100 mL per run, cap 1.5 L
+    CHECK(c.recovery_runs_for(0) == c.cfg.max_no_progress, "allowance: never below the normal 4 runs");
+    CHECK(c.recovery_runs_for(3600000UL) == 4, "allowance: 1 h empty (150 mL short) -> 4 runs");
+    CHECK(c.recovery_runs_for(4 * 3600000UL) == 9, "allowance: 4 h empty (600 mL) -> 9 runs");
+    CHECK(c.recovery_runs_for(12 * 3600000UL) == 15, "allowance: overnight capped at 1.5 L = 15 runs");
+    c.cfg.flow_ml_s = 40;  // Stronger pump -> fewer runs for the same water
+    CHECK(c.recovery_runs_for(4 * 3600000UL) == 5, "allowance: 40 mL/s pump, 4 h -> 5 runs");
+    c.cfg.drink_ml_h = 400;  // Thirsty fresh tree
+    CHECK(c.recovery_runs_for(4 * 3600000UL) == 7, "allowance: thirsty tree, 4 h -> 7 runs (cap 7)");
+  }
+  {
+    // End to end: bucket empty 4 h, refill -> sized allowance, stand recovers.
+    Controller c;
+    TreeSim w;
+    uint32_t t = 0;
+    c.begin(t);
+    sim_run(c, w, t, 3600000UL);
+    w.bucket_ml = 0;
+    sim_run(c, w, t, 4 * 3600000UL);
+    w.refill_bucket();
+    sim_run(c, w, t, 60000UL);
+    CHECK(c.recovering() && c.recovery_limit() >= 6 && c.recovery_limit() <= 10, "allowance: 4 h dry spell sized ~6-10 runs");
+    sim_run(c, w, t, 3600000UL);
+    CHECK(c.state() != State::Lockout && c.stand_water(), "allowance: stand recovered without lockout");
   }
 
   printf(g_fail ? "\n%d FAILED\n" : "\nALL PASSED\n", g_fail);

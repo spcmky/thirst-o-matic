@@ -74,8 +74,12 @@ struct Config {
   uint32_t max_run_ms = 5000;         // Longest single pump run
   uint32_t settle_ms = 30000;         // Wait after a run before re-checking
   uint8_t max_no_progress = 4;        // Runs in a row without reaching full -> lockout
-  uint8_t recovery_runs = 12;         // Allowance right after a bucket refill: the stand
-                                      // may have drained far below the line while it was dry
+  // Refill catch-up: while the bucket was empty the tree kept drinking, so the
+  // stand may be far below the line. The no-progress limit after a refill is
+  // sized from (empty time x drinking rate) / (water per run), within limits.
+  float drink_ml_h = 150;             // Tree's drinking rate (YAML feeds "drank yesterday" / 24)
+  float flow_ml_s = 20;               // Pump flow (YAML feeds the calibrated "Pump flow rate")
+  float recovery_cap_ml = 1500;       // Never allow more catch-up pumping than this (worst-case overfill)
   uint32_t hourly_cap_ms = 60000;
   uint32_t daily_cap_ms = 300000;
   uint32_t prime_ms = 3000;           // Manual "prime pump" run length
@@ -133,7 +137,10 @@ class Controller {
     overflow_.update(in.overflow, now, cfg.overflow_debounce_ms);
     const bool was_empty = !reservoir_.stable();
     reservoir_.update(in.reservoir_water, now, cfg.debounce_ms);
-    if (was_empty && reservoir_.stable()) {  // Bucket refilled: allow a longer catch-up
+    if (!was_empty && !reservoir_.stable()) empty_since_ = now;
+    if (was_empty && reservoir_.stable()) {  // Bucket refilled: size the catch-up
+      empty_ms = now - empty_since_;
+      recovery_limit_ = recovery_runs_for(empty_ms);
       recovering_ = true;
       no_progress_runs = 0;
     }
@@ -187,7 +194,7 @@ class Controller {
           if (stand_.stable()) {
             no_progress_runs = 0;
             recovering_ = false;
-          } else if (++no_progress_runs >= (recovering_ ? cfg.recovery_runs : cfg.max_no_progress)) {
+          } else if (++no_progress_runs >= (recovering_ ? recovery_limit_ : cfg.max_no_progress)) {
             recovering_ = false;
             return lockout(Fault::NoProgress, now);
           }
@@ -229,6 +236,21 @@ class Controller {
   bool leak() const { return leak_.stable(); }
   bool run_is_prime() const { return run_is_prime_; }
   bool recovering() const { return recovering_; }
+  uint8_t recovery_limit() const { return recovery_limit_; }
+  uint32_t empty_ms = 0;  // How long the bucket was empty before the last refill
+
+  // Runs allowed to catch up after the bucket was empty for empty_ms.
+  uint8_t recovery_runs_for(uint32_t empty_ms) const {
+    const float run_ml = cfg.flow_ml_s * cfg.max_run_ms / 1000.0f;
+    if (run_ml <= 0) return cfg.max_no_progress;
+    const float deficit_ml = cfg.drink_ml_h * empty_ms / 3600000.0f;
+    float runs = std::ceil(1.25f * deficit_ml / run_ml) + 1;
+    const float cap = std::floor(cfg.recovery_cap_ml / run_ml);
+    if (runs > cap) runs = cap;
+    if (runs < cfg.max_no_progress) runs = cfg.max_no_progress;
+    if (runs > 250) runs = 250;
+    return (uint8_t) runs;
+  }
   StopReason last_stop = StopReason::None;
 
   // Monotonic counters for reporting.
@@ -288,7 +310,9 @@ class Controller {
   bool pump_ = false;
   bool prime_requested_ = false;
   bool run_is_prime_ = false;
-  bool recovering_ = false;  // Bucket was just refilled: recovery_runs allowance applies
+  bool recovering_ = false;  // Bucket was just refilled: recovery_limit_ applies
+  uint8_t recovery_limit_ = 0;
+  uint32_t empty_since_ = 0;
 };
 
 // Estimated bucket level. The bucket sensor only knows "empty", so the gauge

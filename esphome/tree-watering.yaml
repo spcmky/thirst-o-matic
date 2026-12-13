@@ -1149,6 +1149,11 @@ interval:
           c.cfg.max_no_progress = (uint8_t) id(max_no_progress).state;
           c.cfg.hourly_cap_ms = (uint32_t)(id(hourly_cap_s).state * 1000);
           c.cfg.daily_cap_ms = (uint32_t)(id(daily_cap_s).state * 1000);
+          c.cfg.flow_ml_s = id(flow_ml_s).state;
+          {
+            const float y = id(drank_yesterday).state;  // mL/day; unknown until a full day is logged
+            c.cfg.drink_ml_h = (!std::isnan(y) && y > 0) ? y / 24.0f : 150.0f;
+          }
 
           tree::Inputs in;
           if (${simulate}) {
@@ -1237,7 +1242,8 @@ interval:
           if (c.recovering() != ev_recovering) {
             ev_recovering = c.recovering();
             if (ev_recovering) {
-              snprintf(msg, sizeof(msg), "Catching up after refill: up to %u runs allowed", c.cfg.recovery_runs);
+              snprintf(msg, sizeof(msg), "Catching up after refill: bucket was empty %.1f h, up to %u runs allowed",
+                       c.empty_ms / 3600000.0f, c.recovery_limit());
               ev(msg);
             }
           }

@@ -200,7 +200,7 @@ Logic lives in `esphome/tree_watering.h` and is unit tested in `test/`.
 | Max single run | 5 s | Pump stops at the limit, or right away when the stand reads full |
 | Settle time | 30 s | Wait after each run before checking the level again |
 | No-progress limit | 4 runs | That many runs in a row without the stand reaching full → **lockout** |
-| Refill recovery allowance | 12 runs | After a bucket refill (S2 goes from empty to water), the no-progress limit rises to this until the stand reads full again. Set in firmware (`recovery_runs`), not in HA. |
+| Refill recovery allowance | Auto (4–15 runs) | After a bucket refill (S2 goes from empty to water), the no-progress limit rises to this until the stand reads full again. Sized automatically at each refill. Capped at `recovery_cap_ml` (1500 mL of pumping, firmware constant). |
 | Hourly cap | 60 s pump time | Reached → **lockout** |
 | Daily cap | 300 s pump time | Reached → **lockout** |
 | Bucket low | — | Pump held off, and a running pump stops. Clears by itself once S2 reads water again. |
@@ -210,14 +210,25 @@ Logic lives in `esphome/tree_watering.h` and is unit tested in `test/`.
 - **Clear a lockout:** press **Clear lockout** in HA, or hold the panel button for 3 s while locked out. This also resets the hourly/daily counters.
 - **Boot state:** the controller assumes the stand is full until a debounced reading says otherwise.
 - **Leak lockout:** clearing it while the probe is still wet locks out again.
-- All defaults except debounce and the refill allowance (`recovery_runs`) are editable in HA and stored on the device.
-- **Why the refill allowance exists:** while the bucket is empty, the stand keeps draining, often far below the sensor line (about 1 L overnight). Each run adds only ~100 mL (5 s at 20 mL/s), so 4 runs is not enough to catch up. The event log shows `Catching up after refill: up to 12 runs allowed`.
+- All defaults except debounce are editable in HA and stored on the device. The refill allowance is sized automatically, and its cap (`recovery_cap_ml`) is a firmware constant.
+- **Why the refill allowance exists:** while the bucket is empty, the stand keeps draining, often far below the sensor line (about 1 L overnight). Each run adds only ~100 mL (5 s at 20 mL/s), so 4 runs is not enough to catch up. The event log shows `Catching up after refill: bucket was empty X.X h, up to N runs allowed`.
+- **How the allowance is sized** (no per-tree setup):
+  - **Missing water** = how long the bucket was empty (S2 empty → water edge, timed by the controller) × the tree's drinking rate.
+  - **Drinking rate** = HA **Tree drank yesterday** / 24, or 150 mL/h until a full day is logged.
+  - **Water per run** = **Pump flow rate** × max run time (5 s) → 100 mL at the default 20 mL/s.
+  - **Allowance** = ceil(1.25 × missing / per-run) + 1 runs. Never below the normal 4. Never more than 1500 mL of pumping (`recovery_cap_ml`).
+
+  | Bucket empty for | Runs allowed (20 mL/s) |
+  |---|---|
+  | 1 h | 4 |
+  | 4 h | 9 (5 with a 40 mL/s pump) |
+  | Overnight | 15 (capped, 1.5 L) |
 
 **Known limits:**
 
 - **A stuck relay is not detected.** If the relay contacts weld shut, the pump keeps running and the firmware can't tell. This is an accepted risk for now. A pump-power sense line could catch it in a future rev.
-- **The refill allowance can overflow once.** If S1 also failed "dry" while the bucket was empty, up to ~1.2 L (12 runs × 5 s × 20 mL/s) could overflow before the lockout. This is an accepted risk. The leak probe under the stand would usually catch it first.
-- **Future idea (not built):** size the allowance automatically from how long the bucket was empty and the tree's recent drinking rate. Then no per-tree setup would be needed.
+- **The refill allowance can overflow once.** If S1 also failed "dry" while the bucket was empty, up to ~1.5 L (the `recovery_cap_ml` cap) could overflow before the lockout. This is an accepted risk. The leak probe under the stand would usually catch it first.
+- **A reboot during an empty spell shortens the allowance.** The empty timer restarts from the reboot, so the allowance can come out smaller than needed. If that ends in a lockout, clearing it (hold the button 3 s) gives 4 more runs.
 
 ## Talking tree
 
@@ -400,7 +411,7 @@ The **Event** text sensor posts one plain sentence each time something happens. 
 | `Stand full` / `Stand low` | Stand sensor changes |
 | `Bucket empty` / `Bucket has water` / `Bucket refilled` | Bucket sensor and gauge |
 | `Bucket size learned: 14.2 L usable` | Gauge self-calibration |
-| `Catching up after refill: up to 12 runs allowed` | Bucket refilled after running empty. See [Safety behaviour](#safety-behaviour). |
+| `Catching up after refill: bucket was empty X.X h, up to N runs allowed` | Bucket refilled after running empty. See [Safety behaviour](#safety-behaviour). |
 | `Leak probe wet` / `Leak probe dry` | Leak probe changes |
 | `Auto watering on` / `Auto watering off` | Auto watering switch |
 
@@ -459,7 +470,7 @@ esphome run tree-watering-sim.yaml --device 192.168.212.102
 | Leak | Turn on **Sim leak** | `LOCKOUT` within ~1 s. Turn it off, then press **Clear lockout**. |
 | Dead pump | Turn on **Sim pump dead** | `Level not recovering` lockout after 4 runs |
 | Stuck sensor | Turn on **Sim stand sensor stuck dry** | Lockout after 4 runs. **Sim spilled** stays small. |
-| Empty bucket, then refill | Press **Sim empty bucket**, wait, then press **Sim refill bucket** | `Bucket empty` and pumping stops. After the refill: `Catching up after refill` event, and the stand recovers. |
+| Empty bucket, then refill | Press **Sim empty bucket**, wait, then press **Sim refill bucket** | `Bucket empty` and pumping stops. After the refill: `Catching up after refill: bucket was empty X.X h, up to N runs allowed` event, and the stand recovers. N grows with the empty time (4 minimum, 15 max at 20 mL/s). |
 
 The host tests (`bash test/run.sh`) also run the same model against the controller, for 3 simulated days and for each fault.
 
