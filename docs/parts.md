@@ -127,7 +127,7 @@ These sizes are marked `MEASURE` in `enclosure/enclosure.py`. Check each with ca
 | MAX98357A outline (U4) | `modules` | 18.5×19.5 mm |
 | DC jack thread | `connectors` ("12V") | 11.2 mm hole |
 | GX12 socket fit | `connectors` | 12.2 mm hole |
-| Dayton screw circle, cutout, frame | `spk_hole_circle`, `spk_cutout_d`, `spk_frame_d` | 100, 93, 106 mm |
+| Dayton basket diameter just under the frame (cutout) | `spk_cutout_d` | 97.5 mm hole for a 96.8 mm basket (frame 104 mm square, holes 90.5 mm square, basket 38 mm deep: measured) |
 | Pump tube outer diameter | `tube_od` | 8 mm |
 | 5×7 perfboard hole spacing | `aux_board` | 70×50 mm, 2.5 mm inset |
 | 4×6 lid board hole spacing | `panel_posts` | 30 mm apart |

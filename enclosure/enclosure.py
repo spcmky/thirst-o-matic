@@ -145,10 +145,16 @@ class Params:
     ear_t: float = 4
     ear_hole: float = 4.5
 
-    # ---- Speaker box for Dayton DMA105-8 (MEASURE driver against the datasheet)
-    spk_frame_d: float = 106
-    spk_cutout_d: float = 93
-    spk_hole_circle: float = 100
+    # ---- Speaker box for Dayton DMA105-8 (measured with calipers 2026-12-12)
+    spk_frame: float = 104          # square frame, outer edge
+    spk_hole_inset: float = 6.75    # 90.5 mm square pattern: 83.7 mm between 6.8 mm counterbore inner edges + 6.8
+    spk_hole_d: float = 3.8         # through hole (counterbored 6.8 x 2.4 on the frame)
+    spk_deck_t: float = 3.6         # frame thickness
+    spk_gasket_t: float = 1.5       # foam gasket already on the frame
+    spk_basket_h: float = 38        # behind the deck; total height 50
+    spk_magnet_d: float = 35        # back of the basket (clearance check only)
+    spk_front_clear: float = 6      # frame top to underside of grille bars: ~2 mm surround + 4 mm travel
+    spk_cutout_d: float = 97.5      # basket 96.8 (104 - 2 x 3.6) + clearance
     spk_outer: tuple = (140, 140, 120)  # W, H, D including baffle
     spk_wall: float = 3.0
     spk_baffle_t: float = 6
@@ -413,8 +419,8 @@ def make_module_clamp(p: Params) -> Part:
 def spk_screw_xy(p: Params):
     W, H, _ = p.spk_outer
     cx, cy = W / 2, H / 2
-    r = p.spk_hole_circle / 2
-    return [(cx + r * math.cos(math.radians(45 + 90 * i)), cy + r * math.sin(math.radians(45 + 90 * i))) for i in range(4)]
+    o = p.spk_frame / 2 - p.spk_hole_inset
+    return [(cx + sx * o, cy + sy * o) for sx in (-1, 1) for sy in (-1, 1)]
 
 
 def make_speaker_box(p: Params) -> Part:
@@ -446,6 +452,7 @@ def make_speaker_baffle(p: Params) -> Part:
     baffle -= Pos(W / 2, H / 2, z0 - 1) * Cylinder(p.spk_cutout_d / 2, p.spk_baffle_t + 2, align=CBOT)
     for x, y in spk_screw_xy(p):
         baffle -= Pos(x, y, z0 - 1) * Cylinder(p.self_tap_d / 2, p.spk_baffle_t + 2, align=CBOT)
+    assert p.spk_outer[2] - p.spk_baffle_t - p.spk_wall > p.spk_basket_h + 5, "box too shallow for the basket"
     for x in (t + 5, W - t - 5):
         for y in (t + 5, H - t - 5):
             baffle -= Pos(x, y, z0 - 1) * Cylinder(p.screw_clear / 2, p.spk_baffle_t + 2, align=CBOT)
@@ -454,17 +461,19 @@ def make_speaker_baffle(p: Params) -> Part:
 
 
 def make_speaker_grille(p: Params) -> Part:
-    """Ring on the driver frame, held by the driver screws; bars across the cone."""
+    """Square spacer ring over the driver's frame, bars raised clear of the cone and surround.
+    Held by the driver screws."""
     W, H, D = p.spk_outer
     cx, cy = W / 2, H / 2
-    r_out = p.spk_frame_d / 2 + 2
-    disc = Pos(cx, cy, D) * Cylinder(r_out, 2.4, align=CBOT)
-    g = disc - Pos(cx, cy, D - 1) * Cylinder(p.spk_cutout_d / 2 - 1, 5, align=CBOT)
+    side = p.spk_frame + 4
+    bar_t, h = 2.4, p.spk_front_clear + 2.4
+    plate = Pos(cx, cy, D) * rounded_block(side, side, h, 6, (-side / 2, -side / 2, 0))
+    g = plate - Pos(cx, cy, D - 1) * Cylinder(p.spk_cutout_d / 2 - 1, h + 2, align=CBOT)
     for i in range(-4, 5):
-        g += Pos(cx + i * 10, cy, D) * Box(2.2, 2 * r_out, 2.4, align=CBOT)
-    g = g & disc
+        g += Pos(cx + i * 10, cy, D + h - bar_t) * Box(2.2, side, bar_t, align=CBOT)
+    g = g & plate
     for x, y in spk_screw_xy(p):
-        g -= Pos(x, y, D - 1) * Cylinder(p.screw_clear / 2, 5, align=CBOT)
+        g -= Pos(x, y, D - 1) * Cylinder(p.screw_clear / 2, h + 2, align=CBOT)
     return g
 
 
