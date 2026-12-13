@@ -167,6 +167,10 @@ globals:
   - id: auto_toggle_event       # 1 = turned on, 2 = turned off; logged by the control loop
     type: int
     initial_value: "0"
+  - id: fw_mode               # 1 = real build, 2 = sim build; a change resets usage stats
+    type: int
+    restore_value: true
+    initial_value: "0"
   - id: saved_fault           # Survives reboot so a leak lockout is not cleared by a power blip
     type: int
     restore_value: true
@@ -1230,6 +1234,26 @@ interval:
             }
             snprintf(msg, sizeof(msg), "Boot: %s", why);
             ev(msg);
+            // Sim and real builds share the same saved values. Switching builds
+            // starts clean so simulated water never sizes the real refill allowance.
+            const int mode = ${simulate} ? 2 : 1;
+            if (id(fw_mode) != mode) {
+              id(fw_mode) = mode;
+              id(saved_fault) = 0;
+              id(runs_today) = 0;
+              id(pump_ms_today) = 0;
+              id(pump_ms_lifetime) = 0;
+              id(daily_ml).fill(0);
+              id(season_ml) = 0;
+              id(season_start) = 0;
+              id(bucket_used_ml) = 0;
+              id(bucket_fill_known) = false;
+              auto cap = id(bucket_capacity_l).make_call();
+              cap.set_value(15);
+              cap.perform();
+              ev(${simulate} ? "Switched to simulation build: usage stats reset"
+                             : "Switched to real build: usage stats and bucket size reset");
+            }
             if (id(saved_fault) != 0) {
               c.force_lockout(static_cast<tree::Fault>(id(saved_fault)), tree::g_now);
               snprintf(msg, sizeof(msg), "Lockout restored after reboot: %s", tree::fault_text(c.fault()));

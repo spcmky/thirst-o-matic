@@ -6,9 +6,10 @@
 // All protection lives here, on the device. Wi-Fi or Home Assistant being down
 // never disables a safety check.
 //
-// The overflow and leak inputs are optional extras; the current build has no
-// such sensors and feeds them false. Protection then comes from the stand
-// sensor, the no-progress lockout, and the hourly/daily runtime caps.
+// The leak input comes from a floor probe (an unplugged probe reads as a leak).
+// The overflow input is optional; the current build has no overflow sensor and
+// feeds it false. Protection then comes from the leak probe, the stand sensor,
+// the no-progress lockout, and the hourly/daily runtime caps.
 #pragma once
 
 #include <cmath>
@@ -79,7 +80,8 @@ struct Config {
   // sized from (empty time x drinking rate) / (water per run), within limits.
   float drink_ml_h = 150;             // Tree's drinking rate (YAML feeds "drank yesterday" / 24)
   float flow_ml_s = 20;               // Pump flow (YAML feeds the calibrated "Pump flow rate")
-  float recovery_cap_ml = 1500;       // Never allow more catch-up pumping than this (worst-case overfill)
+  float recovery_cap_ml = 1500;       // Catch-up allowance limit (worst-case overfill); never below max_no_progress runs
+  uint32_t recovery_min_empty_ms = 600000;  // Shorter empty spells (sensor flicker, slosh) don't count as a refill
   uint32_t hourly_cap_ms = 60000;
   uint32_t daily_cap_ms = 300000;
   uint32_t prime_ms = 3000;           // Manual "prime pump" run length
@@ -140,9 +142,13 @@ class Controller {
     if (!was_empty && !reservoir_.stable()) empty_since_ = now;
     if (was_empty && reservoir_.stable()) {  // Bucket refilled: size the catch-up
       empty_ms = now - empty_since_;
-      recovery_limit_ = recovery_runs_for(empty_ms);
-      recovering_ = true;
-      no_progress_runs = 0;
+      // Only a real dry spell re-arms the allowance. A flickering bucket sensor
+      // must not keep zeroing the no-progress count (stuck-dry stand sensor).
+      if (empty_ms >= cfg.recovery_min_empty_ms) {
+        recovery_limit_ = recovery_runs_for(empty_ms);
+        recovering_ = true;
+        no_progress_runs = 0;
+      }
     }
     leak_.update(in.leak, now, cfg.leak_debounce_ms);
     roll_windows(now);

@@ -114,7 +114,7 @@ int main() {
     CHECK(s.c.last_stop == StopReason::Lockout, "stop reason: lockout");
     s.c.clear_lockout(s.now);
     s.run(2000);
-    CHECK(s.c.fault() == Fault::Leak, "clearing lockout while tray wet re-locks");
+    CHECK(s.c.fault() == Fault::Leak, "clearing lockout while probe wet re-locks");
   }
 
   // 6. Overflow trips while pumping (primary sensor failed): instant stop + lockout.
@@ -382,6 +382,26 @@ int main() {
     CHECK(c.recovering() && c.recovery_limit() >= 6 && c.recovery_limit() <= 10, "allowance: 4 h dry spell sized ~6-10 runs");
     sim_run(c, w, t, 3600000UL);
     CHECK(c.state() != State::Lockout && c.stand_water(), "allowance: stand recovered without lockout");
+  }
+
+  {
+    // Review finding: a flickering bucket sensor (4 s empty after each run) must
+    // not keep resetting the no-progress count while the stand sensor is stuck dry.
+    Sim s;
+    uint32_t run_end = 0;
+    bool was_on = false;
+    s.world = [&](Sim &x) {
+      if (was_on && !x.c.pump_on()) run_end = x.now;
+      was_on = x.c.pump_on();
+      Inputs in;
+      in.stand_water = false;
+      in.reservoir_water = !(x.c.runs_completed > 0 && !x.c.pump_on() && x.now - run_end < 4000);
+      return in;
+    };
+    s.start();
+    s.run(30 * 60000UL);
+    CHECK(s.c.fault() == Fault::NoProgress, "flicker: bucket sensor flicker still ends in no-progress lockout");
+    CHECK(s.c.runs_completed == s.c.cfg.max_no_progress, "flicker: stops after the normal 4 runs, not the hourly cap");
   }
 
   printf(g_fail ? "\n%d FAILED\n" : "\nALL PASSED\n", g_fail);
