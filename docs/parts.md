@@ -30,9 +30,10 @@ Most of the build is already on hand. The rest was ordered on Dec 12, 2026 and a
 | SW1 | 6x6 tact button | Tap = next tab. Hold 3 s = clear lockout, or mark the bucket filled if not locked out. |
 | — | 10k pot | **Not used (spare).** Was the LCD contrast pot (RV1). |
 | R1, R3 | 4.7k | Top of the S1 and S2 dividers |
-| R2, R4 | 10k | Bottom of the S1 and S2 dividers (5 V sensor output → ~3.4 V) |
+| R2, R4 | 10k | Bottom of the S1 and S2 dividers (5 V sensor output → ~3.4 V). The kit must supply **4× 10k** in total: R2, R4, R8, R9. |
 | R5 | 100k | GPIO7 pull-down, at the S3 screw terminal, so an unplugged leak probe reads "leak" |
 | R6 | 220 Ω | LED1 series resistor |
+| R8, R9 | 10k | 5 V rail monitor divider, at the S3 screw terminal: 5V pin → R8 → GPIO1 → R9 → GND. Not on the perfboard. |
 | — | 1k | **Not used (spare).** Was the backlight transistor's base resistor (R7). |
 | D1 | 1N4007 | Flyback diode across the pump, at the box end of J1 |
 | LK1 | Capacitive soil probe (v1.2 style: VCC, GND, AOUT) | Leak probe on J5, lying flat under the tree stand. Powered from 3V3. This is the same probe the README offers as a bucket sensor stand-in (`reservoir_mode: "capacitive"`). Used as the leak probe, it can't also be the bucket probe. |

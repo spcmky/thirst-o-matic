@@ -141,6 +141,7 @@ GPIO35–37 are left alone. On the N16R8 they're wired to the octal PSRAM.
 
 | GPIO | Function | Notes |
 |---|---|---|
+| 1 | 5 V rail monitor | ADC1_CH0. R8/R9 10k/10k divider from the S3's 5V pin, so it reads half the rail. |
 | 4 | Pump relay IN | HIGH = pump on. Low at boot/reset, so the pump starts off. |
 | 5 | Stand sensor S1 | Through R1/R2 divider |
 | 6 | Bucket sensor S2 | ADC, through R3/R4 divider |
@@ -376,6 +377,9 @@ Set these substitutions at the top of `esphome/tree-watering.yaml`.
 | `pin_leak` | `GPIO7` | Leak probe (LK1) input |
 | `leak_installed` | `"true"` | `"false"` to run without the leak probe, e.g. on the bench: `esphome -s leak_installed false run esphome/tree-watering.yaml` |
 | `leak_wet_v` / `leak_dry_v` | `"1.6"` / `"2.0"` | Defaults are a guess. Read **Leak sensor** in HA with the probe dry, then with its tip in a cup of water. Set wet just above the wet reading and dry just below the dry reading. Water reads lower. |
+| `pin_vmon` | `GPIO1` | 5 V rail monitor input (R8/R9 divider) |
+| `vmon_installed` | `"true"` | `"false"` if the R8/R9 divider isn't fitted. The sim wrapper sets `"false"`. |
+| `vmon_warn_v` | `"4.6"` | Logs an event if the 5 V rail dips below this at pump start |
 
 ## Home Assistant entities
 
@@ -384,9 +388,9 @@ The ESPHome `friendly_name` is **Thirst-O-Matic**, so HA prefixes entity names w
 | Type | Entities |
 |---|---|
 | Binary sensors | Pump running, Stand water, Reservoir empty, Locked out, Leak (moisture) |
-| Text sensors | State, Lockout reason, Event |
+| Text sensors | State, Lockout reason, Event, Reset reason |
 | Sensors | Bucket level (%), Bucket remaining (L), Runs today, Water delivered today (mL), Water delivered total (L), Tree drank yesterday (mL), Tree drank this season (L), Tree daily average (L/d), Tree day, Last run duration, Last watered, Wi-Fi signal, Uptime |
-| Diagnostic sensors | Bucket sensor (V), Leak sensor (V), Runs without progress |
+| Diagnostic sensors | Bucket sensor (V), Leak sensor (V), Runs without progress, 5V rail (V), 5V min at pump start (V), 5V rail noise (V), Bucket sensor noise (V), Leak sensor noise (V), Stand sensor flips, Bucket sensor flips, Wi-Fi reconnects, Free memory, Loop time. See [Noise and power health](#noise-and-power-health). |
 | Light | Display backlight (dimmable) |
 | Switch | Auto watering |
 | Buttons | Clear lockout, Bucket filled, Prime pump (3 s run, ignores the stand sensor), Restart, Safe mode boot |
@@ -414,6 +418,7 @@ The **Event** text sensor posts one plain sentence each time something happens. 
 | `Catching up after refill: bucket was empty X.X h, up to N runs allowed` | Bucket refilled after running empty. See [Safety behaviour](#safety-behaviour). |
 | `Leak probe wet` / `Leak probe dry` | Leak probe changes |
 | `Auto watering on` / `Auto watering off` | Auto watering switch |
+| `5V rail dipped to 4.52 V at pump start` | The logic rail sagged below `vmon_warn_v` when the pump started. See [Noise and power health](#noise-and-power-health). |
 
 Where to see them:
 
@@ -423,6 +428,36 @@ Where to see them:
   ```bash
   esphome logs tree-watering.yaml --device 192.168.212.102
   ```
+
+### Noise and power health
+
+Last year the pump dragged the supply down and the controller reset. These diagnostic entities show whether that, or electrical noise on the sensor cables, is happening again. Graph them in HA or Grafana and look for changes when the pump runs.
+
+**How it's measured:**
+
+- **5 V rail:** **R8** and **R9** (10k each) form a divider at the S3 screw terminal: 5V pin → R8 → GPIO1 → R9 → GND. GPIO1 reads half the rail, and the firmware doubles it. No perfboard change.
+- **5V rail:** the average over 10 s, taken only while the pump is off.
+- **5V min at pump start:** the lowest reading in the 2 s after the relay closes. The firmware takes a fast burst of readings right as the relay closes, when the motor's startup current is highest.
+- **Noise sensors** (5V rail, Bucket sensor, Leak sensor): the highest minus the lowest raw ADC reading over 10 s, sampled every 200 ms. A rising value means supply ripple or interference on a cable.
+- **Flips** (Stand, Bucket): a running count of raw on/off changes *before* the 3 s debounce. It only goes up (`total_increasing`), so graph the rate per hour in Grafana.
+- **Wi-Fi reconnects:** count since boot.
+- **Reset reason, Free memory, Loop time:** from ESPHome's `debug` component.
+
+| Symptom | Entity to watch | Healthy | A bad value means |
+|---|---|---|---|
+| Random reboots | **Reset reason**, `Boot: ...` event | `power on` or `restart` | `brownout (power dipped)` means the 5 V rail sagged |
+| Resets or glitches when the pump starts | **5V min at pump start** | Above ~4.8 V | Below 4.6 V logs `5V rail dipped to X.XX V at pump start`. This is the sag behind last year's resets. |
+| General power problems | **5V rail** | ~5.0–5.1 V | The logic rail is off. Re-check U3's 5.1 V setting with the multimeter. |
+| Ripple on the supply | **5V rail noise** | Under ~0.05 V | Supply ripple or a noisy load on the logic rail |
+| Bucket reading jumps around | **Bucket sensor noise** | Under ~0.05 V | Interference on the J3 cable |
+| False leak alerts | **Leak sensor noise** | Under ~0.05 V | Interference on the J5 cable |
+| Stand or bucket state flickers | **Stand sensor flips**, **Bucket sensor flips** | Near 0 per hour | Bursts while the pump runs: motor noise on the sensor cable. Bursts at other times: sloshing water or a loose connection. |
+| HA shows the device offline | **Wi-Fi reconnects**, Wi-Fi signal | 0–1 per day | Weak signal or a router problem |
+| Sluggish screen or controls | **Loop time** | Well under 30 ms | Something is blocking the main loop |
+
+The noise and flip numbers rise for real reasons too. Water sloshing during a refill can flip the bucket sensor a few times. Look for patterns that line up with the pump.
+
+**Bench check, no firmware needed:** put the multimeter in **MIN/MAX** mode on the 5 V logic rail (the S3's 5V pin to GND), then prime the pump. The MIN reading is the worst dip. It should stay above ~4.8 V.
 
 ## Simulation mode (bench testing)
 
@@ -436,7 +471,7 @@ Where to see them:
 - **Faster clock:** **Sim speed** (1–20x, default 10x) speeds up the controller clock. At 10x, a day of drinking takes about 2.4 h.
 - **Same device:** same device name and entities, so HA history and Grafana dashboards carry over.
 
-The wrapper `esphome/tree-watering-sim.yaml` includes `tree-watering.yaml` as a package and sets `simulate: "true"`. It also sets `leak_installed` and `reservoir_installed` to `"false"`, because the model supplies the leak and bucket readings.
+The wrapper `esphome/tree-watering-sim.yaml` includes `tree-watering.yaml` as a package and sets `simulate: "true"`. It also sets `leak_installed` and `reservoir_installed` to `"false"`, because the model supplies the leak and bucket readings. It sets `vmon_installed` to `"false"` too, since the bench board has no 5 V divider.
 
 **Heads-up:** daily totals (**Water delivered today**, **Tree drank yesterday**) still roll over at real midnight, not simulated midnight.
 

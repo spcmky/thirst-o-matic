@@ -14,6 +14,7 @@ substitutions:
   pin_pump: GPIO4           # AEDIKO relay IN (jumper set to HIGH trigger)
   pin_stand: GPIO5          # J2 stand sensor (CQRobot, via 4.7k/10k divider)
   pin_reservoir: GPIO6      # J3 bucket sensor (via 4.7k/10k divider, ADC1_CH5)
+  pin_vmon: GPIO1           # 5 V logic-rail monitor: 10k/10k divider at the S3 5V pin (ADC1_CH0)
   pin_leak: GPIO7           # J5 leak probe (kit soil probe on 3V3, R5 100k to GND, ADC1_CH6)
   pin_led: GPIO15           # Panel status LED (220R)
   pin_button: GPIO16        # Panel button to GND
@@ -70,6 +71,12 @@ substitutions:
   # stand (tree_watering.h TreeSim) and the relay stays off. Use the
   # tree-watering-sim.yaml wrapper, which turns this on and adds the controls.
   simulate: "false"
+
+  # 5 V rail monitor on GPIO1 (two 10k resistors at the S3 terminal: 5V pin ->
+  # 10k -> GPIO1 -> 10k -> GND). Reports the rail voltage and the lowest dip
+  # during each pump start. "false" if the divider isn't fitted.
+  vmon_installed: "true"
+  vmon_warn_v: "4.6"        # Event when the rail dips below this at pump start
   leak_installed: "true"
   leak_wet_v: "1.6"
   leak_dry_v: "2.0"
@@ -103,6 +110,9 @@ preferences:
 logger:
   level: INFO
 
+debug:
+  update_interval: 60s
+
 api:
   encryption:
     key: !secret api_encryption_key
@@ -114,6 +124,10 @@ ota:
 wifi:
   ssid: !secret wifi_ssid
   password: !secret wifi_password
+  on_connect:
+    - lambda: |-
+        id(wifi_connects) += 1;
+        id(wifi_reconnects_s).publish_state(id(wifi_connects) - 1);
   ap:
     ssid: "Tree-Watering Setup"
     password: !secret fallback_ap_password
@@ -147,6 +161,9 @@ globals:
   - id: alert_active          # Lockout / refill banner showing (keeps the screen bright)
     type: bool
     initial_value: "false"
+  - id: wifi_connects           # Connections since boot (1 = never dropped)
+    type: int
+    initial_value: "0"
   - id: auto_toggle_event       # 1 = turned on, 2 = turned off; logged by the control loop
     type: int
     initial_value: "0"
@@ -309,6 +326,9 @@ binary_sensor:
     device_class: problem
 
 text_sensor:
+  - platform: debug
+    reset_reason:
+      name: Reset reason
   - platform: template
     id: state_text
     name: State
@@ -343,6 +363,86 @@ sensor:
       - or:
           - delta: 0.05
           - heartbeat: 60s
+  - platform: adc
+    id: vmon_adc              # Raw 5 V monitor, sampled by the control loop
+    internal: true
+    pin: ${pin_vmon}
+    attenuation: 12db
+    update_interval: never
+  - platform: template
+    id: rail_5v
+    name: 5V rail
+    unit_of_measurement: V
+    device_class: voltage
+    state_class: measurement
+    accuracy_decimals: 2
+    entity_category: diagnostic
+    update_interval: never
+  - platform: template
+    id: rail_5v_dip
+    name: 5V min at pump start
+    unit_of_measurement: V
+    device_class: voltage
+    state_class: measurement
+    accuracy_decimals: 2
+    entity_category: diagnostic
+    update_interval: never
+  - platform: template
+    id: bucket_noise
+    name: Bucket sensor noise
+    unit_of_measurement: V
+    device_class: voltage
+    state_class: measurement
+    accuracy_decimals: 3
+    entity_category: diagnostic
+    update_interval: never
+  - platform: template
+    id: leak_noise
+    name: Leak sensor noise
+    unit_of_measurement: V
+    device_class: voltage
+    state_class: measurement
+    accuracy_decimals: 3
+    entity_category: diagnostic
+    update_interval: never
+  - platform: template
+    id: rail_noise
+    name: 5V rail noise
+    unit_of_measurement: V
+    device_class: voltage
+    state_class: measurement
+    accuracy_decimals: 3
+    entity_category: diagnostic
+    update_interval: never
+  - platform: template
+    id: stand_flips_s
+    name: Stand sensor flips
+    icon: mdi:sine-wave
+    state_class: total_increasing
+    accuracy_decimals: 0
+    entity_category: diagnostic
+    update_interval: never
+  - platform: template
+    id: bucket_flips_s
+    name: Bucket sensor flips
+    icon: mdi:sine-wave
+    state_class: total_increasing
+    accuracy_decimals: 0
+    entity_category: diagnostic
+    update_interval: never
+  - platform: template
+    id: wifi_reconnects_s
+    name: Wi-Fi reconnects
+    icon: mdi:wifi-refresh
+    state_class: total_increasing
+    accuracy_decimals: 0
+    entity_category: diagnostic
+    update_interval: never
+  - platform: debug
+    free:
+      name: Free memory
+    loop_time:
+      name: Loop time
   - platform: adc
     id: leak_probe_v
     name: Leak sensor
@@ -1201,6 +1301,74 @@ interval:
           // Drive the pump.
           // In sim mode the relay stays off: nothing real is pumped.
           if (c.pump_on() && !${simulate}) id(pump_out).turn_on(); else id(pump_out).turn_off();
+
+          // ---- Noise / interference diagnostics
+          // 5 V rail: burst-sample right after the relay closes (motor inrush),
+          // then keep the minimum for 2 s and report it.
+          static bool diag_pump = false;
+          static uint32_t dip_until = 0;
+          static float dip_min = 99;
+          const bool pump_now = c.pump_on();
+          if (${vmon_installed}) {
+            if (pump_now && !diag_pump) {
+              dip_min = 99;
+              for (int i = 0; i < 150; i++) {
+                const float v = id(vmon_adc).sample() * 2.0f;
+                if (v < dip_min) dip_min = v;
+              }
+              dip_until = now + 2000;
+            } else if (dip_until && (int32_t) (now - dip_until) < 0) {
+              const float v = id(vmon_adc).sample() * 2.0f;
+              if (v < dip_min) dip_min = v;
+            } else if (dip_until) {
+              dip_until = 0;
+              id(rail_5v_dip).publish_state(dip_min);
+              if (dip_min < ${vmon_warn_v}) {
+                snprintf(msg, sizeof(msg), "5V rail dipped to %.2f V at pump start", dip_min);
+                ev(msg);
+              }
+            }
+          }
+          diag_pump = pump_now;
+
+          // Sensor flicker: raw on/off changes before debounce (cumulative; graph the rate).
+          static int raw_stand = -1, raw_bucket = -1;
+          static uint32_t stand_flips = 0, bucket_flips = 0;
+          const int rs = id(stand_raw).state, rb = id(reservoir_raw).state;
+          if (raw_stand >= 0 && rs != raw_stand) stand_flips++;
+          if (raw_bucket >= 0 && rb != raw_bucket) bucket_flips++;
+          raw_stand = rs;
+          raw_bucket = rb;
+
+          // ADC noise: max - min of raw readings over 10 s (sampled every 200 ms).
+          static uint32_t noise_t = 0, noise_n = 0;
+          static float bmin = 99, bmax = -99, lmin = 99, lmax = -99, vmin = 99, vmax = -99, vsum = 0;
+          if (now - noise_t >= 200 * (noise_n + 1)) {
+            noise_n++;
+            const float b = id(reservoir_probe_v).sample();
+            const float l = id(leak_probe_v).sample();
+            bmin = std::min(bmin, b); bmax = std::max(bmax, b);
+            lmin = std::min(lmin, l); lmax = std::max(lmax, l);
+            if (${vmon_installed} && !pump_now) {
+              const float v = id(vmon_adc).sample() * 2.0f;
+              vmin = std::min(vmin, v); vmax = std::max(vmax, v); vsum += v;
+            }
+          }
+          if (now - noise_t >= 10000) {
+            id(bucket_noise).publish_state(bmax - bmin);
+            if (${leak_installed}) id(leak_noise).publish_state(lmax - lmin);
+            if (${vmon_installed} && vmax > vmin - 1) {
+              id(rail_noise).publish_state(vmax - vmin);
+              id(rail_5v).publish_state(vsum / std::max<uint32_t>(1, noise_n));
+            }
+            id(stand_flips_s).publish_state(stand_flips);
+            id(bucket_flips_s).publish_state(bucket_flips);
+            noise_t = now;
+            noise_n = 0;
+            bmin = lmin = vmin = 99;
+            bmax = lmax = vmax = -99;
+            vsum = 0;
+          }
 
           // Event log: state transitions and sensor edges.
           if (id(auto_toggle_event)) {

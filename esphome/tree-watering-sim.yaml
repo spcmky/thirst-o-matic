@@ -17,6 +17,7 @@ substitutions:
   simulate: "true"
   leak_installed: "false"      # Leak comes from the "Sim leak" switch instead
   reservoir_installed: "false"
+  vmon_installed: "false"      # No 5 V divider on the bench board
 
 esphome:
   on_boot:
