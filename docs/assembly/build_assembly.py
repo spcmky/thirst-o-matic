@@ -174,7 +174,8 @@ HARDWARE = [
     ("Panel connector", "GX12 2-pin / 3-pin (nut included)", "2 + 2", "J1 PUMP, J4 SPKR / J2 STAND, J3 BUCKET"),
     ("Panel connector", "GX12 2-pin socket", "1", "Speaker box back"),
     ("DC jack", "5.5 × 2.1 mm panel jack (nut included)", "1", "J0 12V"),
-    ("Fuse", "ATC blade 2 A + inline holder", "1", "F1, first thing after J0"),
+    ("Fuse", "ATC blade 2 A + inline holder", "1", "F1, first thing after J0. Keep spares"),
+    ("Diode", "1N5822 (3 A Schottky)", "1", "D2 crowbar across the 12 V input, after F1"),
     ("Spade receptacle", "Insulated female, 4.8 mm + 2.8 mm", "1 + 1", "Speaker tabs (larger tab = +)"),
     ("Wire", "20–22 AWG", "—", "12 V and 5 V power runs"),
     ("Wire", "22–26 AWG / Dupont / JST-XH", "—", "Signals"),
@@ -224,6 +225,7 @@ STEPS = [
     ]),
     ("Power wiring", "docs/diagrams/wiring-schematic.svg", [
         "J0 + → <b>F1 2 A</b> → U2 IN+ and U3 IN+.  J0 − → U2 IN− and U3 IN−.",
+        "<b>D2 1N5822</b> across the input right after F1: <b>stripe to +12 V</b>, other leg to GND. A reversed plug blows F1, not the bucks.",
         "U2 OUT → <b>C2 1000 µF</b> (stripe to −) → relay VCC and COM.  U3 OUT → main board T1.",
         "<b>Star ground:</b> each ground runs back to J0 −. Never daisy-chain pump ground through the logic side.",
         "20–22 AWG for power. Blue 5.08 mm screw terminals; ferrules or tinned ends.",
@@ -314,7 +316,7 @@ def main():
     html = guide(svg)
     png = HERE / "assembly.png"
     subprocess.run([CHROME, "--headless", "--disable-gpu", "--hide-scrollbars", "--allow-file-access-from-files",
-                    "--virtual-time-budget=5000", "--window-size=1580,4620", f"--screenshot={png}",
+                    "--virtual-time-budget=5000", "--window-size=1580,4720", f"--screenshot={png}",
                     f"file://{html}"], check=True, capture_output=True)
     print("wrote", HERE / svg, html, png)
 

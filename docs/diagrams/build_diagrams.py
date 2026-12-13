@@ -234,12 +234,21 @@ def wiring_schematic():
         s.capacitor(425, y0 + 25, "C" + ("2" if net == "5vp" else "3"), cap, side=1, net=net)
         s.rail(480, y0 + 25, rail, net)
     s.dot(240, 330, "gnd")
+    # D2 crowbar: reverse-biased across the input after F1; a reversed plug blows the fuse
+    s.dot(193, 170, "12v")
+    s.diode_vertical(193, 330, 170, net="12v")
+    s.dot(193, 330, "gnd")
+    s.text(179, 236, "D2", 11.5, "end", "800")
+    s.text(179, 250, "1N5822", 10, "end", color="#64748b")
+    s.text(179, 263, "crowbar", 10, "end", color="#64748b")
     note(40, 400, [
         "• The pump gets its own converter. Its start-up surge",
         "  can't sag the ESP32 rail (last year's failure).",
         "• Grounds join only at J0. Pump current never flows",
         "  through the logic ground wiring.",
         "• Set U2 and U3 to 5.1 V BEFORE connecting anything.",
+        "• D2: a reversed plug shorts through D2 and blows F1",
+        "  instead of the bucks. Does nothing when wired right.",
     ])
 
     # ---------------- B: Pump driver

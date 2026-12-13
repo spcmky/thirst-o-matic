@@ -2,7 +2,7 @@
 
 Reference designators (U1, K1, S1, ...) match [the wiring schematic](diagrams/wiring-schematic.svg). If this page and the schematic disagree, the schematic wins.
 
-Most of the build is already on hand. The rest was ordered on Dec 12, 2026 and arrives Dec 14–15.
+Most of the build is already on hand. The rest was ordered on Dec 12, 2026 and arrives Dec 14–15, except D2 (see "To order").
 
 ## Already owned
 
@@ -48,7 +48,7 @@ Most of the build is already on hand. The rest was ordered on Dec 12, 2026 and a
 |---|---|---|
 | S2 | CQRobot non-contact level sensor #2 (ASIN B07ZMHJ6NN) | Bucket empty/water (on/off only), stuck to the outside of the bucket. Drives the REFILL BUCKET alert and the bucket gauge's empty and refill detection. |
 | J1–J4 | Lsgoodcare GX12 kit, 60 pc, 2–6 pin | Panel connectors. J4 also needs a socket on the speaker box. |
-| F1 | Inline ATC blade fuse holder + 2 A fuses | 12 V input, right after J0 |
+| F1 | Inline ATC blade fuse holder + 2 A fuses | 12 V input, right after J0. Keep spare 2 A fuses (D2 blows F1 if the plug is reversed). |
 | J0 | 5.5×2.1 threaded panel DC jacks with pigtails + caps (6) | 12 V input on the box wall |
 | DSP1 | Hosyond 4.0" 320x480 TFT, ST7796S (SPI) + FT6336U capacitive touch (I2C 0x38), ~$20.99, arrives Dec 14 | Lid display. Onboard 3.3 V regulator, LVC245 level shifter, backlight transistor, microSD slot (unused). Runs from +5V; backlight ~103 mA. TN panel, best viewed from 12 o'clock (above). |
 | — | 2N2222A NPN transistors (200) | **Not used (spare).** Was the LCD backlight switch (Q1). The touchscreen has its own. |
@@ -69,6 +69,12 @@ Most of the build is already on hand. The rest was ordered on Dec 12, 2026 and a
 |---|---|---|
 | M1 (new) | 4-pack DC 3–5 V brushless mini submersible pumps + 2× 1 m vinyl tubing, $10.59, arriving ~Dec 14 | Replaces last year's pump; spares. 0.18 A, lift 40–110 cm, outlet 7.5 mm OD (fits ~6 mm ID tubing). Calibrate 'Pump flow rate' with the tube going over the bucket rim. |
 | LS1 leads | Insulated female quick-disconnects, 2.8 mm + 4.8 mm | Speaker tabs are two sizes (polarity keyed). Crimp onto 18–22 AWG speaker cable. Amp end uses the green screw terminal that ships with each MAX98357A. |
+
+## To order
+
+| Ref | Part | Used for |
+|---|---|---|
+| D2 | 1N5822 Schottky diode, 3 A (a small pack) | Reverse-polarity crowbar across the 12 V input after F1. Stripe to +12 V. A reversed plug blows F1 instead of the bucks. |
 
 ## Connectors at a glance
 

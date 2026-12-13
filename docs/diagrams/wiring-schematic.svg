@@ -72,11 +72,22 @@
 <line x1='468' y1='271' x2='492' y2='271' stroke='#e08a00' stroke-width='3' stroke-linecap='round'/>
 <text xml:space='preserve' x='480' y='264' font-size='12' text-anchor='middle' font-weight='700' fill='#e08a00' font-family='JetBrains Mono, Menlo, Consolas, monospace'>+5V</text>
 <circle cx='240' cy='330' r='4' fill='#3d3d3d'/>
+<circle cx='193' cy='170' r='4' fill='#d1453b'/>
+<polyline points='193,330 193,260.0' fill='none' stroke='#3d3d3d' stroke-width='2.2' stroke-linejoin='round' stroke-linecap='round'/>
+<polyline points='193,240.0 193,170' fill='none' stroke='#d1453b' stroke-width='2.2' stroke-linejoin='round' stroke-linecap='round'/>
+<polygon points='182,260.0 204,260.0 193,241.0' fill='#fff' stroke='#3d3d3d' stroke-width='2'/>
+<line x1='181' y1='240.0' x2='205' y2='240.0' stroke='#3d3d3d' stroke-width='2.5' stroke-linecap='round'/>
+<circle cx='193' cy='330' r='4' fill='#3d3d3d'/>
+<text xml:space='preserve' x='179' y='236' font-size='11.5' text-anchor='end' font-weight='800' fill='#1f2937' font-family='Inter, Helvetica, Arial, sans-serif'>D2</text>
+<text xml:space='preserve' x='179' y='250' font-size='10' text-anchor='end' font-weight='400' fill='#64748b' font-family='Inter, Helvetica, Arial, sans-serif'>1N5822</text>
+<text xml:space='preserve' x='179' y='263' font-size='10' text-anchor='end' font-weight='400' fill='#64748b' font-family='Inter, Helvetica, Arial, sans-serif'>crowbar</text>
 <text xml:space='preserve' x='40' y='400' font-size='12' text-anchor='start' font-weight='400' fill='#334155' font-family='Inter, Helvetica, Arial, sans-serif'>• The pump gets its own converter. Its start-up surge</text>
 <text xml:space='preserve' x='49' y='418' font-size='12' text-anchor='start' font-weight='400' fill='#334155' font-family='Inter, Helvetica, Arial, sans-serif'>can't sag the ESP32 rail (last year's failure).</text>
 <text xml:space='preserve' x='40' y='436' font-size='12' text-anchor='start' font-weight='400' fill='#334155' font-family='Inter, Helvetica, Arial, sans-serif'>• Grounds join only at J0. Pump current never flows</text>
 <text xml:space='preserve' x='49' y='454' font-size='12' text-anchor='start' font-weight='400' fill='#334155' font-family='Inter, Helvetica, Arial, sans-serif'>through the logic ground wiring.</text>
 <text xml:space='preserve' x='40' y='472' font-size='12' text-anchor='start' font-weight='400' fill='#334155' font-family='Inter, Helvetica, Arial, sans-serif'>• Set U2 and U3 to 5.1 V BEFORE connecting anything.</text>
+<text xml:space='preserve' x='40' y='490' font-size='12' text-anchor='start' font-weight='400' fill='#334155' font-family='Inter, Helvetica, Arial, sans-serif'>• D2: a reversed plug shorts through D2 and blows F1</text>
+<text xml:space='preserve' x='49' y='508' font-size='12' text-anchor='start' font-weight='400' fill='#334155' font-family='Inter, Helvetica, Arial, sans-serif'>instead of the bucks. Does nothing when wired right.</text>
 <rect x='570' y='90' width='500' height='420' rx='10' fill='#fbfbfd' stroke='#cbd5e1' stroke-width='1.5'/>
 <rect x='570' y='90' width='500' height='34' rx='10' fill='#eef2f7'/>
 <rect x='570' y='114' width='500' height='10' fill='#eef2f7'/>

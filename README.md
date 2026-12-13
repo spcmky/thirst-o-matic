@@ -32,12 +32,15 @@
 
 ```text
 12 V brick → J0 → F1 (2 A) ─┬─ U2 MP1584 → +5V_P  (pump rail: relay, pump, D1, C2 1000 µF)
-                            └─ U3 MP1584 → +5V    (logic rail: ESP32-S3, sensors, touchscreen, amp, C3 470 µF)
+                            ├─ U3 MP1584 → +5V    (logic rail: ESP32-S3, sensors, touchscreen, amp, C3 470 µF)
+                            └─ D2 1N5822 crowbar to GND (stripe to +12 V)
 ```
 
 - Both bucks are set to **5.1 V**.
 - **Star ground:** grounds join only at J0. Pump current never flows through the logic ground wires.
 - **D1 (1N4007)** across the pump soaks up the voltage spike when the motor turns off.
+- **D2 (1N5822)** sits across the 12 V input, right after F1. Normally it does nothing. If a reversed (centre-negative) supply is plugged in, D2 shorts it and blows F1 before the bucks see reverse voltage. Keep spare 2 A fuses.
+- Label the power supply and the J0 jack **"12V ONLY"**. It's a cheap guard against plugging in the wrong brick.
 - The S3 is fed from +5V into its 5V pin. **Do not** power it through its breakout board's own barrel jack.
 
 ### Sensors
