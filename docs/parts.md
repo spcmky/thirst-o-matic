@@ -16,10 +16,11 @@ Most of the build is already on hand. The rest was ordered on Dec 12, 2026 and a
 | LS1 | Dayton DMA105-8 4" speaker (have 2) | Goes in the printed speaker box |
 | PSU | Facmogu 12 V 3 A brick, 5.5×2.1 mm plug, center positive, UL listed | Plugs into J0 |
 | K1 | AEDIKO 1-ch 5 V relay module | Jumper on **H** (GPIO HIGH = pump on) |
-| M1 | Submersible pump + vinyl tubing | From last year |
+| M1 | Submersible pump + vinyl tubing | From last year; replacement ordered (see below) |
 | S1 | CQRobot non-contact liquid level sensor #1 | Stuck to the outside of the tree stand |
 | — | TC1602A 16x2 parallel LCD | **Not used (spare).** Replaced by the 4.0" touchscreen (DSP1). |
 | — | KERWINN barrier strips | |
+| — | Arduino Uno R4 WiFi | Spare / bench tool (USB 5 V source for quick pump and sensor tests) |
 
 ### From the Arduino Starter Kit
 
@@ -39,7 +40,7 @@ Most of the build is already on hand. The rest was ordered on Dec 12, 2026 and a
 - Qibaok Qi-28BMA ratchet crimper (26–20 AWG)
 - Qibaok JST-XH kit and Qibaok Dupont kit
 - Soldering iron, wire strippers, multimeter
-- Bambu A1 with PLA Basic (black)
+- Bambu A1. Filament: Bambu PLA Matte ordered direct from Bambu (2× Charcoal, 2× Ivory White, 1× Scarlet Red, 1× Grass Green; 3–6 day processing). Colourway: Grass Green box, Ivory lid, Scarlet accents and speaker box.
 
 ## Ordered Dec 12, 2026 (Amazon, arriving Dec 14–15)
 
@@ -61,6 +62,12 @@ Most of the build is already on hand. The rest was ordered on Dec 12, 2026 and a
 | — | Heat shrink assortment | Every solder joint and cable end |
 | — | 63/37 rosin-core solder, 0.8 mm | |
 | — | Flux pen | GX12 solder cups, perfboard |
+
+## Ordered Dec 12, 2026 (later)
+
+| Ref | Part | Used for |
+|---|---|---|
+| M1 (new) | 4-pack DC 3–5 V brushless mini submersible pumps + 2× 1 m vinyl tubing, $10.59, arriving ~Dec 14 | Replaces last year's pump; spares. 0.18 A, lift 40–110 cm, outlet 7.5 mm OD (fits ~6 mm ID tubing). Calibrate 'Pump flow rate' with the tube going over the bucket rim. |
 
 ## Connectors at a glance
 
@@ -92,7 +99,7 @@ Counted from `enclosure/enclosure.py` with `use_inserts = True`.
 | Board standoffs (S3, relay, 5×7 perfboard) | 12 | Heat-set insert |
 | Speaker box baffle bosses | 4 | Heat-set insert |
 | Module clamps (U2, U3, U4) | 6 | M3 straight into plastic |
-| LCD posts (16x2; pending redesign for the 4.0" module) | 4 | M3 straight into plastic |
+| LCD posts (4.0" module) | 4 | M3 straight into plastic |
 | Lid board posts | 2 | M3 straight into plastic |
 | Speaker driver | 4 | M3 straight into plastic |
 
@@ -102,13 +109,17 @@ If you don't want inserts, set `use_inserts = False`. The insert holes then shri
 
 ## Measure before printing
 
-**Lid display window is pending.** The model still has the 16x2 LCD cutout and posts. Redesign the 4.0" window and mount after DSP1 arrives and is measured.
+**Lid display sizes are estimates.** The lid has a 4.0" window, a 1 mm glass recess, and four posts for DSP1. Their sizes are best guesses from the listing (`lcd_pcb`, `lcd_holes`, `lcd_bezel`, `lcd_bezel_h`, `lcd_win_dx`), so check them once DSP1 arrives.
 
 These sizes are marked `MEASURE` in `enclosure/enclosure.py`. Check each with calipers, edit `Params`, and rebuild. A wrong number here means a part that doesn't fit, and a reprint of a large box.
 
 | What to measure | `Params` field(s) | Current value |
 |---|---|---|
-| LCD bezel height (PCB front to bezel front). Old 16x2 values; replace when the 4.0" mount is designed. | `lcd_bezel_h`, `lcd_win_dy` | 7.5 mm, 0 mm |
+| DSP1 PCB outline | `lcd_pcb` | 108×62 mm |
+| DSP1 M3 hole spacing | `lcd_holes` | 101×55 mm |
+| DSP1 glass + touch panel outline | `lcd_bezel` | 92×62 mm |
+| DSP1 PCB front to glass front | `lcd_bezel_h` | 4.5 mm |
+| DSP1 glass offset from PCB centre (away from the header) | `lcd_win_dx` | −1.0 mm |
 | S3 terminal board outline + hole inset | `esp_board` | 72×60 mm, 3.5 mm |
 | AEDIKO relay outline + hole inset | `relay` | 50×26 mm, 3.0 mm |
 | MP1584 outline (U2, U3) | `modules` | 22.5×17.5 mm |
@@ -119,6 +130,8 @@ These sizes are marked `MEASURE` in `enclosure/enclosure.py`. Check each with ca
 | Pump tube outer diameter | `tube_od` | 8 mm |
 | 5×7 perfboard hole spacing | `aux_board` | 70×50 mm, 2.5 mm inset |
 | 4×6 lid board hole spacing | `panel_posts` | 30 mm apart |
+| Stand lip / eye bolt shaft diameter (tube strap) | — (not in the model) | — |
+| Tube path length | — (not in the model) | — |
 | Tact switch height | `panel_post_h` | 8 mm posts. `button_cap` assumes the stem tip is ~5 mm above the board. |
 
 A cheap way to check a fit: print one connector hole or one standoff pair as a test piece before printing the full box.
