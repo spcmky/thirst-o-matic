@@ -574,5 +574,6 @@ Previews:
 | `docs/home-assistant/dashboard.yaml` | HA dashboard (built-in cards) |
 | `docs/marketing/` | Just-for-fun Thirst-O-Matic ad and screen UI mockup |
 | `legacy/arduino/` | Last year's Arduino UNO sketch and its tests |
+| `legacy/v1-2025.md` | Last year's (2025) solar build: wiring, power, open issues |
 
 Full parts list and build tips: [docs/parts.md](docs/parts.md).
