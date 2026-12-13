@@ -2,7 +2,7 @@
 
 Reference designators (U1, K1, S1, ...) match [the wiring schematic](diagrams/wiring-schematic.svg). If this page and the schematic disagree, the schematic wins.
 
-Most of the build is already on hand. The rest was ordered on Dec 12, 2026 and arrives Dec 14–15, except D2 (see "To order").
+Most of the build is already on hand. The rest was ordered on Dec 12, 2026 and arrives Dec 14–15.
 
 ## Already owned
 
@@ -69,12 +69,7 @@ Most of the build is already on hand. The rest was ordered on Dec 12, 2026 and a
 |---|---|---|
 | M1 (new) | 4-pack DC 3–5 V brushless mini submersible pumps + 2× 1 m vinyl tubing, $10.59, arriving ~Dec 14 | Replaces last year's pump; spares. 0.18 A, lift 40–110 cm, outlet 7.5 mm OD (fits ~6 mm ID tubing). Calibrate 'Pump flow rate' with the tube going over the bucket rim. |
 | LS1 leads | Insulated female quick-disconnects, 2.8 mm + 4.8 mm | Speaker tabs are two sizes (polarity keyed). Crimp onto 18–22 AWG speaker cable. Amp end uses the green screw terminal that ships with each MAX98357A. |
-
-## To order
-
-| Ref | Part | Used for |
-|---|---|---|
-| D2 | 1N5822 Schottky diode, 3 A (a small pack) | Reverse-polarity crowbar across the 12 V input after F1. Stripe to +12 V. A reversed plug blows F1 instead of the bucks. |
+| D2 | 1N5822 Schottky diode, 3 A (pack), ordered Dec 12 | Reverse-polarity crowbar across the 12 V input after F1. Stripe to +12 V. A reversed plug blows F1 instead of the bucks. |
 
 ## Connectors at a glance
 
