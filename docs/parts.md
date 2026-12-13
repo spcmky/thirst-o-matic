@@ -18,7 +18,7 @@ Most of the build is already on hand. The rest was ordered on Dec 12, 2026 and a
 | K1 | AEDIKO 1-ch 5 V relay module | Jumper on **H** (GPIO HIGH = pump on) |
 | M1 | Submersible pump + vinyl tubing | From last year |
 | S1 | CQRobot non-contact liquid level sensor #1 | Stuck to the outside of the tree stand |
-| LCD1 | TC1602A 16x2 parallel LCD | 4-bit mode on the lid |
+| — | TC1602A 16x2 parallel LCD | **Not used (spare).** Replaced by the 4.0" touchscreen (DSP1). |
 | — | KERWINN barrier strips | |
 
 ### From the Arduino Starter Kit
@@ -26,12 +26,12 @@ Most of the build is already on hand. The rest was ordered on Dec 12, 2026 and a
 | Ref | Part | Job |
 |---|---|---|
 | LED1 | 5 mm LED | Status light on the lid |
-| SW1 | 6x6 tact button | Tap = next screen. Hold 3 s = clear lockout, or mark the bucket filled if not locked out. |
-| RV1 | 10k pot | LCD contrast (set once) |
+| SW1 | 6x6 tact button | Tap = next tab. Hold 3 s = clear lockout, or mark the bucket filled if not locked out. |
+| — | 10k pot | **Not used (spare).** Was the LCD contrast pot (RV1). |
 | R1, R3 | 4.7k | Top of the S1 and S2 dividers |
 | R2, R4 | 10k | Bottom of the S1 and S2 dividers (5 V sensor output → ~3.4 V) |
 | R6 | 220 Ω | LED1 series resistor |
-| R7 | 1k | Q1 base resistor |
+| — | 1k | **Not used (spare).** Was the backlight transistor's base resistor (R7). |
 | D1 | 1N4007 | Flyback diode across the pump, at the box end of J1 |
 
 ### Tools and printer
@@ -49,9 +49,10 @@ Most of the build is already on hand. The rest was ordered on Dec 12, 2026 and a
 | J1–J4 | Lsgoodcare GX12 kit, 60 pc, 2–6 pin | Panel connectors. J4 also needs a socket on the speaker box. |
 | F1 | Inline ATC blade fuse holder + 2 A fuses | 12 V input, right after J0 |
 | J0 | 5.5×2.1 threaded panel DC jacks with pigtails + caps (6) | 12 V input on the box wall |
-| Q1 | 2N2222A NPN transistors (200) | LCD backlight PWM switch |
+| DSP1 | Hosyond 4.0" 320x480 TFT, ST7796S (SPI) + FT6336U capacitive touch (I2C 0x38), ~$20.99, arrives Dec 14 | Lid display. Onboard 3.3 V regulator, LVC245 level shifter, backlight transistor, microSD slot (unused). Runs from +5V; backlight ~103 mA. TN panel, best viewed from 12 o'clock (above). |
+| — | 2N2222A NPN transistors (200) | **Not used (spare).** Was the LCD backlight switch (Q1). The touchscreen has its own. |
 | C2, C3 | Xuansn 320-pc electrolytic capacitor kit | C2 = 1000 µF 25 V (pump rail), C3 = 470 µF 25 V (logic rail). Both are in the kit (10 pcs each). |
-| — | Rindion 32-pc double-sided perfboard kit | 5×7 cm main board (dividers, Q1, LCD header). 4×6 cm lid board (LED1, SW1). |
+| — | Rindion 32-pc double-sided perfboard kit | 5×7 cm main board (dividers). 4×6 cm lid board (LED1, SW1). |
 | — | 68-pc PCB screw terminal kit (2.54 / 5.08 mm) | Blue 5.08 mm terminals for power wiring |
 | — | 22 AWG 3-conductor cable | Sensor runs (J2, J3) |
 | — | 20 AWG 2-conductor cable | Pump (J1) and speaker (J4) runs |
@@ -76,7 +77,7 @@ All panel connectors sit on the box's bottom wall. Left to right: J1, J3, J2, J4
 Inside the box:
 
 - **JST-XH** (crimped) for signal wires
-- **Dupont** to the S3 and the LCD
+- **Dupont** to the S3, and to the touchscreen's 14-pin 2.54 mm header (so the lid unplugs)
 - **Blue 5.08 mm screw terminals** for power
 
 The CQRobot leads are brown = +5V, yellow = OUT, blue = GND.
@@ -91,7 +92,7 @@ Counted from `enclosure/enclosure.py` with `use_inserts = True`.
 | Board standoffs (S3, relay, 5×7 perfboard) | 12 | Heat-set insert |
 | Speaker box baffle bosses | 4 | Heat-set insert |
 | Module clamps (U2, U3, U4) | 6 | M3 straight into plastic |
-| LCD posts | 4 | M3 straight into plastic |
+| LCD posts (16x2; pending redesign for the 4.0" module) | 4 | M3 straight into plastic |
 | Lid board posts | 2 | M3 straight into plastic |
 | Speaker driver | 4 | M3 straight into plastic |
 
@@ -101,11 +102,13 @@ If you don't want inserts, set `use_inserts = False`. The insert holes then shri
 
 ## Measure before printing
 
+**Lid display window is pending.** The model still has the 16x2 LCD cutout and posts. Redesign the 4.0" window and mount after DSP1 arrives and is measured.
+
 These sizes are marked `MEASURE` in `enclosure/enclosure.py`. Check each with calipers, edit `Params`, and rebuild. A wrong number here means a part that doesn't fit, and a reprint of a large box.
 
 | What to measure | `Params` field(s) | Current value |
 |---|---|---|
-| LCD bezel height (PCB front to bezel front) | `lcd_bezel_h`, `lcd_win_dy` | 7.5 mm, 0 mm |
+| LCD bezel height (PCB front to bezel front). Old 16x2 values; replace when the 4.0" mount is designed. | `lcd_bezel_h`, `lcd_win_dy` | 7.5 mm, 0 mm |
 | S3 terminal board outline + hole inset | `esp_board` | 72×60 mm, 3.5 mm |
 | AEDIKO relay outline + hole inset | `relay` | 50×26 mm, 3.0 mm |
 | MP1584 outline (U2, U3) | `modules` | 22.5×17.5 mm |
@@ -137,7 +140,6 @@ A cheap way to check a fit: print one connector hole or one standoff pair as a t
 ### Parts that only go in one way
 
 - **Electrolytic caps:** the stripe marks the **negative** leg. Backwards caps on a 12 V or 5 V rail can fail hard.
-- **2N2222A (Q1):** with the flat face toward you and legs down, the pins are **E B C**. That is the reverse of the BC547 used in many tutorials, so don't copy a BC547 layout.
 
 ### Before the first power-up
 

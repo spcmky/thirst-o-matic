@@ -197,7 +197,7 @@ class Svg:
 def wiring_schematic():
     s = Svg(1640, 1250)
     s.text(20, 44, "Thirst-O-Matic - Wiring Schematic", 26, weight="800")
-    s.text(20, 68, "ESP32-S3 + ESPHome  ·  isolated pump and logic 5 V rails  ·  16x2 LCD  ·  I2S speaker  ·  rev 3.2", 14, color="#64748b")
+    s.text(20, 68, "ESP32-S3 + ESPHome  ·  isolated pump and logic 5 V rails  ·  4\" color touchscreen  ·  I2S speaker  ·  rev 3.2", 14, color="#64748b")
 
     def note(x, y, lines, size=12, color="#334155", gap=18):
         for i, n in enumerate(lines):
@@ -282,14 +282,15 @@ def wiring_schematic():
     ])
 
     # ---------------- F: Display
-    s.block(1120, 90, 500, 420, "Display (TC1602A 16x2, 4-bit)", "F")
+    s.block(1120, 90, 500, 420, "Touchscreen (4.0\" ST7796S + FT6336U)", "F")
     bx0, bx1 = 1200, 1330
-    s.rect(bx0, 140, bx1 - bx0, 250, fill="#eef2ff", stroke="#4f46e5")
-    s.text((bx0 + bx1) / 2, 132, "LCD1", 12, "middle", "800")
-    rows = [("VSS", "gnd"), ("VDD", "5v"), ("VO", "pot"), ("RS", "RS"), ("RW", "gnd"), ("E", "E"),
-            ("D4", "D4"), ("D5", "D5"), ("D6", "D6"), ("D7", "D7")]
+    s.rect(bx0, 146, bx1 - bx0, 322, fill="#eef2ff", stroke="#4f46e5")
+    s.text((bx0 + bx1) / 2, 142, "DSP1", 12, "middle", "800")
+    rows = [("VCC", "5v"), ("GND", "gnd"), ("LCD_CS", "CS"), ("LCD_RST", "RST"), ("LCD_RS", "DC"),
+            ("SDI", "MOSI"), ("SCK", "SCK"), ("LED", "BL"), ("SDO", "nc"), ("CTP_SCL", "SCL"),
+            ("CTP_RST", "TRST"), ("CTP_SDA", "SDA"), ("CTP_INT", "nc"), ("SD_CS", "nc")]
     for i, (pn, net) in enumerate(rows):
-        y = 158 + i * 22
+        y = 164 + i * 22
         s.text(bx0 + 6, y + 4, pn, 10, mono=True, color="#475569")
         if net == "gnd":
             s.wire([(bx0, y), (1180, y)], "gnd")
@@ -297,36 +298,24 @@ def wiring_schematic():
         elif net == "5v":
             s.wire([(bx0, y), (1180, y)], "5v")
             s.text(1176, y + 4, "+5V", 10, "end", "700", NET["5v"], mono=True)
-        elif net == "pot":
-            s.wire([(bx0, y), (1180, y)], "wire")
-            s.text(1176, y + 4, "RV1 10k", 10, "end", "700", "#334155", mono=True)
+        elif net == "nc":
+            s.text(1192, y + 4, "nc", 10, "end", "600", "#94a3b8", mono=True)
         else:
             s.wire([(bx0, y), (1180, y)], "sig")
             s.netflag(1180, y, net, "left")
-    for i, (pn, y) in enumerate((("A", 170), ("K", 230))):
-        s.text(bx1 - 6, y + 4, pn, 10, "end", mono=True, color="#475569")
-    s.wire([(bx1, 170), (1370, 170)], "5v")
-    s.rail(1370, 170, "+5V", "5v")
-    s.wire([(bx1, 230), (1400, 230), (1400, 396)], "wire")
-    (cx, cy), (ex, ey) = s.npn(1356, 420)
-    s.wire([(ex, ey), (ex, ey + 8)], "gnd")
-    s.gnd(ex, ey + 8)
-    s.netflag(1440, 470, "BL", "right")
-    s.wire([(1472, 470), (1490, 470)], "sig")
-    s.text(1460, 496, "GPIO14", 10, "middle", "600", "#64748b", mono=True)
-    s.wire([(1290, 420), (1356, 420)], "sig")
-    s.resistor(1240, 420, 50, label="R7", value="1k")
-    s.wire([(1240, 420), (1225, 420), (1225, 470), (1440, 470)], "sig")
-    s.text(1432, 418, "Q1 NPN", 11.5, weight="700")
-    s.text(1432, 433, "2N2222A · backlight PWM", 10.5, color="#64748b")
-    s.text(1432, 447, "TO-92 flat face: E B C", 10, color="#64748b", mono=True)
-    note(1418, 262, [
-        "RS/E/D4-D7 → GPIO8-13",
-        "RW tied to GND (write-only),",
-        "so 3.3 V logic is valid.",
-        "RV1 sets contrast (set once).",
-        "Dupont ribbon: unplugs",
-        "from the lid.",
+    note(1350, 176, [
+        "SPI 80 MHz on the S3's native",
+        "FSPI pins (GPIO 10-12).",
+        "Touch: I2C 0x38, polled",
+        "(CTP_INT not needed).",
+        "Module has its own 3.3 V",
+        "regulator, LVC245 level",
+        "shifter and backlight",
+        "transistor: no extra parts.",
+        "LED = PWM dimming (GPIO14).",
+        "SD slot unused.",
+        "Best view: 12 o'clock",
+        "(from above).",
     ], 11, "#475569", 16)
 
     # ---------------- C: ESP32-S3
@@ -351,10 +340,11 @@ def wiring_schematic():
             s.rail(110, y, net, col)
         else:
             s.netflag(125, y, net, "left")
-    right = [("GPIO5", "STAND"), ("GPIO6", "BUCKET"), ("GPIO8", "RS"), ("GPIO9", "E"), ("GPIO10", "D4"),
-             ("GPIO11", "D5"), ("GPIO12", "D6"), ("GPIO13", "D7"), ("GPIO14", "BL")]
+    right = [("GPIO5", "STAND"), ("GPIO6", "BUCKET"), ("GPIO8", "RST"), ("GPIO9", "DC"), ("GPIO10", "CS"),
+             ("GPIO11", "MOSI"), ("GPIO12", "SCK"), ("GPIO14", "BL"), ("GPIO17", "SDA"), ("GPIO18", "SCL"),
+             ("GPIO21", "TRST")]
     for i, (name, net) in enumerate(right):
-        y = 680 + i * 40
+        y = 682 + i * 34
         s.wire([(355, y), (390, y)], "sig")
         s.text(348, y + 4, name, 11.5, "end", "700", mono=True, color="#334155")
         s.netflag(390, y, net, "right")
@@ -514,7 +504,7 @@ def system_overview():
     s.rect(cx0, cy0, 260, 175, fill="#f1f5f9", stroke="#0f172a", sw=2.5, rx=12)
     s.text(cx0 + 130, cy0 + 28, "CONTROLLER", 15, "middle", "800")
     s.text(cx0 + 130, cy0 + 46, "3D-printed PLA enclosure", 12, "middle", color="#64748b")
-    for i, l in enumerate(["ESP32-S3 + ESPHome", "16x2 status display", "isolated pump / logic 5 V", "relay pump driver"]):
+    for i, l in enumerate(["ESP32-S3 + ESPHome", "4\" color touchscreen", "isolated pump / logic 5 V", "relay pump driver"]):
         s.text(cx0 + 20, cy0 + 75 + i * 21, "• " + l, 13, color="#334155")
     # Connector stubs on bottom
     conns = [("J1", 920), ("J3", 980), ("J2", 1040), ("J4", 1070), ("J0", 1100)]

@@ -14,13 +14,13 @@
 | Change | Why |
 |---|---|
 | **Two isolated 5 V rails** from one 12 V brick | Last year the pump sagged the shared supply and confused the relay. Now the pump has its own converter. |
-| **16x2 LCD** on the lid | Levels, today's watering, and Wi-Fi/HA status at a glance, without opening the app |
+| **4.0" touchscreen** on the lid | Levels, today's watering, and Wi-Fi/HA status at a glance, plus on-screen controls, without opening the app. Replaces the 16x2 LCD. |
 | **2nd CQRobot sensor** on the bucket | Raises a REFILL BUCKET alert and pauses the pump before it runs dry |
-| **Estimated bucket gauge** | Shows bucket % and litres left on the LCD and in HA. Detects refills and calibrates itself. |
+| **Estimated bucket gauge** | Shows bucket % and litres left on the touchscreen and in HA. Detects refills and calibrates itself. |
 | **GX12 panel connectors** | Locking, keyed plugs. Cables can't be swapped or pulled loose by accident. |
 | **Separate speaker box** | Hardware for a voice feature (firmware is in progress on another branch) |
-| **No piezo** | Alerts go to the phone and the LCD instead. No local beeps. |
-| **New name: Thirst-O-Matic** | On the lid, the LCD splash, and HA entity names. Hostname stays `tree-watering`, so HA keeps the device. |
+| **No piezo** | Alerts go to the phone and the touchscreen instead. No local beeps. |
+| **New name: Thirst-O-Matic** | On the lid, the touchscreen splash, and HA entity names. Hostname stays `tree-watering`, so HA keeps the device. |
 
 ## Architecture
 
@@ -30,7 +30,7 @@
 
 ```text
 12 V brick → J0 → F1 (2 A) ─┬─ U2 MP1584 → +5V_P  (pump rail: relay, pump, D1, C2 1000 µF)
-                            └─ U3 MP1584 → +5V    (logic rail: ESP32-S3, sensors, LCD, amp, C3 470 µF)
+                            └─ U3 MP1584 → +5V    (logic rail: ESP32-S3, sensors, touchscreen, amp, C3 470 µF)
 ```
 
 - Both bucks are set to **5.1 V**.
@@ -48,16 +48,34 @@
 
 ### Display and panel
 
-- **TC1602A 16x2 LCD**, 4-bit mode. RW is tied to GND (write-only), which is why 3.3 V logic from the S3 works.
-- **Backlight** is PWM-dimmed through Q1 (2N2222A) and R7 (1k). It shows up in HA as a dimmable light.
-- **RV1** (10k pot) sets the contrast once.
-- **Boot splash:** "THIRST-O-MATIC" for 4 s.
-- Three pages rotate every 5 s:
-  1. Line 1: `Stand FULL <drop> 62%` (stand state, bucket %). Line 2: a 16-cell bucket bar (80 steps, custom glyphs), or `Watering...` while pumping.
-  2. Today's runs and water delivered, last watered time
-  3. Wi-Fi and HA connection. Line 2: uptime and `v3.2`.
-- A lockout takes over the screen. **REFILL BUCKET** alternates with the normal page while the bucket is low.
-- **Button:** tap = next page (and backlight on). Hold 3 s = clear the lockout if locked out, otherwise mark the bucket filled.
+- **Hosyond 4.0" 320x480 TFT** (DSP1): ST7796S display driver on SPI, FT6336U capacitive touch on I2C (0x38).
+- The module has its own 3.3 V regulator, LVC245 level shifter, and backlight transistor. No contrast pot, transistor, or level-shifter chip is needed.
+- **Power:** +5V logic rail. The backlight draws ~103 mA.
+- **Backlight:** PWM-dimmed on GPIO14. It shows up in HA as a dimmable light.
+- **TN panel:** best viewing angle is 12 o'clock (from above), which suits a box sitting low behind the tree.
+- The microSD slot is not used.
+- **Firmware:** ESPHome LVGL, landscape 480x320. Needs PSRAM (octal), which is enabled in the config. The UI refreshes every 500 ms.
+
+**Screens:**
+
+- **Boot splash:** "THIRST-O-MATIC" for 4 s, then three tabs along the bottom.
+
+| Tab | Shows |
+|---|---|
+| **Water** | Tall bucket gauge bar (blue > 25%, amber ≤ 25%, red ≤ 10%), big %, litres left (`EMPTY - refill me!` when S2 reads empty). Tree stand card (green FULL / amber LOW). Controller state (`Watering...` while pumping). `Today: N mL in N runs`. |
+| **Controls** | Bucket filled, Prime pump, Auto watering switch (synced with HA), Clear lockout (long-press), Brightness slider |
+| **Status** | Wi-Fi state and dBm, uptime, total water, firmware v3.2 |
+
+- **Alert overlay:** red **LOCKED OUT** shows the fault text (long-press **Hold to clear**). Amber **BUCKET EMPTY** has a long-press button that marks the bucket filled. Either alert forces full brightness.
+- **Dimming:** drops to 15% after 2 min idle, unless an alert is showing. Any touch restores full brightness.
+- **Button:** tap = next tab (and full brightness). Hold 3 s = clear the lockout if locked out, otherwise mark the bucket filled.
+
+**First power-up tuning** (in `esphome/tree-watering.yaml`):
+
+- Colours look inverted → flip `invert_colors`.
+- Red and blue swapped → flip `color_order`.
+- Touches land in the wrong place → adjust the touchscreen `transform`.
+
 - **Status LED** (5 mm, 220 Ω):
 
 | State | LED |
@@ -92,11 +110,17 @@ GPIO35–37 are left alone. On the N16R8 they're wired to the octal PSRAM.
 | 4 | Pump relay IN | HIGH = pump on. Low at boot/reset, so the pump starts off. |
 | 5 | Stand sensor S1 | Through R1/R2 divider |
 | 6 | Bucket sensor S2 | ADC, through R3/R4 divider |
-| 8, 9 | LCD RS, E | |
-| 10–13 | LCD D4–D7 | |
-| 14 | LCD backlight | PWM via Q1 |
+| 8 | TFT LCD_RST | |
+| 9 | TFT LCD_RS (DC) | |
+| 10 | TFT LCD_CS | |
+| 11 | TFT SDI (MOSI) | SPI |
+| 12 | TFT SCK | SPI |
+| 14 | TFT LED (backlight) | PWM dimming. Module has its own backlight transistor. |
 | 15 | Status LED | Via R6 220 Ω |
 | 16 | Panel button | To GND, internal pull-up |
+| 17 | Touch CTP_SDA | I2C, FT6336U at 0x38 |
+| 18 | Touch CTP_SCL | I2C |
+| 21 | Touch CTP_RST | |
 | 38, 39, 40 | I2S BCLK, LRC, DIN | MAX98357A |
 
 ### Connectors
@@ -111,7 +135,24 @@ All panel connectors are on the bottom wall of the box, so water can't run in al
 | J4 | SPKR | GX12 2-pin | 1 SPK+, 2 SPK− |
 | J0 | 12V | 5.5×2.1 panel DC jack | Center + |
 
-Inside the box: crimped JST-XH for signals, Dupont to the S3 and LCD, and blue 5.08 mm screw terminals for power.
+Inside the box: crimped JST-XH for signals, Dupont to the S3, and blue 5.08 mm screw terminals for power.
+
+**Touchscreen wiring** uses the module's 14-pin 2.54 mm header with Dupont leads, so the lid unplugs.
+
+| Module pin | Connects to |
+|---|---|
+| VCC | +5V |
+| GND | GND |
+| LCD_CS | GPIO10 |
+| LCD_RST | GPIO8 |
+| LCD_RS (DC) | GPIO9 |
+| SDI (MOSI) | GPIO11 |
+| SCK | GPIO12 |
+| LED | GPIO14 |
+| CTP_SCL | GPIO18 |
+| CTP_SDA | GPIO17 |
+| CTP_RST | GPIO21 |
+| SDO, CTP_INT, SD_CS | Not connected |
 
 ### Safety behaviour
 
@@ -233,7 +274,7 @@ Water volumes and the bucket gauge are estimates: pump run time × **Pump flow r
 | Part | Purpose |
 |---|---|
 | `box` | Base: standoffs, module bays, GX12 holes on the bottom wall, zip-tie anchors, weep hole, mounting ears. Back engraved "THIRST-O-MATIC v3.2". |
-| `lid` | LCD window, LED and button, posts for the LCD and lid board. Engraved "THIRST-O-MATIC". |
+| `lid` | Display window, LED and button, posts for the display and lid board. Engraved "THIRST-O-MATIC". **Still has the 16x2 LCD cutout.** The 4.0" window and mount are pending until the module arrives and is measured. |
 | `gasket` | Optional lid seal (TPU) |
 | `button_cap` | Plunger for the 6x6 tact switch |
 | `module_clamp` | Holds boards with no mounting holes (MP1584s, amp). Print 6. |

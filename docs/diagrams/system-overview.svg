@@ -39,7 +39,7 @@
 <text xml:space='preserve' x='1010' y='408' font-size='15' text-anchor='middle' font-weight='800' fill='#1f2937' font-family='Inter, Helvetica, Arial, sans-serif'>CONTROLLER</text>
 <text xml:space='preserve' x='1010' y='426' font-size='12' text-anchor='middle' font-weight='400' fill='#64748b' font-family='Inter, Helvetica, Arial, sans-serif'>3D-printed PLA enclosure</text>
 <text xml:space='preserve' x='900' y='455' font-size='13' text-anchor='start' font-weight='400' fill='#334155' font-family='Inter, Helvetica, Arial, sans-serif'>• ESP32-S3 + ESPHome</text>
-<text xml:space='preserve' x='900' y='476' font-size='13' text-anchor='start' font-weight='400' fill='#334155' font-family='Inter, Helvetica, Arial, sans-serif'>• 16x2 status display</text>
+<text xml:space='preserve' x='900' y='476' font-size='13' text-anchor='start' font-weight='400' fill='#334155' font-family='Inter, Helvetica, Arial, sans-serif'>• 4" color touchscreen</text>
 <text xml:space='preserve' x='900' y='497' font-size='13' text-anchor='start' font-weight='400' fill='#334155' font-family='Inter, Helvetica, Arial, sans-serif'>• isolated pump / logic 5 V</text>
 <text xml:space='preserve' x='900' y='518' font-size='13' text-anchor='start' font-weight='400' fill='#334155' font-family='Inter, Helvetica, Arial, sans-serif'>• relay pump driver</text>
 <rect x='909' y='555' width='22' height='14' rx='2' fill='#94a3b8' stroke='#334155' stroke-width='1.5'/>
