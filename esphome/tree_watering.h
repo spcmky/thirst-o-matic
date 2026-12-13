@@ -1,4 +1,4 @@
-// Tree watering safety controller.
+// Thirst-O-Matic tree watering safety controller.
 //
 // Plain C++ (no Arduino/ESPHome dependencies) so the same logic runs on the
 // ESP32 and in the host-side unit tests (test/controller_test.cpp).
@@ -256,7 +256,89 @@ class Controller {
   bool run_is_prime_ = false;
 };
 
-// Single instance used by the ESPHome lambdas.
+// Estimated bucket level. The bucket sensor only knows "empty", so the gauge
+// counts water pumped since the last fill. Each time the bucket runs dry after
+// a known fill, the measured usage becomes the new usable volume, which also
+// absorbs any error in the pump flow-rate setting.
+struct BucketGauge {
+  float capacity_ml = 15000.0f;   // usable volume above the empty sensor
+  float used_ml = 0.0f;           // pumped since the last fill
+  bool fill_known = false;        // last reset was a real fill
+  uint32_t refill_hold_ms = 60000;  // sensor must read wet this long to count as a refill
+  bool learned = false;           // set by update() when capacity was re-learned
+
+  // Seed the edge detector without treating the boot state as an event.
+  void begin(bool empty_now) {
+    was_empty_ = empty_now;
+    pending_ = false;
+  }
+
+  void filled() {
+    used_ml = 0.0f;
+    fill_known = true;
+    pending_ = false;
+  }
+
+  void pumped(float ml) {
+    if (ml > 0) used_ml += ml;
+  }
+
+  enum Event { None = 0, RanEmpty = 1, Refilled = 2 };
+
+  // Feed the debounced bucket-empty signal every loop.
+  Event update(bool empty_now, uint32_t now) {
+    learned = false;
+    if (empty_now) {
+      pending_ = false;
+      if (!was_empty_) {
+        was_empty_ = true;
+        ran_empty();
+        return RanEmpty;
+      }
+      return None;
+    }
+    if (was_empty_) {
+      was_empty_ = false;
+      pending_ = true;
+      wet_since_ = now;
+    }
+    if (pending_ && now - wet_since_ >= refill_hold_ms) {
+      filled();
+      return Refilled;
+    }
+    return None;
+  }
+
+  // 0 when the sensor says empty; otherwise 1..100 (never 0 while water is seen).
+  float level_pct(bool empty_now) const {
+    if (empty_now) return 0.0f;
+    if (capacity_ml <= 0) return 100.0f;
+    float p = 100.0f * (1.0f - used_ml / capacity_ml);
+    if (p > 100.0f) p = 100.0f;
+    if (p < 1.0f) p = 1.0f;
+    return p;
+  }
+
+  float remaining_ml(bool empty_now) const { return level_pct(empty_now) / 100.0f * capacity_ml; }
+
+ private:
+  void ran_empty() {
+    // Learn only from a full fill-to-empty cycle, and reject wild values.
+    if (fill_known && used_ml >= 0.25f * capacity_ml && used_ml <= 4.0f * capacity_ml) {
+      capacity_ml = used_ml;
+      learned = true;
+    }
+    used_ml = capacity_ml;
+    fill_known = false;
+  }
+
+  bool was_empty_ = false;
+  bool pending_ = false;
+  uint32_t wet_since_ = 0;
+};
+
+// Single instances used by the ESPHome lambdas.
 inline Controller g_ctl;
+inline BucketGauge g_bucket;
 
 }  // namespace tree

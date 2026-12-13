@@ -196,7 +196,7 @@ class Svg:
 # =====================================================================================
 def wiring_schematic():
     s = Svg(1640, 1250)
-    s.text(20, 44, "Tree Watering Controller - Wiring Schematic", 26, weight="800")
+    s.text(20, 44, "Thirst-O-Matic - Wiring Schematic", 26, weight="800")
     s.text(20, 68, "ESP32-S3 + ESPHome  ·  isolated pump and logic 5 V rails  ·  16x2 LCD  ·  I2S speaker  ·  rev 3.2", 14, color="#64748b")
 
     def note(x, y, lines, size=12, color="#334155", gap=18):
@@ -459,13 +459,13 @@ def wiring_schematic():
            12.5, color="#334155", mono=True)
     s.text(20, 1227, "J1: 1 +5V_P(switched) 2 GND  |  J2/J3: 1 +5V 2 GND 3 OUT  |  J4: 1 SPK+ 2 SPK−",
            12.5, color="#334155", mono=True)
-    s.save("wiring-schematic.svg", "Tree Watering Controller - Wiring Schematic")
+    s.save("wiring-schematic.svg", "Thirst-O-Matic - Wiring Schematic")
 
 
 # =====================================================================================
 def system_overview():
     s = Svg(1400, 760)
-    s.text(30, 46, "Tree Watering System - Overview", 26, weight="800")
+    s.text(30, 46, "Thirst-O-Matic - System Overview", 26, weight="800")
     s.text(30, 70, "Reservoir pump keeps the tree stand topped up. Safety logic on-device; Home Assistant for alerts and history.", 14, color="#64748b")
 
     # Floor
@@ -554,14 +554,14 @@ def system_overview():
     s.rect(1210, 100, 140, 250, fill="#0f172a", stroke="#0f172a", rx=22)
     s.rect(1220, 125, 120, 200, fill="#f8fafc", stroke="#f8fafc", rx=6)
     s.rect(1228, 140, 104, 70, fill="#fee2e2", stroke="#ef4444", sw=1.5, rx=8)
-    s.text(1236, 160, "🎄 Tree Watering", 10.5, weight="800", color="#7f1d1d")
+    s.text(1236, 160, "🎄 Thirst-O-Matic", 10.5, weight="800", color="#7f1d1d")
     s.text(1236, 178, "Reservoir empty -", 10.5, color="#7f1d1d")
     s.text(1236, 193, "refill the bucket", 10.5, color="#7f1d1d")
     s.rect(1228, 220, 104, 50, fill="#dcfce7", stroke="#16a34a", sw=1.5, rx=8)
     s.text(1236, 240, "Stand OK", 10.5, weight="800", color="#14532d")
     s.text(1236, 257, "1.2 L today", 10.5, color="#14532d")
     s.line(1140, 185, 1210, 185, "#2563eb", 2.5, "6 4")
-    s.save("system-overview.svg", "Tree Watering System - Overview")
+    s.save("system-overview.svg", "Thirst-O-Matic - System Overview")
 
 
 if __name__ == "__main__":

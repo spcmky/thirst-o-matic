@@ -1,7 +1,7 @@
 <svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1640 1250' width='1640' height='1250'>
-<title>Tree Watering Controller - Wiring Schematic</title>
+<title>Thirst-O-Matic - Wiring Schematic</title>
 <rect width='100%' height='100%' fill='#ffffff'/>
-<text xml:space='preserve' x='20' y='44' font-size='26' text-anchor='start' font-weight='800' fill='#1f2937' font-family='Inter, Helvetica, Arial, sans-serif'>Tree Watering Controller - Wiring Schematic</text>
+<text xml:space='preserve' x='20' y='44' font-size='26' text-anchor='start' font-weight='800' fill='#1f2937' font-family='Inter, Helvetica, Arial, sans-serif'>Thirst-O-Matic - Wiring Schematic</text>
 <text xml:space='preserve' x='20' y='68' font-size='14' text-anchor='start' font-weight='400' fill='#64748b' font-family='Inter, Helvetica, Arial, sans-serif'>ESP32-S3 + ESPHome  ·  isolated pump and logic 5 V rails  ·  16x2 LCD  ·  I2S speaker  ·  rev 3.2</text>
 <rect x='20' y='90' width='500' height='420' rx='10' fill='#fbfbfd' stroke='#cbd5e1' stroke-width='1.5'/>
 <rect x='20' y='90' width='500' height='34' rx='10' fill='#eef2f7'/>

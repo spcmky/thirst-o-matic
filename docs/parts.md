@@ -1,4 +1,4 @@
-# Parts (rev 3.2)
+# Thirst-O-Matic parts (rev 3.2)
 
 Reference designators (U1, K1, S1, ...) match [the wiring schematic](diagrams/wiring-schematic.svg). If this page and the schematic disagree, the schematic wins.
 
@@ -26,7 +26,7 @@ Most of the build is already on hand. The rest was ordered on Dec 12, 2026 and a
 | Ref | Part | Job |
 |---|---|---|
 | LED1 | 5 mm LED | Status light on the lid |
-| SW1 | 6x6 tact button | Tap = next screen, hold 3 s = clear lockout |
+| SW1 | 6x6 tact button | Tap = next screen. Hold 3 s = clear lockout, or mark the bucket filled if not locked out. |
 | RV1 | 10k pot | LCD contrast (set once) |
 | R1, R3 | 4.7k | Top of the S1 and S2 dividers |
 | R2, R4 | 10k | Bottom of the S1 and S2 dividers (5 V sensor output → ~3.4 V) |
@@ -45,7 +45,7 @@ Most of the build is already on hand. The rest was ordered on Dec 12, 2026 and a
 
 | Ref | Part | Used for |
 |---|---|---|
-| S2 | CQRobot non-contact level sensor #2 (ASIN B07ZMHJ6NN) | Bucket level, stuck to the outside of the bucket. Drives the REFILL BUCKET alert. |
+| S2 | CQRobot non-contact level sensor #2 (ASIN B07ZMHJ6NN) | Bucket empty/water (on/off only), stuck to the outside of the bucket. Drives the REFILL BUCKET alert and the bucket gauge's empty and refill detection. |
 | J1–J4 | Lsgoodcare GX12 kit, 60 pc, 2–6 pin | Panel connectors. J4 also needs a socket on the speaker box. |
 | F1 | Inline ATC blade fuse holder + 2 A fuses | 12 V input, right after J0 |
 | J0 | 5.5×2.1 threaded panel DC jacks with pigtails + caps (6) | 12 V input on the box wall |

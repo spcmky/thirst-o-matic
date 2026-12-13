@@ -1,4 +1,4 @@
-# Christmas Tree Watering - ESPHome firmware (v3.2)
+# Thirst-O-Matic - Christmas tree watering, ESPHome firmware (v3.2)
 #
 # Board: Lonely Binary ESP32-S3 N16R8 (DevKitC-1 pinout) on its screw-terminal
 # expansion board. Wiring: docs/diagrams/wiring-schematic.svg
@@ -8,7 +8,7 @@
 
 substitutions:
   name: tree-watering
-  friendly_name: Tree Watering
+  friendly_name: Thirst-O-Matic   # hostname stays tree-watering so HA keeps the device
 
   # GPIO map (ESP32-S3; avoids strapping 0/3/45/46, USB 19/20, flash/PSRAM 26-37)
   pin_pump: GPIO4           # AEDIKO relay IN (jumper set to HIGH trigger)
@@ -133,6 +133,14 @@ globals:
     type: uint32_t
     restore_value: true
     initial_value: "0"
+  - id: bucket_used_ml        # Estimated water pumped since the last bucket fill
+    type: float
+    restore_value: true
+    initial_value: "0"
+  - id: bucket_fill_known     # Last reset was a real fill (gauge may learn from the next empty)
+    type: bool
+    restore_value: true
+    initial_value: "false"
 
 # ---------------------------------------------------------------- Hardware
 output:
@@ -195,7 +203,14 @@ binary_sensor:
       - timing:
           - ON for at least 3s
         then:
-          - button.press: clear_lockout
+          # Hold: clears a lockout, otherwise marks the bucket as just filled.
+          - if:
+              condition:
+                lambda: return tree::g_ctl.state() == tree::State::Lockout;
+              then:
+                - button.press: clear_lockout
+              else:
+                - button.press: bucket_filled
       - timing:
           - ON for at most 1s
           - OFF for at least 0.3s
@@ -293,6 +308,20 @@ sensor:
     accuracy_decimals: 0
     entity_category: diagnostic
     update_interval: never
+  - platform: template
+    id: bucket_level
+    name: Bucket level
+    icon: mdi:bucket
+    unit_of_measurement: "%"
+    accuracy_decimals: 0
+    update_interval: never
+  - platform: template
+    id: bucket_remaining
+    name: Bucket remaining
+    unit_of_measurement: L
+    device_class: volume
+    accuracy_decimals: 1
+    update_interval: never
   - platform: wifi_signal
     name: Wi-Fi signal
     update_interval: 60s
@@ -313,8 +342,76 @@ display:
       - ${pin_lcd_d6}
       - ${pin_lcd_d7}
     update_interval: 1s
+    # Custom glyphs: 1-5 = partial bar cells, 6 = water drop
+    user_characters:
+      - position: 1      # bar cell, 1/5 full
+        data:
+          - 0b10000
+          - 0b10000
+          - 0b10000
+          - 0b10000
+          - 0b10000
+          - 0b10000
+          - 0b10000
+          - 0b10000
+      - position: 2      # bar cell, 2/5 full
+        data:
+          - 0b11000
+          - 0b11000
+          - 0b11000
+          - 0b11000
+          - 0b11000
+          - 0b11000
+          - 0b11000
+          - 0b11000
+      - position: 3      # bar cell, 3/5 full
+        data:
+          - 0b11100
+          - 0b11100
+          - 0b11100
+          - 0b11100
+          - 0b11100
+          - 0b11100
+          - 0b11100
+          - 0b11100
+      - position: 4      # bar cell, 4/5 full
+        data:
+          - 0b11110
+          - 0b11110
+          - 0b11110
+          - 0b11110
+          - 0b11110
+          - 0b11110
+          - 0b11110
+          - 0b11110
+      - position: 5      # bar cell, 5/5 full
+        data:
+          - 0b11111
+          - 0b11111
+          - 0b11111
+          - 0b11111
+          - 0b11111
+          - 0b11111
+          - 0b11111
+          - 0b11111
+      - position: 6      # water drop
+        data:
+          - 0b00100
+          - 0b00100
+          - 0b01010
+          - 0b01010
+          - 0b10001
+          - 0b10001
+          - 0b01110
+          - 0b00000
     lambda: |-
       auto &c = tree::g_ctl;
+      // Boot splash.
+      if (millis() < 4000) {
+        it.print(0, 0, " THIRST-O-MATIC ");
+        it.print(0, 1, "  v3.2  \x06 \x06 \x06  ");
+        return;
+      }
       // Faults always win the screen.
       if (c.state() == tree::State::Lockout) {
         it.print(0, 0, "!! LOCKED OUT !!");
@@ -327,11 +424,26 @@ display:
         return;
       }
       switch (id(lcd_page)) {
-        case 0:
-          it.printf(0, 0, "Stand %-4s B %-3s", c.stand_water() ? "FULL" : "LOW",
-                    c.reservoir_empty() ? "LOW" : "OK");
-          it.printf(0, 1, "%-16.16s", c.pump_on() ? "Watering..." : tree::state_name(c.state()));
+        case 0: {
+          // Line 1: stand status + bucket %. Line 2: bucket bar (or pump activity).
+          const float pct = id(bucket_level).state;
+          if (std::isnan(pct)) it.printf(0, 0, "Stand %-4s \x06 --%%", c.stand_water() ? "FULL" : "LOW");
+          else it.printf(0, 0, "Stand %-4s \x06%3d%%", c.stand_water() ? "FULL" : "LOW", (int) pct);
+          if (c.pump_on()) {
+            it.print(0, 1, "Watering...     ");
+          } else {
+            char bar[17];
+            const int fill = std::isnan(pct) ? 0 : (int) (pct * 80.0f / 100.0f + 0.5f);   // 16 cells x 5 columns
+            for (int i = 0; i < 16; i++) {
+              int n = fill - i * 5;
+              n = n < 0 ? 0 : (n > 5 ? 5 : n);
+              bar[i] = n ? (char) n : ' ';
+            }
+            bar[16] = '\0';
+            it.print(0, 1, bar);
+          }
           break;
+        }
         case 1: {
           const float flow = id(flow_ml_s).state;
           it.printf(0, 0, "Today %2ux %5.0fmL", (unsigned) id(runs_today), id(pump_ms_today) / 1000.0f * flow);
@@ -347,7 +459,7 @@ display:
         default:
           it.printf(0, 0, "WiFi %-3s HA %-3s", wifi::global_wifi_component->is_connected() ? "OK" : "--",
                     api::global_api_server->is_connected() ? "OK" : "--");
-          it.printf(0, 1, "Up %4uh  %s", (unsigned) (millis() / 3600000UL), "${name}");
+          it.printf(0, 1, "Up %5uh   v3.2", (unsigned) (millis() / 3600000UL));
           break;
       }
 
@@ -369,6 +481,16 @@ button:
       - lambda: |-
           tree::g_ctl.clear_lockout(millis());
           id(saved_fault) = 0;
+  - platform: template
+    id: bucket_filled
+    name: Bucket filled
+    icon: mdi:bucket
+    on_press:
+      - lambda: |-
+          tree::g_bucket.filled();
+          id(bucket_used_ml) = 0;
+          id(bucket_fill_known) = true;
+          ESP_LOGI("tree", "Bucket marked full");
   - platform: template
     name: Prime pump
     icon: mdi:pump
@@ -440,6 +562,19 @@ number:
     entity_category: config
     mode: box
   - platform: template
+    id: bucket_capacity_l
+    name: Bucket usable volume
+    icon: mdi:bucket-outline
+    unit_of_measurement: L
+    min_value: 1
+    max_value: 25
+    step: 0.1
+    initial_value: 15
+    optimistic: true
+    restore_value: true
+    entity_category: config
+    mode: box
+  - platform: template
     id: flow_ml_s
     name: Pump flow rate
     unit_of_measurement: mL/s
@@ -471,7 +606,11 @@ interval:
             if (id(saved_fault) != 0) c.force_lockout(static_cast<tree::Fault>(id(saved_fault)), now);
             seen_runs = c.runs_completed;
             seen_ms = c.pumped_ms_total;
+            tree::g_bucket.used_ml = id(bucket_used_ml);
+            tree::g_bucket.fill_known = id(bucket_fill_known);
           }
+          auto &bucket = tree::g_bucket;
+          bucket.capacity_ml = id(bucket_capacity_l).state * 1000.0f;
 
           // Tuning from HA number entities (persisted on device).
           c.cfg.max_run_ms = (uint32_t)(id(max_run_s).state * 1000);
@@ -487,6 +626,35 @@ interval:
           in.leak = false;       // No leak probe fitted
           in.auto_enabled = id(auto_enabled).state;
           c.update(now, in);
+
+          // Bucket gauge: seed on the first pass, then watch empty/refill edges.
+          static bool bucket_seeded = false;
+          const bool bucket_empty = ${reservoir_installed} && c.reservoir_empty();
+          if (!bucket_seeded) { bucket_seeded = true; bucket.begin(bucket_empty); }
+          switch (bucket.update(bucket_empty, now)) {
+            case tree::BucketGauge::RanEmpty:
+              if (bucket.learned) {
+                ESP_LOGI("tree", "Bucket usable volume learned: %.1f L", bucket.capacity_ml / 1000.0f);
+                auto call = id(bucket_capacity_l).make_call();
+                call.set_value(bucket.capacity_ml / 1000.0f);
+                call.perform();
+              }
+              break;
+            case tree::BucketGauge::Refilled:
+              ESP_LOGI("tree", "Bucket refill detected");
+              break;
+            default:
+              break;
+          }
+          if (bucket.used_ml != id(bucket_used_ml)) id(bucket_used_ml) = bucket.used_ml;
+          if (bucket.fill_known != id(bucket_fill_known)) id(bucket_fill_known) = bucket.fill_known;
+          static int last_pct = -1;
+          const int pct = (int) bucket.level_pct(bucket_empty);
+          if (pct != last_pct) {
+            last_pct = pct;
+            id(bucket_level).publish_state(pct);
+            id(bucket_remaining).publish_state(bucket.remaining_ml(bucket_empty) / 1000.0f);
+          }
 
           // Drive the pump.
           if (c.pump_on()) id(pump_out).turn_on(); else id(pump_out).turn_off();
@@ -527,6 +695,7 @@ interval:
             id(pump_ms_today) += ms;
             id(pump_ms_lifetime) += ms;
             const float flow = id(flow_ml_s).state;
+            bucket.pumped(ms / 1000.0f * flow);
             id(runs_today_s).publish_state(id(runs_today));
             id(water_today).publish_state(id(pump_ms_today) / 1000.0f * flow);
             id(water_total).publish_state(id(pump_ms_lifetime) / 1000.0f * flow / 1000.0f);
@@ -558,3 +727,5 @@ interval:
           id(water_today).publish_state(id(pump_ms_today) / 1000.0f * flow);
           id(water_total).publish_state(id(pump_ms_lifetime) / 1000.0f * flow / 1000.0f);
           id(no_progress_s).publish_state(tree::g_ctl.no_progress_runs);
+          id(bucket_level).publish_state(id(bucket_level).state);
+          id(bucket_remaining).publish_state(id(bucket_remaining).state);

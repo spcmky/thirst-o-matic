@@ -1,6 +1,6 @@
-# Automated Tree Watering (rev 3.2)
+# Thirst-O-Matic (rev 3.2)
 
-Keeps a Christmas tree stand topped up without anyone touching it for days. A non-contact sensor on the stand detects a low level, and a pump refills the stand from an orange Home Depot 5-gal bucket.
+**Thirst-O-Matic** is a Christmas tree watering controller. It keeps the tree stand topped up without anyone touching it for days. A non-contact sensor on the stand detects a low level, and a pump refills the stand from an orange Home Depot 5-gal bucket.
 
 - **Controller:** ESP32-S3 running ESPHome, in a printed box behind the tree
 - **Power:** mains only (12 V brick). No battery.
@@ -16,9 +16,11 @@ Keeps a Christmas tree stand topped up without anyone touching it for days. A no
 | **Two isolated 5 V rails** from one 12 V brick | Last year the pump sagged the shared supply and confused the relay. Now the pump has its own converter. |
 | **16x2 LCD** on the lid | Levels, today's watering, and Wi-Fi/HA status at a glance, without opening the app |
 | **2nd CQRobot sensor** on the bucket | Raises a REFILL BUCKET alert and pauses the pump before it runs dry |
+| **Estimated bucket gauge** | Shows bucket % and litres left on the LCD and in HA. Detects refills and calibrates itself. |
 | **GX12 panel connectors** | Locking, keyed plugs. Cables can't be swapped or pulled loose by accident. |
 | **Separate speaker box** | Hardware for a voice feature (firmware is in progress on another branch) |
 | **No piezo** | Alerts go to the phone and the LCD instead. No local beeps. |
+| **New name: Thirst-O-Matic** | On the lid, the LCD splash, and HA entity names. Hostname stays `tree-watering`, so HA keeps the device. |
 
 ## Architecture
 
@@ -42,18 +44,20 @@ Keeps a Christmas tree stand topped up without anyone touching it for days. A no
 - They output 5 V, so each goes through a **4.7k/10k divider** to bring the signal down to ~3.4 V for the S3.
 - S2 is read through the ADC. That lets the kit soil probe stand in on the same J3 pins (`reservoir_mode: "capacitive"`), hung in the bucket by the printed `probe_hanger`.
 - An unplugged S2 reads as "bucket empty", so a loose cable stops the pump instead of running it dry.
+- S2 only says "water" or "empty". The bucket % comes from the [bucket gauge](#bucket-gauge).
 
 ### Display and panel
 
 - **TC1602A 16x2 LCD**, 4-bit mode. RW is tied to GND (write-only), which is why 3.3 V logic from the S3 works.
 - **Backlight** is PWM-dimmed through Q1 (2N2222A) and R7 (1k). It shows up in HA as a dimmable light.
 - **RV1** (10k pot) sets the contrast once.
+- **Boot splash:** "THIRST-O-MATIC" for 4 s.
 - Three pages rotate every 5 s:
-  1. Stand and bucket levels, current state
+  1. Line 1: `Stand FULL <drop> 62%` (stand state, bucket %). Line 2: a 16-cell bucket bar (80 steps, custom glyphs), or `Watering...` while pumping.
   2. Today's runs and water delivered, last watered time
-  3. Wi-Fi, HA connection, uptime
+  3. Wi-Fi and HA connection. Line 2: uptime and `v3.2`.
 - A lockout takes over the screen. **REFILL BUCKET** alternates with the normal page while the bucket is low.
-- **Button:** tap = next page (and backlight on). Hold 3 s = clear lockout.
+- **Button:** tap = next page (and backlight on). Hold 3 s = clear the lockout if locked out, otherwise mark the bucket filled.
 - **Status LED** (5 mm, 220 Ω):
 
 | State | LED |
@@ -62,6 +66,18 @@ Keeps a Christmas tree stand topped up without anyone touching it for days. A no
 | Pumping | Solid |
 | Bucket low | Slow blink (1 s) |
 | Lockout | Fast blink (250 ms) |
+
+### Bucket gauge
+
+The bucket CQRobot is on/off only, so the level is an **estimate**: pump run time × **Pump flow rate** since the last fill. Logic is the `BucketGauge` struct in `esphome/tree_watering.h`.
+
+- **Mark a fill:** press **Bucket filled** in HA, or hold the panel button 3 s (when not locked out). The gauge goes to 100%.
+- **Refill auto-detect:** after S2 has read empty, it must read water for **60 s straight** to count as a refill. Brief slosh is ignored.
+- **Self-calibration:** after a known fill (button, HA, or auto-detect), the next time the bucket runs empty the measured usage becomes the new **Bucket usable volume**. It's only accepted if it's 0.25–4× the current value. This also absorbs flow-rate error.
+- **Display rules:** 0% when S2 reads empty. Never below 1% while S2 still sees water.
+- Gauge state survives a reboot.
+
+**Calibration tip:** set **Pump flow rate** once by timing the pump into a measuring cup. Set **Bucket usable volume** roughly (the water above the bucket sensor). It corrects itself after the first fill-to-empty cycle.
 
 ### Audio
 
@@ -112,7 +128,7 @@ Logic lives in `esphome/tree_watering.h` and is unit tested in `test/`.
 | Bucket low | — | Pump held off, and a running pump stops. Clears by itself once S2 reads water again. |
 
 - **Lockouts survive a reboot.** The fault code is saved to flash.
-- **Clear a lockout:** press **Clear lockout** in HA, or hold the panel button for 3 s. This also resets the hourly/daily counters.
+- **Clear a lockout:** press **Clear lockout** in HA, or hold the panel button for 3 s while locked out. This also resets the hourly/daily counters.
 - **Boot state:** the controller assumes the stand is full until a debounced reading says otherwise.
 - All defaults except debounce are editable in HA and stored on the device.
 
@@ -188,18 +204,20 @@ Set these substitutions at the top of `esphome/tree-watering.yaml`.
 
 ## Home Assistant entities
 
+The ESPHome `friendly_name` is **Thirst-O-Matic**, so HA prefixes entity names with it (e.g. "Thirst-O-Matic Bucket level").
+
 | Type | Entities |
 |---|---|
 | Binary sensors | Pump running, Stand water, Reservoir empty, Locked out |
 | Text sensors | State, Lockout reason |
-| Sensors | Runs today, Water delivered today (mL), Water delivered total (L), Last run duration, Last watered, Wi-Fi signal, Uptime |
+| Sensors | Bucket level (%), Bucket remaining (L), Runs today, Water delivered today (mL), Water delivered total (L), Last run duration, Last watered, Wi-Fi signal, Uptime |
 | Diagnostic sensors | Bucket sensor (V), Runs without progress |
 | Light | Display backlight (dimmable) |
 | Switch | Auto watering |
-| Buttons | Clear lockout, Prime pump (3 s run, ignores the stand sensor), Restart, Safe mode boot |
-| Config numbers | Max pump run, Settle time, Max runs without progress, Hourly pump cap, Daily pump cap, Pump flow rate (mL/s) |
+| Buttons | Clear lockout, Bucket filled, Prime pump (3 s run, ignores the stand sensor), Restart, Safe mode boot |
+| Config numbers | Max pump run, Settle time, Max runs without progress, Hourly pump cap, Daily pump cap, Pump flow rate (mL/s), Bucket usable volume (L, default 15, range 1–25) |
 
-Water volumes are estimates: pump run time × **Pump flow rate** (default 20 mL/s). Time a real fill and set the flow rate for better numbers.
+Water volumes and the bucket gauge are estimates: pump run time × **Pump flow rate** (default 20 mL/s). Time a real fill and set the flow rate for better numbers.
 
 ## Enclosure
 
@@ -214,8 +232,8 @@ Water volumes are estimates: pump run time × **Pump flow rate** (default 20 mL/
 
 | Part | Purpose |
 |---|---|
-| `box` | Base: standoffs, module bays, GX12 holes on the bottom wall, zip-tie anchors, weep hole, mounting ears |
-| `lid` | LCD window, LED and button, posts for the LCD and lid board |
+| `box` | Base: standoffs, module bays, GX12 holes on the bottom wall, zip-tie anchors, weep hole, mounting ears. Back engraved "THIRST-O-MATIC v3.2". |
+| `lid` | LCD window, LED and button, posts for the LCD and lid board. Engraved "THIRST-O-MATIC". |
 | `gasket` | Optional lid seal (TPU) |
 | `button_cap` | Plunger for the 6x6 tact switch |
 | `module_clamp` | Holds boards with no mounting holes (MP1584s, amp). Print 6. |
@@ -238,7 +256,7 @@ Previews:
 | Path | Contents |
 |---|---|
 | `esphome/tree-watering.yaml` | ESPHome config: pins, entities, display, control loop |
-| `esphome/tree_watering.h` | Safety controller (plain C++, shared with the tests) |
+| `esphome/tree_watering.h` | Safety controller and bucket gauge (plain C++, shared with the tests) |
 | `esphome/secrets.yaml.example` | Template for `secrets.yaml` (git-ignored) |
 | `test/` | Host unit tests for the controller |
 | `enclosure/` | build123d model, build script, previews |

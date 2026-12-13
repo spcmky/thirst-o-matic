@@ -217,6 +217,62 @@ int main() {
     CHECK(s.c.state() == State::Lockout && s.c.runs_started == 0, "restored lockout holds after boot");
   }
 
+  // 13. Bucket gauge: estimate, learn usable volume, detect refills.
+  {
+    BucketGauge g;
+    g.capacity_ml = 15000;
+    g.begin(false);
+    g.filled();
+    CHECK(g.level_pct(false) == 100.0f, "gauge: full after fill");
+    g.pumped(5000);
+    CHECK(g.level_pct(false) > 66.0f && g.level_pct(false) < 67.0f, "gauge: 5 L of 15 L used -> ~67%");
+    g.pumped(20000);
+    CHECK(g.level_pct(false) == 1.0f, "gauge: over-used but still wet -> floor at 1%");
+    CHECK(g.level_pct(true) == 0.0f, "gauge: sensor empty -> 0%");
+
+    g = BucketGauge();
+    g.capacity_ml = 15000;
+    g.begin(false);
+    g.filled();
+    g.pumped(12000);
+    CHECK(g.update(true, 1000) == BucketGauge::RanEmpty && g.learned, "gauge: fill->empty learns capacity");
+    CHECK(g.capacity_ml == 12000.0f, "gauge: learned 12 L usable");
+    CHECK(g.update(true, 2000) == BucketGauge::None, "gauge: empty is an edge, not repeated");
+
+    // Slosh: wet for 10 s then empty again is not a refill.
+    CHECK(g.update(false, 3000) == BucketGauge::None, "gauge: wet edge starts refill timer");
+    g.update(false, 13000);
+    g.update(true, 13050);
+    CHECK(!g.fill_known && g.level_pct(false) == 1.0f, "gauge: brief slosh is not a refill");
+
+    // Real refill: wet for 60 s.
+    g.update(false, 20000);
+    CHECK(g.update(false, 80000) == BucketGauge::Refilled && g.level_pct(false) == 100.0f,
+          "gauge: wet 60 s after empty -> refilled to 100%");
+
+    // Empty without a known fill (e.g. after boot) keeps the old capacity.
+    BucketGauge h;
+    h.capacity_ml = 15000;
+    h.begin(false);
+    h.pumped(3000);
+    h.update(true, 1000);
+    CHECK(!h.learned && h.capacity_ml == 15000.0f, "gauge: no learning without a known fill");
+
+    // Wild value rejected (flow rate badly mis-set).
+    BucketGauge w;
+    w.capacity_ml = 15000;
+    w.begin(false);
+    w.filled();
+    w.pumped(1000);
+    w.update(true, 1000);
+    CHECK(!w.learned && w.capacity_ml == 15000.0f, "gauge: implausible usage not learned");
+
+    // Booting while empty is not an empty event.
+    BucketGauge b;
+    b.begin(true);
+    CHECK(b.update(true, 100) == BucketGauge::None, "gauge: boot-empty is not an edge");
+  }
+
   printf(g_fail ? "\n%d FAILED\n" : "\nALL PASSED\n", g_fail);
   return g_fail;
 }

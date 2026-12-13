@@ -1,4 +1,4 @@
-"""Tree Watering Controller - parametric enclosures (build123d).
+"""Thirst-O-Matic (Christmas tree watering controller) - parametric enclosures (build123d).
 
 The controller box sits behind the tree. The lid carries the 16x2 LCD, status
 LED and button; every cable enters through the BOTTOM wall on a locking GX12
@@ -308,7 +308,7 @@ def make_box(p: Params) -> Part:
         x0, y0 = p.inner(*at)
         box -= engraving(label, 3, Plane(origin=(x0 + l / 2, y0 + w + 5, p.floor_t), x_dir=(1, 0, 0), z_dir=(0, 0, 1)), 0.4)
     back = Plane(origin=(ol / 2, ow / 2, 0), x_dir=(-1, 0, 0), z_dir=(0, 0, -1))
-    box -= engraving("TREE WATERING v3.2", 7, back)
+    box -= engraving("THIRST-O-MATIC v3.2", 7, back)
     return box
 
 
@@ -370,7 +370,7 @@ def make_lid(p: Params) -> Part:
     def face_at(x, y):
         return Plane(origin=(x, y, top), x_dir=(1, 0, 0), z_dir=(0, 0, 1))
 
-    lid -= engraving("TREE WATER", 9, face_at(lx, ly - 34))
+    lid -= engraving("THIRST-O-MATIC", 8, face_at(lx, ly - 34))
     lid -= extrude(Plane.XY.offset(top - 0.6) * (Pos(lx, ly + 36) * snowflake(8)), amount=0.7)
     lid -= engraving("STATUS", 3.4, face_at(led[0], led[1] + 7))
     lid -= engraving("TAP NEXT / HOLD RESET", 3.0, face_at(btn[0] - 4, btn[1] - 10))
