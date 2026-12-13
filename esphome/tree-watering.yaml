@@ -1,6 +1,8 @@
-# Christmas Tree Watering - ESPHome firmware (v3)
+# Christmas Tree Watering - ESPHome firmware (v3.2)
 #
-# Board: ESP32 DevKitC (WROOM-32). Wiring: docs/diagrams/wiring-schematic.svg
+# Board: Lonely Binary ESP32-S3 N16R8 (DevKitC-1 pinout) on its screw-terminal
+# expansion board. Wiring: docs/diagrams/wiring-schematic.svg
+# Parts: docs/parts.md
 # Safety logic: tree_watering.h (unit tested in test/). It runs on the device,
 # so every protection works with Wi-Fi or Home Assistant offline.
 
@@ -8,31 +10,52 @@ substitutions:
   name: tree-watering
   friendly_name: Tree Watering
 
-  # GPIO map
-  pin_pump: GPIO25          # MOSFET gate (10k pull-down on board)
-  pin_stand: GPIO32         # Stand level sensor (via 10k/20k divider)
-  pin_reservoir: GPIO34     # Reservoir level sensor (via 10k/20k divider, input-only pin)
-  pin_buzzer: GPIO26        # Active buzzer via S8050
-  pin_led: GPIO14           # Panel status LED
-  pin_button: GPIO13        # Panel button to GND
+  # GPIO map (ESP32-S3; avoids strapping 0/3/45/46, USB 19/20, flash/PSRAM 26-37)
+  pin_pump: GPIO4           # AEDIKO relay IN (jumper set to HIGH trigger)
+  pin_stand: GPIO5          # J2 stand sensor (CQRobot, via 4.7k/10k divider)
+  pin_reservoir: GPIO6      # J3 bucket sensor (via 4.7k/10k divider, ADC1_CH5)
+  pin_led: GPIO15           # Panel status LED (220R)
+  pin_button: GPIO16        # Panel button to GND
+  # 16x2 LCD (TC1602A, HD44780) in 4-bit mode, RW tied to GND
+  pin_lcd_rs: GPIO8
+  pin_lcd_e: GPIO9
+  pin_lcd_d4: GPIO10
+  pin_lcd_d5: GPIO11
+  pin_lcd_d6: GPIO12
+  pin_lcd_d7: GPIO13
+  pin_lcd_bl: GPIO14        # Backlight via NPN (PWM dimming)
+  # GPIO38/39/40 reserved for the MAX98357A I2S amp (voice feature)
+
+  # Relay polarity. AEDIKO module with its jumper on H = active high ("false").
+  # Last year's blue Songle kit relay is active low -- use "true" if you swap it in.
+  pump_active_low: "false"
 
   # Sensor polarity. "false" = pin reads HIGH when water is present.
   # Recommended: wire the CQRobot MODE so the output is LOW with water present
-  # and set these to "true" -- then a cut stand-sensor cable reads "water
-  # present" and the pump stays off.
+  # and set this to "true" -- then a cut stand-sensor cable reads "water
+  # present" and the pump stays off. Last year's sketch used HIGH = water.
   stand_inverted: "false"
-  reservoir_inverted: "false"
 
   # Set to "false" if no reservoir sensor is fitted (reservoir assumed full;
   # the no-progress lockout still catches an empty bucket).
   reservoir_installed: "true"
+
+  # Bucket sensor on J3 (read through the ADC so either type works):
+  #   "cqrobot"    - 2nd CQRobot stuck outside the bucket (recommended).
+  #                  Water = HIGH. Unplugged reads LOW = "empty" (fail-safe).
+  #   "capacitive" - kit soil probe hung inside the bucket. Water = LOW volts.
+  #                  Calibrate: read "Bucket sensor" in HA in water and in
+  #                  air, set wet_v just above wet, dry_v just below dry.
+  reservoir_mode: "cqrobot"
+  reservoir_wet_v: "1.0"    # capacitive only
+  reservoir_dry_v: "1.4"    # capacitive only
 
 esphome:
   name: ${name}
   friendly_name: ${friendly_name}
   project:
     name: spcmky.tree-watering
-    version: "3.0.0"
+    version: "3.2.0"
   includes:
     - tree_watering.h
   on_shutdown:
@@ -40,7 +63,9 @@ esphome:
       - output.turn_off: pump_out
 
 esp32:
-  board: esp32dev
+  board: esp32-s3-devkitc-1
+  variant: esp32s3
+  flash_size: 16MB
   framework:
     type: esp-idf
 
@@ -86,6 +111,12 @@ time:
 
 # ---------------------------------------------------------------- State
 globals:
+  - id: lcd_page
+    type: int
+    initial_value: "0"
+  - id: lcd_page_since
+    type: uint32_t
+    initial_value: "0"
   - id: saved_fault           # Survives reboot so a leak lockout is not cleared by a power blip
     type: int
     restore_value: true
@@ -107,13 +138,25 @@ globals:
 output:
   - platform: gpio
     id: pump_out
-    pin: ${pin_pump}
-  - platform: gpio
-    id: buzzer_out
-    pin: ${pin_buzzer}
+    pin:
+      number: ${pin_pump}
+      inverted: ${pump_active_low}
+  - platform: ledc
+    id: lcd_bl_out
+    pin: ${pin_lcd_bl}
+    frequency: 1000Hz
   - platform: gpio
     id: led_out
     pin: ${pin_led}
+
+light:
+  - platform: monochromatic
+    id: lcd_backlight
+    name: Display backlight
+    icon: mdi:monitor
+    output: lcd_bl_out
+    restore_mode: RESTORE_DEFAULT_ON
+    default_transition_length: 300ms
 
 binary_sensor:
   # Raw sensor inputs; debouncing happens in the controller.
@@ -123,12 +166,21 @@ binary_sensor:
     pin:
       number: ${pin_stand}
       inverted: ${stand_inverted}
-  - platform: gpio
-    id: reservoir_raw
+  - platform: template
+    id: reservoir_raw         # true = water at the bucket sensor (with hysteresis)
     internal: true
-    pin:
-      number: ${pin_reservoir}
-      inverted: ${reservoir_inverted}
+    lambda: |-
+      static bool wet = true;
+      const float v = id(reservoir_probe_v).state;
+      if (std::isnan(v)) return wet;
+      if (std::string("${reservoir_mode}") == "cqrobot") {
+        if (v > 1.7f) wet = true;          // ~3.4 V high through the divider
+        else if (v < 1.3f) wet = false;
+      } else {
+        if (v < ${reservoir_wet_v}) wet = true;
+        else if (v > ${reservoir_dry_v}) wet = false;
+      }
+      return wet;
 
   - platform: gpio
     id: panel_button
@@ -148,7 +200,10 @@ binary_sensor:
           - ON for at most 1s
           - OFF for at least 0.3s
         then:
-          - switch.turn_on: alarm_mute
+          - lambda: |-
+              id(lcd_page) = (id(lcd_page) + 1) % 3;
+              id(lcd_page_since) = millis();
+          - light.turn_on: lcd_backlight
 
   # Published to Home Assistant from the control loop.
   - platform: template
@@ -181,6 +236,21 @@ text_sensor:
     update_interval: never
 
 sensor:
+  - platform: adc
+    id: reservoir_probe_v
+    name: Bucket sensor
+    pin: ${pin_reservoir}
+    attenuation: 12db
+    update_interval: 500ms
+    accuracy_decimals: 2
+    entity_category: diagnostic
+    filters:
+      - median:
+          window_size: 5
+          send_every: 2
+      - or:
+          - delta: 0.05
+          - heartbeat: 60s
   - platform: template
     id: runs_today_s
     name: Runs today
@@ -230,6 +300,57 @@ sensor:
     name: Uptime
     update_interval: 60s
 
+# ---------------------------------------------------------------- Display
+display:
+  - platform: lcd_gpio
+    id: lcd
+    dimensions: 16x2
+    rs_pin: ${pin_lcd_rs}
+    enable_pin: ${pin_lcd_e}
+    data_pins:
+      - ${pin_lcd_d4}
+      - ${pin_lcd_d5}
+      - ${pin_lcd_d6}
+      - ${pin_lcd_d7}
+    update_interval: 1s
+    lambda: |-
+      auto &c = tree::g_ctl;
+      // Faults always win the screen.
+      if (c.state() == tree::State::Lockout) {
+        it.print(0, 0, "!! LOCKED OUT !!");
+        it.printf(0, 1, "%-16.16s", tree::fault_text(c.fault()));
+        return;
+      }
+      if (c.reservoir_empty() && (millis() / 3000) % 2) {
+        it.print(0, 0, "REFILL BUCKET");
+        it.print(0, 1, "pump paused");
+        return;
+      }
+      switch (id(lcd_page)) {
+        case 0:
+          it.printf(0, 0, "Stand %-4s B %-3s", c.stand_water() ? "FULL" : "LOW",
+                    c.reservoir_empty() ? "LOW" : "OK");
+          it.printf(0, 1, "%-16.16s", c.pump_on() ? "Watering..." : tree::state_name(c.state()));
+          break;
+        case 1: {
+          const float flow = id(flow_ml_s).state;
+          it.printf(0, 0, "Today %2ux %5.0fmL", (unsigned) id(runs_today), id(pump_ms_today) / 1000.0f * flow);
+          const float ts = id(last_watered).state;
+          if (!std::isnan(ts) && ts > 0) {
+            auto t = ESPTime::from_epoch_local((time_t) ts);
+            it.strftime(0, 1, "Last %b %d %H:%M", t);
+          } else {
+            it.print(0, 1, "Last  --");
+          }
+          break;
+        }
+        default:
+          it.printf(0, 0, "WiFi %-3s HA %-3s", wifi::global_wifi_component->is_connected() ? "OK" : "--",
+                    api::global_api_server->is_connected() ? "OK" : "--");
+          it.printf(0, 1, "Up %4uh  %s", (unsigned) (millis() / 3600000UL), "${name}");
+          break;
+      }
+
 # ---------------------------------------------------------------- Controls
 switch:
   - platform: template
@@ -238,12 +359,6 @@ switch:
     icon: mdi:sprinkler
     optimistic: true
     restore_mode: RESTORE_DEFAULT_ON
-  - platform: template
-    id: alarm_mute
-    name: Mute alarm
-    icon: mdi:volume-off
-    optimistic: true
-    restore_mode: ALWAYS_OFF
 
 button:
   - platform: template
@@ -254,7 +369,6 @@ button:
       - lambda: |-
           tree::g_ctl.clear_lockout(millis());
           id(saved_fault) = 0;
-      - switch.turn_off: alarm_mute
   - platform: template
     name: Prime pump
     icon: mdi:pump
@@ -429,13 +543,11 @@ interval:
           else led = (now % 3000) < 100;
           if (led) id(led_out).turn_on(); else id(led_out).turn_off();
 
-          // Buzzer: chirp every 10 s on lockout, every 60 s on empty reservoir.
-          bool chirp = false;
-          if (!id(alarm_mute).state) {
-            if (c.state() == tree::State::Lockout) chirp = (now % 10000) < 200;
-            else if (c.reservoir_empty()) chirp = (now % 60000) < 150;
+          // Display pages auto-rotate every 5 s; a button tap jumps ahead.
+          if (now - id(lcd_page_since) > 5000) {
+            id(lcd_page) = (id(lcd_page) + 1) % 3;
+            id(lcd_page_since) = now;
           }
-          if (chirp) id(buzzer_out).turn_on(); else id(buzzer_out).turn_off();
 
   # Publish stats once HA is connected after boot (template sensors are update_interval: never).
   - interval: 5min

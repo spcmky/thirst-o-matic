@@ -11,6 +11,7 @@ OUT = Path(__file__).resolve().parent
 NET = {
     "12v": "#d1453b",
     "5v": "#e08a00",
+    "5vp": "#b4235a",
     "3v3": "#a07c00",
     "gnd": "#3d3d3d",
     "sig": "#2563eb",
@@ -104,8 +105,8 @@ class Svg:
             self.wire(pts, net)
             self.text(x + length / 2, y - 14 * label_side if label_side > 0 else y + 24, f"{label} {value}".strip(), 12, "middle", "600")
 
-    def capacitor(self, x, y, label, value, side=1):
-        self.wire([(x, y), (x, y + 22)], "12v")
+    def capacitor(self, x, y, label, value, side=1, net="12v"):
+        self.wire([(x, y), (x, y + 22)], net)
         self.line(x - 14, y + 22, x + 14, y + 22, NET["wire"], 3)
         self.line(x - 14, y + 30, x + 14, y + 30, NET["wire"], 3)
         self.wire([(x, y + 30), (x, y + 52)], "gnd")
@@ -194,232 +195,269 @@ class Svg:
 
 # =====================================================================================
 def wiring_schematic():
-    s = Svg(1640, 1200)
+    s = Svg(1640, 1250)
     s.text(20, 44, "Tree Watering Controller - Wiring Schematic", 26, weight="800")
-    s.text(20, 68, "ESP32 DevKitC + ESPHome  ·  12 V pump, low-side MOSFET  ·  rev 3.0", 14, color="#64748b")
+    s.text(20, 68, "ESP32-S3 + ESPHome  ·  isolated pump and logic 5 V rails  ·  16x2 LCD  ·  I2S speaker  ·  rev 3.2", 14, color="#64748b")
 
-    # ---------------- A: Power input
-    s.block(20, 90, 500, 390, "Power input", "A")
+    def note(x, y, lines, size=12, color="#334155", gap=18):
+        for i, n in enumerate(lines):
+            s.text(x + (9 if n.startswith("  ") else 0), y + i * gap, n.strip(), size, color=color)
+
+    # ---------------- A: Power
+    s.block(20, 90, 500, 420, "Power (two isolated 5 V rails)", "A")
     s.rect(40, 150, 60, 110, fill="#f1f5f9")
     s.text(70, 142, "J0  DC IN", 12, "middle", "700")
     s.text(70, 200, "12 V", 12, "middle", "600")
-    s.text(70, 215, "2 A", 12, "middle", "600")
-    s.text(70, 275, "5.5×2.1 jack", 11, "middle", color="#64748b")
+    s.text(70, 215, "3 A", 12, "middle", "600")
+    s.text(70, 276, "5.5×2.1 jack", 11, "middle", color="#64748b")
     s.pin(100, 170, "+", "right")
     s.pin(100, 240, "−", "right")
-    s.wire([(105, 170), (140, 170)], "12v")
-    s.fuse(140, 170, "F1  2 A")
-    s.wire([(190, 170), (360, 170)], "12v")
-    s.dot(240, 170, "12v")
-    s.rail(240, 170, "+12V", "12v")
-    s.dot(300, 170, "12v")
-    s.capacitor(300, 170, "C1", "470 µF 25 V", side=-1)
-    s.wire([(105, 240), (120, 240), (120, 250)], "gnd")
-    s.gnd(120, 250)
-    s.rect(360, 145, 120, 130, fill="#fff7ed", stroke="#e08a00")
-    s.text(420, 190, "U1", 14, "middle", "800")
-    s.text(420, 208, "Buck 12→5 V", 12, "middle", "600")
-    s.text(420, 224, "MP1584 / LM2596", 11, "middle", color="#64748b")
-    s.text(420, 240, "set 5.1 V", 11, "middle", "700", "#b45309")
-    s.text(368, 166, "IN+", 10, mono=True, color="#64748b")
-    s.text(368, 264, "IN−", 10, mono=True, color="#64748b")
-    s.text(472, 166, "OUT+", 10, "end", mono=True, color="#64748b")
-    s.text(472, 264, "OUT−", 10, "end", mono=True, color="#64748b")
-    s.wire([(480, 170), (500, 170)], "5v")
-    s.rail(500, 170, "+5V", "5v")
-    s.wire([(360, 255), (345, 255), (345, 262)], "gnd")
-    s.gnd(345, 262)
-    s.wire([(480, 255), (500, 255), (500, 262)], "gnd")
-    s.gnd(500, 262)
-    notes = [
-        "• F1 protects the wiring if the pump stalls or shorts.",
-        "• Adjust U1 to 5.1 V BEFORE connecting the ESP32.",
-        "• 5 V pump? Use a 5 V 3 A supply, omit U1 and",
-        "  bridge +12V → +5V. Everything else is unchanged.",
-        "• All grounds are common (star point at U1 OUT−).",
-    ]
-    for i, n in enumerate(notes):
-        s.text(40 + (9 if n.startswith("  ") else 0), 330 + i * 22, n.strip(), 13, color="#334155")
+    s.wire([(105, 170), (125, 170)], "12v")
+    s.fuse(125, 170, "F1 2 A")
+    s.wire([(175, 170), (215, 170)], "12v")
+    s.wire([(215, 165), (215, 285)], "12v")
+    s.dot(215, 170, "12v")
+    s.wire([(215, 165), (260, 165)], "12v")
+    s.wire([(215, 285), (260, 285)], "12v")
+    s.wire([(105, 240), (140, 240), (140, 330)], "gnd")
+    s.dot(140, 330, "gnd")
+    s.gnd(140, 330)
+    s.text(150, 352, "star ground", 10.5, color="#64748b", italic=True)
+    for y0, tag, sub, net, rail, cap in ((140, "U2 MP1584", "pump rail", "5vp", "+5V_P", "1000 µF 25 V"),
+                                        (260, "U3 MP1584", "logic rail", "5v", "+5V", "470 µF 25 V")):
+        s.rect(260, y0, 110, 70, fill="#fff7ed", stroke="#e08a00")
+        s.text(315, y0 + 30, tag, 11.5, "middle", "800")
+        s.text(315, y0 + 46, f"12→5.1 V · {sub}", 10, "middle", color="#64748b")
+        s.wire([(260, y0 + 55), (240, y0 + 55), (240, 330), (140, 330)], "gnd")
+        s.wire([(370, y0 + 25), (480, y0 + 25)], net)
+        s.dot(425, y0 + 25, net)
+        s.capacitor(425, y0 + 25, "C" + ("2" if net == "5vp" else "3"), cap, side=1, net=net)
+        s.rail(480, y0 + 25, rail, net)
+    s.dot(240, 330, "gnd")
+    note(40, 400, [
+        "• The pump gets its own converter. Its start-up surge",
+        "  can't sag the ESP32 rail (last year's failure).",
+        "• Grounds join only at J0. Pump current never flows",
+        "  through the logic ground wiring.",
+        "• Set U2 and U3 to 5.1 V BEFORE connecting anything.",
+    ])
 
     # ---------------- B: Pump driver
-    s.block(570, 90, 500, 390, "Pump driver (low-side switch)", "B")
-    x = 800
-    s.rail(x, 150, "+12V", "12v")
-    s.wire([(x, 150), (x, 182)], "12v")
-    s.dot(x, 165, "12v")
-    s.pin(x, 182, 1, "left")
-    s.motor(x, 222)
-    s.pin(x, 262, 2, "left")
-    s.wire([(x, 248), (x, 300)], "wire")
-    s.dot(x, 290)
-    s.text(x + 38, 210, "PUMP", 13, weight="700")
-    s.text(x + 38, 226, "12 V DC submersible", 12, color="#475569")
-    s.text(x + 38, 242, "via J1 (GX12-2)", 12, color="#475569")
-    s.wire([(x, 165), (960, 165)], "12v")
-    s.wire([(x, 290), (960, 290)], "wire")
-    s.diode_vertical(960, 290, 165)
-    s.text(978, 222, "D1", 12, weight="700")
-    s.text(978, 237, "1N5819", 12, color="#475569")
-    s.text(978, 252, "flyback", 11, color="#64748b", italic=True)
-    s.nmos(x, 300, 400, 350, 735)
-    s.text(x + 30, 345, "Q1  IRLZ44N", 12, weight="700")
-    s.text(x + 30, 360, "logic-level N-MOSFET", 11, color="#475569")
-    s.gnd(x, 400)
-    s.netflag(600, 350, "PUMP", "right")
-    s.text(632, 378, "GPIO25", 10, "middle", "600", "#64748b", mono=True)
-    s.wire([(664, 350), (680, 350)], "sig")
-    s.resistor(680, 350, 55, label="R1", value="220Ω")
-    s.dot(735, 350, "sig")
-    s.resistor(735, 350, 50, vertical=True, label="R2", value="10k", label_side=-1)
-    s.gnd(735, 400)
-    s.text(590, 440, "R2 holds the gate low while the ESP32 boots → pump OFF.", 12, color="#334155")
-    s.text(590, 460, "Q1 runs cool below 3 A; add a clip-on heatsink above that.", 12, color="#334155")
+    s.block(570, 90, 500, 420, "Pump driver (relay on the pump rail)", "B")
+    s.rect(700, 150, 120, 180, fill="#eff6ff", stroke="#2563eb")
+    s.text(760, 236, "K1", 14, "middle", "800")
+    s.text(760, 252, "AEDIKO 5 V", 11, "middle", "600")
+    s.text(760, 266, "opto relay", 11, "middle", color="#475569")
+    s.text(760, 316, "jumper: H", 11, "middle", "700", "#b45309")
+    for y, n in ((180, "VCC"), (230, "GND"), (290, "IN")):
+        s.text(708, y + 4, n, 10, mono=True, color="#64748b")
+    for y, n in ((180, "COM"), (230, "NO"), (290, "NC")):
+        s.text(812, y + 4, n, 10, "end", mono=True, color="#64748b")
+    s.wire([(700, 180), (660, 180)], "5vp")
+    s.rail(660, 180, "+5V_P", "5vp")
+    s.wire([(700, 230), (660, 230), (660, 238)], "gnd")
+    s.gnd(660, 238)
+    s.netflag(600, 290, "PUMP", "right")
+    s.text(624, 316, "GPIO4", 10, "middle", "600", "#64748b", mono=True)
+    s.wire([(648, 290), (700, 290)], "sig")
+    s.wire([(820, 180), (900, 180)], "5vp")
+    s.rail(900, 180, "+5V_P", "5vp")
+    s.wire([(820, 230), (960, 230), (960, 254)], "5vp")
+    s.dot(960, 240, "5vp")
+    s.motor(960, 280)
+    s.wire([(960, 306), (960, 342)], "gnd")
+    s.dot(960, 330, "gnd")
+    s.gnd(960, 342)
+    s.wire([(960, 240), (1030, 240)], "5vp")
+    s.wire([(960, 330), (1030, 330)], "gnd")
+    s.diode_vertical(1030, 330, 240, net="5vp")
+    s.text(850, 284, "M1 pump", 12, weight="700")
+    s.text(850, 299, "via J1", 11, color="#475569")
+    s.text(985, 378, "D1 1N4007", 11.5, weight="700")
+    note(590, 410, [
+        "• Coil and pump both run from +5V_P. The ESP32 only",
+        "  lights the relay's opto LED (a few mA).",
+        "• GPIO HIGH = pump ON. Reset/boot = LOW = OFF.",
+        "• D1 at the box end of J1 soaks the motor's turn-off spike.",
+    ])
 
-    # ---------------- F: Panel I/O
-    s.block(1120, 90, 500, 390, "Panel I/O (buzzer, LED, button)", "F")
-    # Buzzer
-    bx, by = 1300, 275
-    s.netflag(1140, by, "BUZZER", "right")
-    s.text(1172, by + 26, "GPIO26", 10, "middle", "600", "#64748b", mono=True)
-    s.wire([(1204, by), (1225, by)], "sig")
-    s.resistor(1225, by, 50, label="R3", value="1k")
-    (cx, cy), (ex, ey) = s.npn(1275, by)
-    s.text(cx + 14, by + 4, "Q2  S8050", 12, weight="700")
-    s.wire([(ex, ey), (ex, ey + 12)], "gnd")
-    s.gnd(ex, ey + 12)
-    s.rail(cx, 170, "+5V", "5v")
-    s.wire([(cx, 170), (cx, 186)], "5v")
-    s.rect(cx - 18, 186, 36, 34, fill="#fff", stroke=NET["wire"])
-    s.text(cx, 208, "BZ", 12, "middle", "800")
-    s.text(cx + 26, 201, "BZ1 active buzzer 5 V", 12, weight="600")
-    s.wire([(cx, 220), (cx, cy)], "wire")
-    # LED
-    s.netflag(1140, 375, "LED", "right")
-    s.text(1162, 401, "GPIO14", 10, "middle", "600", "#64748b", mono=True)
-    s.wire([(1188, 375), (1225, 375)], "sig")
-    s.resistor(1225, 375, 50, label="R4", value="330Ω")
-    s.led(1275, 375)
-    s.wire([(1315, 375), (1330, 375), (1330, 381)], "gnd")
-    s.gnd(1330, 381)
-    s.text(1360, 371, "LED1 status (5 mm)", 12, weight="600")
-    s.text(1360, 386, "panel mount", 11, color="#64748b")
-    # Button
-    s.netflag(1140, 440, "BUTTON", "right")
-    s.text(1172, 466, "GPIO13", 10, "middle", "600", "#64748b", mono=True)
-    s.wire([(1204, 440), (1240, 440)], "sig")
-    s.button(1240, 440)
-    s.wire([(1300, 440), (1315, 440), (1315, 446)], "gnd")
-    s.gnd(1315, 446)
-    s.text(1360, 430, "SW1 panel button", 12, weight="600")
-    s.text(1360, 445, "tap = mute · hold 3 s = clear", 11, color="#64748b")
-    s.text(1360, 460, "internal pull-up", 11, color="#64748b")
+    # ---------------- F: Display
+    s.block(1120, 90, 500, 420, "Display (TC1602A 16x2, 4-bit)", "F")
+    bx0, bx1 = 1200, 1330
+    s.rect(bx0, 140, bx1 - bx0, 250, fill="#eef2ff", stroke="#4f46e5")
+    s.text((bx0 + bx1) / 2, 132, "LCD1", 12, "middle", "800")
+    rows = [("VSS", "gnd"), ("VDD", "5v"), ("VO", "pot"), ("RS", "RS"), ("RW", "gnd"), ("E", "E"),
+            ("D4", "D4"), ("D5", "D5"), ("D6", "D6"), ("D7", "D7")]
+    for i, (pn, net) in enumerate(rows):
+        y = 158 + i * 22
+        s.text(bx0 + 6, y + 4, pn, 10, mono=True, color="#475569")
+        if net == "gnd":
+            s.wire([(bx0, y), (1180, y)], "gnd")
+            s.text(1176, y + 4, "GND", 10, "end", "700", NET["gnd"], mono=True)
+        elif net == "5v":
+            s.wire([(bx0, y), (1180, y)], "5v")
+            s.text(1176, y + 4, "+5V", 10, "end", "700", NET["5v"], mono=True)
+        elif net == "pot":
+            s.wire([(bx0, y), (1180, y)], "wire")
+            s.text(1176, y + 4, "RV1 10k", 10, "end", "700", "#334155", mono=True)
+        else:
+            s.wire([(bx0, y), (1180, y)], "sig")
+            s.netflag(1180, y, net, "left")
+    for i, (pn, y) in enumerate((("A", 170), ("K", 230))):
+        s.text(bx1 - 6, y + 4, pn, 10, "end", mono=True, color="#475569")
+    s.wire([(bx1, 170), (1370, 170)], "5v")
+    s.rail(1370, 170, "+5V", "5v")
+    s.wire([(bx1, 230), (1400, 230), (1400, 396)], "wire")
+    (cx, cy), (ex, ey) = s.npn(1356, 420)
+    s.wire([(ex, ey), (ex, ey + 8)], "gnd")
+    s.gnd(ex, ey + 8)
+    s.netflag(1440, 470, "BL", "right")
+    s.wire([(1472, 470), (1490, 470)], "sig")
+    s.text(1460, 496, "GPIO14", 10, "middle", "600", "#64748b", mono=True)
+    s.wire([(1290, 420), (1356, 420)], "sig")
+    s.resistor(1240, 420, 50, label="R7", value="1k")
+    s.wire([(1240, 420), (1225, 420), (1225, 470), (1440, 470)], "sig")
+    s.text(1432, 418, "Q1 NPN", 11.5, weight="700")
+    s.text(1432, 433, "2N2222A · backlight PWM", 10.5, color="#64748b")
+    s.text(1432, 447, "TO-92 flat face: E B C", 10, color="#64748b", mono=True)
+    note(1418, 262, [
+        "RS/E/D4-D7 → GPIO8-13",
+        "RW tied to GND (write-only),",
+        "so 3.3 V logic is valid.",
+        "RV1 sets contrast (set once).",
+        "Dupont ribbon: unplugs",
+        "from the lid.",
+    ], 11, "#475569", 16)
 
-    # ---------------- C: ESP32
-    s.block(20, 510, 500, 560, "Controller", "C")
-    s.rect(165, 570, 190, 430, fill="#f8fafc", stroke="#334155", sw=2.5, rx=8)
-    s.text(260, 600, "U2", 15, "middle", "800")
-    s.text(260, 618, "ESP32 DevKitC", 13, "middle", "700")
-    s.text(260, 634, "WROOM-32", 11, "middle", color="#64748b")
-    s.rect(235, 980, 50, 20, fill="#cbd5e1", stroke="#334155", sw=1.5, rx=3)
-    s.text(260, 1016, "USB", 10, "middle", "700", "#64748b", mono=True)
-    left = [("5V", 670, "+5V", "5v"), ("3V3", 715, "+3V3", "3v3"), ("GND", 760, "GND", "gnd"),
-            ("GPIO25", 815, "PUMP", "sig"), ("GPIO26", 855, "BUZZER", "sig"), ("GPIO14", 895, "LED", "sig"), ("GPIO13", 935, "BUTTON", "sig")]
-    for name, y, net, col in left:
+    # ---------------- C: ESP32-S3
+    s.block(20, 540, 500, 600, "Controller", "C")
+    s.rect(165, 590, 190, 470, fill="#f8fafc", stroke="#334155", sw=2.5, rx=8)
+    s.text(260, 620, "U1", 15, "middle", "800")
+    s.text(260, 638, "ESP32-S3 N16R8", 13, "middle", "700")
+    s.text(260, 654, "Lonely Binary", 11, "middle", color="#64748b")
+    s.rect(235, 1040, 50, 20, fill="#cbd5e1", stroke="#334155", sw=1.5, rx=3)
+    s.text(260, 1076, "USB-C", 10, "middle", "700", "#64748b", mono=True)
+    left = [("5V", "+5V", "5v"), ("GND", "GND", "gnd"), ("GPIO4", "PUMP", "sig"), ("GPIO15", "LED", "sig"),
+            ("GPIO16", "BUTTON", "sig"), ("GPIO38", "BCLK", "sig"), ("GPIO39", "LRC", "sig"), ("GPIO40", "DIN", "sig")]
+    for i, (name, net, col) in enumerate(left):
+        y = 700 + i * 44
         s.wire([(125, y), (165, y)], col)
         s.text(172, y + 4, name, 11.5, weight="700", mono=True, color="#334155")
         if col == "gnd":
             s.wire([(125, y), (110, y), (110, y + 6)], "gnd")
             s.gnd(110, y + 6)
-        elif col in ("5v", "3v3"):
+        elif col == "5v":
             s.wire([(125, y), (110, y)], col)
             s.rail(110, y, net, col)
         else:
             s.netflag(125, y, net, "left")
-    right = [("GPIO32", 670, "STAND"), ("GPIO34", 715, "RESERVOIR")]
-    for name, y, net in right:
-        s.wire([(355, y), (395, y)], "sig")
+    right = [("GPIO5", "STAND"), ("GPIO6", "BUCKET"), ("GPIO8", "RS"), ("GPIO9", "E"), ("GPIO10", "D4"),
+             ("GPIO11", "D5"), ("GPIO12", "D6"), ("GPIO13", "D7"), ("GPIO14", "BL")]
+    for i, (name, net) in enumerate(right):
+        y = 680 + i * 40
+        s.wire([(355, y), (390, y)], "sig")
         s.text(348, y + 4, name, 11.5, "end", "700", mono=True, color="#334155")
-        s.netflag(395, y, net, "right")
-    s.text(40, 1040, "Every pin used is on the LEFT header (USB down):", 12, weight="600", color="#334155")
-    s.text(40, 1058, "3V3 EN 36 39 [34] 35 [32] 33 [25] [26] 27 [14] 12 [GND] [13] … [5V]", 11.5, mono=True, color="#475569")
+        s.netflag(390, y, net, "right")
+    note(40, 1100, ["Seated on the Lonely Binary screw-terminal board: every wire",
+                    "lands on a screw terminal or a crimped header. No soldering on the S3."], 11.5, "#475569", 17)
 
     # ---------------- D: Level sensors
-    s.block(570, 510, 500, 560, "Level sensors (CQRobot, 5 V)", "D")
-    rows = [
-        (640, "S1 TREE STAND", "J2 · existing", "STAND", "GPIO32"),
-        (850, "S2 RESERVOIR", "J3 · optional", "RESERVOIR", "GPIO34"),
-    ]
-    for y, name, conn, net, gpio in rows:
+    s.block(570, 540, 500, 600, "Level sensors (CQRobot, 5 V)", "D")
+    for y, name, conn, net, gpio, ra, rb in ((660, "S1 TREE STAND", "existing · J2", "STAND", "GPIO5", "R1", "R2"),
+                                            (880, "S2 BUCKET", "2nd CQRobot · J3", "BUCKET", "GPIO6 (ADC)", "R3", "R4")):
         s.rect(590, y - 42, 150, 96, fill="#f0f9ff", stroke="#0284c7")
         s.text(600, y - 22, name, 11.5, weight="800")
         s.text(600, y - 6, conn, 11, color="#475569", mono=True)
         s.text(600, y + 10, "brn +5V", 10.5, color="#92400e", mono=True)
         s.text(600, y + 24, "yel OUT", 10.5, color="#a16207", mono=True)
         s.text(600, y + 38, "blu GND", 10.5, color="#1d4ed8", mono=True)
-        # +5V
         s.wire([(740, y - 30), (765, y - 30), (765, y - 40)], "5v")
         s.rail(765, y - 40, "+5V", "5v")
-        # OUT
         s.wire([(740, y), (790, y)], "sig")
-        s.resistor(790, y, 54, label="10k", value="")
+        s.resistor(790, y, 54, label=ra, value="4.7k")
         s.wire([(844, y), (945, y)], "sig")
         s.dot(885, y, "sig")
-        s.resistor(885, y, 44, vertical=True, label="20k", value="", label_side=1)
+        s.resistor(885, y, 44, vertical=True, label=rb, value="10k", label_side=1)
         s.wire([(885, y + 44), (885, y + 48)], "gnd")
         s.gnd(885, y + 48)
         s.netflag(945, y, net, "right")
         s.text(990, y + 26, gpio, 10, "middle", "600", "#64748b", mono=True)
-        # GND
         s.wire([(740, y + 30), (765, y + 30), (765, y + 48)], "gnd")
         s.gnd(765, y + 48)
-    s.text(590, 1030, "10k/20k divider: 5 V sensor output → 3.3 V for the ESP32.", 12, color="#334155")
-    s.text(590, 1049, "J2/J3 (GX12-3): 1 +5V · 2 GND · 3 OUT", 11.5, mono=True, color="#475569")
-    s.text(590, 960, "S2 is the same CQRobot sensor as S1. Without it, set", 12, color="#334155")
-    s.text(590, 979, "reservoir_installed: \"false\" in the YAML.", 12, color="#334155")
+    note(590, 990, [
+        "• Divider: 5 V sensor output → 3.4 V for the S3.",
+        "• Both stick to the OUTSIDE of their container.",
+        "• S2 is read by the ADC, so the kit soil probe can",
+        "  stand in on the same J3 pins: set reservoir_mode:",
+        "  \"capacitive\" and calibrate in HA.",
+        "• An unplugged S2 reads LOW = \"bucket empty\".",
+    ])
 
-    # ---------------- E: Notes
-    s.block(1120, 510, 500, 560, "Safety without extra sensors", "E")
-    prot = [
-        "With only the stand sensor, the firmware bounds",
-        "every failure mode in software:",
-        "",
-        "• Max pump run per cycle (default 5 s), stops the",
-        "  instant the stand reads full.",
-        "• 4 runs in a row without reaching full → LOCKOUT",
-        "  (empty bucket, kinked tube, stuck sensor).",
-        "• Hourly and daily pump-time caps → LOCKOUT.",
-        "• Lockout survives reboot; clear from HA or hold",
-        "  the panel button 3 s.",
-    ]
-    for i, n in enumerate(prot):
-        s.text(1140 + (9 if n.startswith("  ") else 0), 575 + i * 21, n.strip(), 12.5, color="#334155")
-    s.text(1140, 810, "Design notes", 14, weight="800")
-    notes = [
-        "• Safety logic runs on the ESP32. Wi-Fi or Home",
-        "  Assistant going down never disables a check.",
-        "• Set each sensor's MODE wire so OUT is LOW when",
-        "  water is present, then set *_inverted: \"true\" in",
-        "  the YAML. A cut cable then reads as a safe state.",
-        "• Don't plug in USB with 12 V applied unless the",
-        "  DevKit has a VBUS diode. Flash over OTA instead.",
-        "• Wire: 18 AWG for 12 V and pump, 24 AWG signals.",
-    ]
-    for i, n in enumerate(notes):
-        s.text(1140 + (9 if n.startswith("  ") else 0), 836 + i * 21, n.strip(), 12.5, color="#334155")
+    # ---------------- E: Audio + panel
+    s.block(1120, 540, 500, 600, "Audio, LED, button", "E")
+    ax0 = 1240
+    s.rect(ax0, 600, 120, 150, fill="#fdf4ff", stroke="#a21caf")
+    s.text(ax0 + 60, 592, "U4 MAX98357A", 12, "middle", "800")
+    for i, (pn, net, col) in enumerate((("VIN", "+5V", "5v"), ("GND", "GND", "gnd"), ("BCLK", "BCLK", "sig"),
+                                        ("LRC", "LRC", "sig"), ("DIN", "DIN", "sig"))):
+        y = 620 + i * 27
+        s.text(ax0 + 6, y + 4, pn, 10, mono=True, color="#475569")
+        if col == "sig":
+            s.wire([(ax0, y), (1215, y)], "sig")
+            s.netflag(1215, y, net, "left")
+        else:
+            s.wire([(ax0, y), (1200, y)], col)
+            s.text(1196, y + 4, net, 10, "end", "700", NET[col], mono=True)
+    s.text(ax0 + 114, 660, "OUT+", 10, "end", mono=True, color="#475569")
+    s.text(ax0 + 114, 700, "OUT−", 10, "end", mono=True, color="#475569")
+    s.wire([(ax0 + 120, 656), (1440, 656)], "wire")
+    s.wire([(ax0 + 120, 696), (1440, 696)], "wire")
+    s.rect(1440, 640, 40, 72, fill="#f1f5f9")
+    s.text(1460, 632, "J4", 11, "middle", "800", mono=True)
+    s.wire([(1480, 656), (1510, 656)], "wire")
+    s.wire([(1480, 696), (1510, 696)], "wire")
+    s.add("<polygon points='1510,646 1524,646 1544,626 1544,726 1524,706 1510,706' fill='#fff' stroke='#3d3d3d' stroke-width='2'/>")
+    s.text(1500, 750, "LS1 Dayton DMA105-8", 11.5, "middle", "700")
+    s.text(1500, 765, "4\" 8 Ω · speaker box", 10.5, "middle", color="#64748b")
+    s.text(1140, 790, "SD and GAIN unconnected: on, mono, 9 dB. ~1.4 W into 8 Ω.", 11, color="#475569")
+    # LED
+    s.netflag(1140, 850, "LED", "right")
+    s.text(1162, 876, "GPIO15", 10, "middle", "600", "#64748b", mono=True)
+    s.wire([(1188, 850), (1225, 850)], "sig")
+    s.resistor(1225, 850, 50, label="R6", value="220Ω")
+    s.led(1275, 850)
+    s.wire([(1315, 850), (1330, 850), (1330, 856)], "gnd")
+    s.gnd(1330, 856)
+    s.text(1370, 846, "LED1 status (5 mm, lid)", 12, weight="600")
+    s.text(1370, 861, "pulse OK · solid pumping · blink fault", 10.5, color="#64748b")
+    # Button
+    s.netflag(1140, 930, "BUTTON", "right")
+    s.text(1172, 956, "GPIO16", 10, "middle", "600", "#64748b", mono=True)
+    s.wire([(1204, 930), (1240, 930)], "sig")
+    s.button(1240, 930)
+    s.wire([(1300, 930), (1315, 930), (1315, 936)], "gnd")
+    s.gnd(1315, 936)
+    s.text(1370, 920, "SW1 6x6 tact + printed cap", 12, weight="600")
+    s.text(1370, 935, "tap = next screen / wake", 10.5, color="#64748b")
+    s.text(1370, 950, "hold 3 s = clear lockout", 10.5, color="#64748b")
+    note(1140, 1010, [
+        "• Safety logic runs on the ESP32: max run, no-progress",
+        "  lockout, hourly/daily caps. Wi-Fi or HA down never",
+        "  disables a check. Lockouts survive reboot.",
+        "• Control + alerts: Home Assistant on the Beelink.",
+    ], 11.5)
 
     # ---------------- Legend
-    lx = 20
-    s.text(lx, 1110, "Nets:", 13, weight="700")
-    items = [("+12V", "12v"), ("+5V", "5v"), ("+3V3", "3v3"), ("GND", "gnd"), ("Signal", "sig")]
-    for i, (lab, n) in enumerate(items):
-        x0 = lx + 60 + i * 130
-        s.line(x0, 1106, x0 + 40, 1106, NET[n], 3.5)
-        s.text(x0 + 48, 1110, lab, 13, mono=True, color=NET[n], weight="700")
-    s.netflag(800, 1106, "NET", "right")
-    s.text(870, 1110, "= net label: same name connects", 12, color="#475569")
-    s.text(20, 1150, "Enclosure bottom face, left→right:  J1 PUMP (GX12-2) · J3 RESERVOIR (GX12-3, optional) · J2 STAND (GX12-3) · J0 DC 12 V",
+    s.text(20, 1175, "Nets:", 13, weight="700")
+    for i, (lab, n) in enumerate((("+12V", "12v"), ("+5V_P pump", "5vp"), ("+5V logic", "5v"), ("GND", "gnd"), ("Signal", "sig"))):
+        x0 = 80 + i * 160
+        s.line(x0, 1171, x0 + 40, 1171, NET[n], 3.5)
+        s.text(x0 + 48, 1175, lab, 13, mono=True, color=NET[n], weight="700")
+    s.netflag(900, 1171, "NET", "right")
+    s.text(970, 1175, "= net label: same name connects", 12, color="#475569")
+    s.text(20, 1205, "Bottom wall, left→right:  J1 PUMP (GX12-2) · J3 BUCKET (GX12-3) · J2 STAND (GX12-3) · J4 SPEAKER (GX12-2) · J0 DC 12 V",
            12.5, color="#334155", mono=True)
-    s.text(20, 1172, "J1 PUMP: 1 +12V · 2 PUMP− (switched)    |    J2 STAND / J3 RESERVOIR: 1 +5V · 2 GND · 3 OUT",
+    s.text(20, 1227, "J1: 1 +5V_P(switched) 2 GND  |  J2/J3: 1 +5V 2 GND 3 OUT  |  J4: 1 SPK+ 2 SPK−",
            12.5, color="#334155", mono=True)
     s.save("wiring-schematic.svg", "Tree Watering Controller - Wiring Schematic")
 
@@ -460,26 +498,26 @@ def system_overview():
     s.add(f"<path d='M {rx0} {ry0} L {rx0 + 200} {ry0} L {rx0 + 185} 670 L {rx0 + 15} 670 Z' fill='#f8fafc' stroke='#475569' stroke-width='2.5'/>")
     s.add(f"<path d='M {rx0 + 6} 470 L {rx0 + 194} 470 L {rx0 + 185} 670 L {rx0 + 15} 670 Z' fill='#93c5fd' opacity='0.8'/>")
     s.text(rx0 + 118, 440, "RESERVOIR", 13, weight="800")
-    s.text(rx0 + 118, 457, "2–5 gal bucket", 11.5, color="#475569")
+    s.text(rx0 + 118, 457, "5 gal bucket", 11.5, color="#475569")
     s.rect(rx0 + 80, 620, 50, 40, fill="#334155", stroke="#0f172a", rx=6)
     s.text(rx0 + 105, 645, "PUMP", 10, "middle", "800", "#fff")
     s.rect(rx0 + 198, 625, 30, 20, fill="#0284c7", stroke="#075985", sw=1.5, rx=3)
     s.text(rx0 + 236, 633, "S2 RESERVOIR", 11.5, weight="800", color="#075985")
-    s.text(rx0 + 236, 647, "optional · refill alert", 11, color="#64748b")
+    s.text(rx0 + 236, 647, "2nd CQRobot · refill alert", 11, color="#64748b")
     # Hose
     s.add(f"<path d='M {rx0 + 105} 620 L {rx0 + 105} 360 Q {rx0 + 105} 330 {rx0 + 75} 330 L {tx + 110} 330 Q {tx + 70} 330 {tx + 70} 380 L {tx + 70} 545' "
           f"fill='none' stroke='#2563eb' stroke-width='7' stroke-linecap='round' opacity='0.85'/>")
-    s.text(470, 320, "1/4\" vinyl tube, clipped into stand", 12, "middle", color="#1d4ed8", weight="600")
+    s.text(470, 320, "kit vinyl tube, clipped into stand", 12, "middle", color="#1d4ed8", weight="600")
 
     # ---- Controller
     cx0, cy0 = 880, 380
     s.rect(cx0, cy0, 260, 175, fill="#f1f5f9", stroke="#0f172a", sw=2.5, rx=12)
     s.text(cx0 + 130, cy0 + 28, "CONTROLLER", 15, "middle", "800")
-    s.text(cx0 + 130, cy0 + 46, "3D-printed PETG enclosure", 12, "middle", color="#64748b")
-    for i, l in enumerate(["ESP32 + ESPHome", "MOSFET pump driver", "12→5 V buck · fuse", "LED · buzzer · button"]):
+    s.text(cx0 + 130, cy0 + 46, "3D-printed PLA enclosure", 12, "middle", color="#64748b")
+    for i, l in enumerate(["ESP32-S3 + ESPHome", "16x2 status display", "isolated pump / logic 5 V", "relay pump driver"]):
         s.text(cx0 + 20, cy0 + 75 + i * 21, "• " + l, 13, color="#334155")
     # Connector stubs on bottom
-    conns = [("J1", 920), ("J3", 980), ("J2", 1040), ("J0", 1100)]
+    conns = [("J1", 920), ("J3", 980), ("J2", 1040), ("J4", 1070), ("J0", 1100)]
     for lab, x in conns:
         s.rect(x - 11, cy0 + 175, 22, 14, fill="#94a3b8", stroke="#334155", sw=1.5, rx=2)
         s.text(x, cy0 + 205, lab, 11, "middle", "800", mono=True)
@@ -491,11 +529,12 @@ def system_overview():
     cable([(980, 589), (980, 705), (rx0 + 213, 705), (rx0 + 213, 645)])
     cable([(1040, 589), (1040, 725), (tx - 125, 725), (tx - 125, 595)])
     s.text(1125, 640, "J1 pump", 11.5, color="#b91c1c", weight="700")
-    s.text(1125, 656, "J2 stand sensors", 11.5, color="#334155", weight="700")
-    s.text(1125, 672, "J3 reservoir sensor", 11.5, color="#334155", weight="700")
+    s.text(1125, 656, "J2 stand sensor", 11.5, color="#334155", weight="700")
+    s.text(1125, 672, "J3 bucket sensor", 11.5, color="#334155", weight="700")
+    s.text(1125, 688, "J4 speaker box", 11.5, color="#334155", weight="700")
     # PSU
     s.rect(1220, 470, 120, 60, fill="#1f2937", stroke="#0f172a", rx=8)
-    s.text(1280, 497, "12 V 2 A", 13, "middle", "800", "#fff")
+    s.text(1280, 497, "12 V 3 A", 13, "middle", "800", "#fff")
     s.text(1280, 515, "PSU brick", 11, "middle", color="#cbd5e1")
     cable([(1100, 589), (1100, 610), (1280, 610), (1280, 530)], "#d1453b")
     s.text(1288, 590, "J0", 11, weight="800", mono=True, color="#b91c1c")

@@ -1,0 +1,147 @@
+# Parts (rev 3.2)
+
+Reference designators (U1, K1, S1, ...) match [the wiring schematic](diagrams/wiring-schematic.svg). If this page and the schematic disagree, the schematic wins.
+
+Most of the build is already on hand. The rest was ordered on Dec 12, 2026 and arrives Dec 14–15.
+
+## Already owned
+
+### Electronics
+
+| Ref | Part | Notes |
+|---|---|---|
+| U1 | ESP32-S3 N16R8, Lonely Binary 3-pack with screw-terminal breakout | Powered from +5V into its 5V pin. **Do not** use the breakout's own barrel jack. |
+| U2, U3 | MP1584EN buck converters (have 6) | 12 V → 5.1 V. U2 = pump rail, U3 = logic rail. |
+| U4 | MAX98357A I2S amp (have 6) | On the logic rail. SD and GAIN left unconnected. |
+| LS1 | Dayton DMA105-8 4" speaker (have 2) | Goes in the printed speaker box |
+| PSU | Facmogu 12 V 3 A brick, 5.5×2.1 mm plug, center positive, UL listed | Plugs into J0 |
+| K1 | AEDIKO 1-ch 5 V relay module | Jumper on **H** (GPIO HIGH = pump on) |
+| M1 | Submersible pump + vinyl tubing | From last year |
+| S1 | CQRobot non-contact liquid level sensor #1 | Stuck to the outside of the tree stand |
+| LCD1 | TC1602A 16x2 parallel LCD | 4-bit mode on the lid |
+| — | KERWINN barrier strips | |
+
+### From the Arduino Starter Kit
+
+| Ref | Part | Job |
+|---|---|---|
+| LED1 | 5 mm LED | Status light on the lid |
+| SW1 | 6x6 tact button | Tap = next screen, hold 3 s = clear lockout |
+| RV1 | 10k pot | LCD contrast (set once) |
+| R1, R3 | 4.7k | Top of the S1 and S2 dividers |
+| R2, R4 | 10k | Bottom of the S1 and S2 dividers (5 V sensor output → ~3.4 V) |
+| R6 | 220 Ω | LED1 series resistor |
+| R7 | 1k | Q1 base resistor |
+| D1 | 1N4007 | Flyback diode across the pump, at the box end of J1 |
+
+### Tools and printer
+
+- Qibaok Qi-28BMA ratchet crimper (26–20 AWG)
+- Qibaok JST-XH kit and Qibaok Dupont kit
+- Soldering iron, wire strippers, multimeter
+- Bambu A1 with PLA Basic (black)
+
+## Ordered Dec 12, 2026 (Amazon, arriving Dec 14–15)
+
+| Ref | Part | Used for |
+|---|---|---|
+| S2 | CQRobot non-contact level sensor #2 (ASIN B07ZMHJ6NN) | Bucket level, stuck to the outside of the bucket. Drives the REFILL BUCKET alert. |
+| J1–J4 | Lsgoodcare GX12 kit, 60 pc, 2–6 pin | Panel connectors. J4 also needs a socket on the speaker box. |
+| F1 | Inline ATC blade fuse holder + 2 A fuses | 12 V input, right after J0 |
+| J0 | 5.5×2.1 threaded panel DC jacks with pigtails + caps (6) | 12 V input on the box wall |
+| Q1 | 2N2222A NPN transistors (200) | LCD backlight PWM switch |
+| C2, C3 | Xuansn 320-pc electrolytic capacitor kit | C2 = 1000 µF 25 V (pump rail), C3 = 470 µF 25 V (logic rail). Both are in the kit (10 pcs each). |
+| — | Rindion 32-pc double-sided perfboard kit | 5×7 cm main board (dividers, Q1, LCD header). 4×6 cm lid board (LED1, SW1). |
+| — | 68-pc PCB screw terminal kit (2.54 / 5.08 mm) | Blue 5.08 mm terminals for power wiring |
+| — | 22 AWG 3-conductor cable | Sensor runs (J2, J3) |
+| — | 20 AWG 2-conductor cable | Pump (J1) and speaker (J4) runs |
+| — | M3 heat-set inserts | Box, standoffs, speaker box (see counts below) |
+| — | M3 screws | Lid, boards, module clamps, driver |
+| — | Heat shrink assortment | Every solder joint and cable end |
+| — | 63/37 rosin-core solder, 0.8 mm | |
+| — | Flux pen | GX12 solder cups, perfboard |
+
+## Connectors at a glance
+
+All panel connectors sit on the box's bottom wall. Left to right: J1, J3, J2, J4, J0.
+
+| Ref | Label | Type | Pinout |
+|---|---|---|---|
+| J1 | PUMP | GX12 2-pin | 1 +5V_P (switched), 2 GND |
+| J3 | BUCKET | GX12 3-pin | 1 +5V, 2 GND, 3 OUT |
+| J2 | STAND | GX12 3-pin | 1 +5V, 2 GND, 3 OUT |
+| J4 | SPKR | GX12 2-pin | 1 SPK+, 2 SPK− |
+| J0 | 12V | 5.5×2.1 panel DC jack | Center + |
+
+Inside the box:
+
+- **JST-XH** (crimped) for signal wires
+- **Dupont** to the S3 and the LCD
+- **Blue 5.08 mm screw terminals** for power
+
+The CQRobot leads are brown = +5V, yellow = OUT, blue = GND.
+
+## Screw and insert counts
+
+Counted from `enclosure/enclosure.py` with `use_inserts = True`.
+
+| Where | Count | Hole type |
+|---|---|---|
+| Box lid bosses | 4 | Heat-set insert |
+| Board standoffs (S3, relay, 5×7 perfboard) | 12 | Heat-set insert |
+| Speaker box baffle bosses | 4 | Heat-set insert |
+| Module clamps (U2, U3, U4) | 6 | M3 straight into plastic |
+| LCD posts | 4 | M3 straight into plastic |
+| Lid board posts | 2 | M3 straight into plastic |
+| Speaker driver | 4 | M3 straight into plastic |
+
+That is **20 inserts**. Screw lengths are not set in the model; pick them to fit once parts are in hand.
+
+If you don't want inserts, set `use_inserts = False`. The insert holes then shrink to 2.6 mm pilots for M3 screws driven straight into the PLA.
+
+## Measure before printing
+
+These sizes are marked `MEASURE` in `enclosure/enclosure.py`. Check each with calipers, edit `Params`, and rebuild. A wrong number here means a part that doesn't fit, and a reprint of a large box.
+
+| What to measure | `Params` field(s) | Current value |
+|---|---|---|
+| LCD bezel height (PCB front to bezel front) | `lcd_bezel_h`, `lcd_win_dy` | 7.5 mm, 0 mm |
+| S3 terminal board outline + hole inset | `esp_board` | 72×60 mm, 3.5 mm |
+| AEDIKO relay outline + hole inset | `relay` | 50×26 mm, 3.0 mm |
+| MP1584 outline (U2, U3) | `modules` | 22.5×17.5 mm |
+| MAX98357A outline (U4) | `modules` | 18.5×19.5 mm |
+| DC jack thread | `connectors` ("12V") | 11.2 mm hole |
+| GX12 socket fit | `connectors` | 12.2 mm hole |
+| Dayton screw circle, cutout, frame | `spk_hole_circle`, `spk_cutout_d`, `spk_frame_d` | 100, 93, 106 mm |
+| Pump tube outer diameter | `tube_od` | 8 mm |
+| 5×7 perfboard hole spacing | `aux_board` | 70×50 mm, 2.5 mm inset |
+| 4×6 lid board hole spacing | `panel_posts` | 30 mm apart |
+| Tact switch height | `panel_post_h` | 8 mm posts. `button_cap` assumes the stem tip is ~5 mm above the board. |
+
+A cheap way to check a fit: print one connector hole or one standoff pair as a test piece before printing the full box.
+
+## Build tips
+
+### Soldering
+
+- **Tin both sides first.** Tin the wire and the pad (or solder cup), then join them. The joint takes a second instead of ten.
+- **Flux the GX12 solder cups.** A dab from the flux pen makes solder flow into the cup instead of balling up on top.
+- **Slide heat shrink on before you solder.** You can't add it after the connector is on.
+
+### Crimping (JST-XH and Dupont)
+
+- Strip **2–2.5 mm**. Longer and bare wire sticks out past the contact; shorter and the crimp grabs insulation.
+- If a crimp goes wrong, use the crimper's **ratchet release** lever to open the jaws. Don't force it.
+- **Tug-test every crimp.** A firm pull should not move the wire. Redo it if it does.
+
+### Parts that only go in one way
+
+- **Electrolytic caps:** the stripe marks the **negative** leg. Backwards caps on a 12 V or 5 V rail can fail hard.
+- **2N2222A (Q1):** with the flat face toward you and legs down, the pins are **E B C**. That is the reverse of the BC547 used in many tutorials, so don't copy a BC547 layout.
+
+### Before the first power-up
+
+1. **Check the brick.** Put the multimeter on the plug: center pin should read **+12 V**.
+2. **Check the DC jack pigtails.** Pigtail colors are not a promise. Plug the brick in and confirm which wire is + before landing it on F1.
+3. **Set both MP1584s to 5.1 V** with nothing connected to their outputs. Turn the trim pot, measure, repeat. You can't trust the factory pot setting, and too high a voltage would damage the S3.
+4. Only then connect U2 to the relay and pump, and U3 to the logic side.
