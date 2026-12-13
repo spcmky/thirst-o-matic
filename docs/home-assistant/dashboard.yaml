@@ -1,0 +1,102 @@
+# Thirst-O-Matic dashboard for Home Assistant (built-in cards only, no add-ons).
+#
+# Install: Settings > Dashboards > Add dashboard > "New dashboard from scratch",
+# open it, pencil icon > three-dot menu > Raw configuration editor, paste this file.
+#
+# Entity IDs assume HA named the device "Thirst-O-Matic" (sensor.thirst_o_matic_*).
+# If the device was added earlier as "tree-watering", either rename the entities in
+# HA (Settings > Devices > Thirst-O-Matic > "Rename entity IDs") or find/replace
+# "thirst_o_matic" with "tree_watering" below.
+title: Thirst-O-Matic
+views:
+  - title: Tree
+    path: tree
+    icon: mdi:pine-tree
+    cards:
+      - type: vertical-stack
+        cards:
+          - type: gauge
+            name: Bucket
+            entity: sensor.thirst_o_matic_bucket_level
+            min: 0
+            max: 100
+            needle: true
+            severity:
+              red: 0
+              yellow: 11
+              green: 26
+          - type: glance
+            show_name: true
+            entities:
+              - entity: binary_sensor.thirst_o_matic_stand_water
+                name: Stand
+              - entity: sensor.thirst_o_matic_bucket_remaining
+                name: Left
+              - entity: sensor.thirst_o_matic_state
+                name: State
+              - entity: binary_sensor.thirst_o_matic_locked_out
+                name: Lockout
+
+      - type: horizontal-stack
+        cards:
+          - type: tile
+            entity: sensor.thirst_o_matic_tree_day
+            name: Tree day
+          - type: tile
+            entity: sensor.thirst_o_matic_tree_drank_this_season
+            name: Drank so far
+          - type: tile
+            entity: sensor.thirst_o_matic_tree_daily_average
+            name: Per day
+
+      # How much the tree drinks each day, for the whole season.
+      - type: statistics-graph
+        title: Water per day
+        entities:
+          - entity: sensor.thirst_o_matic_water_delivered_today
+            name: Water
+        stat_types: [change]
+        period: day
+        days_to_show: 30
+        chart_type: bar
+
+      # Drinking pattern within the day: when the stand empties and refills.
+      - type: statistics-graph
+        title: Water per hour (last 3 days)
+        entities:
+          - entity: sensor.thirst_o_matic_water_delivered_today
+            name: Water
+        stat_types: [change]
+        period: hour
+        days_to_show: 3
+        chart_type: bar
+
+      # Season total, cumulative curve (flattens out as the tree stops drinking).
+      - type: history-graph
+        title: Season total
+        hours_to_show: 720
+        entities:
+          - entity: sensor.thirst_o_matic_tree_drank_this_season
+            name: Drank (L)
+
+      - type: history-graph
+        title: Bucket and pump (24 h)
+        hours_to_show: 24
+        entities:
+          - entity: sensor.thirst_o_matic_bucket_level
+            name: Bucket %
+          - entity: binary_sensor.thirst_o_matic_pump_running
+            name: Pump
+          - entity: binary_sensor.thirst_o_matic_stand_water
+            name: Stand wet
+
+      - type: entities
+        title: Controls
+        entities:
+          - entity: switch.thirst_o_matic_auto_watering
+          - entity: button.thirst_o_matic_bucket_filled
+          - entity: button.thirst_o_matic_prime_pump
+          - entity: button.thirst_o_matic_clear_lockout
+          - entity: button.thirst_o_matic_new_tree_start_season
+          - entity: number.thirst_o_matic_pump_flow_rate
+          - entity: number.thirst_o_matic_bucket_usable_volume

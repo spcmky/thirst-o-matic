@@ -17,6 +17,8 @@
 | **4.0" touchscreen** on the lid | Levels, today's watering, and Wi-Fi/HA status at a glance, plus on-screen controls, without opening the app. Replaces the 16x2 LCD. |
 | **2nd CQRobot sensor** on the bucket | Raises a REFILL BUCKET alert and pauses the pump before it runs dry |
 | **Estimated bucket gauge** | Shows bucket % and litres left on the touchscreen and in HA. Detects refills and calibrates itself. |
+| **Tree drinking history** | 30 days of daily water, season total, and daily average, on the touchscreen and in HA |
+| **Siphon breaks** | A full bucket sits higher than the stand. An anti-siphon hole and a raised outlet stop it draining into the stand with the pump off. |
 | **GX12 panel connectors** | Locking, keyed plugs. Cables can't be swapped or pulled loose by accident. |
 | **Separate speaker box** | Hardware for a voice feature (firmware is in progress on another branch) |
 | **No piezo** | Alerts go to the phone and the touchscreen instead. No local beeps. |
@@ -62,9 +64,9 @@
 
 | Tab | Shows |
 |---|---|
-| **Water** | Tall bucket gauge bar (blue > 25%, amber ≤ 25%, red ≤ 10%), big %, litres left (`EMPTY - refill me!` when S2 reads empty). Tree stand card (green FULL / amber LOW). Controller state (`Watering...` while pumping). `Today: N mL in N runs`. |
+| **Water** | Tall bucket gauge bar (blue > 25%, amber ≤ 25%, red ≤ 10%), big %, litres left (`EMPTY - refill me!` when S2 reads empty). Tree stand card (green FULL / amber LOW). Controller state (`Watering...` while pumping). `Today: N mL in N runs`. 7-day drinking bar graph (six past days + today, auto-scaled, peak shown). |
 | **Controls** | Bucket filled, Prime pump, Auto watering switch (synced with HA), Clear lockout (long-press), Brightness slider |
-| **Status** | Wi-Fi state and dBm, uptime, total water, firmware v3.2 |
+| **Status** | Tree day, season total (L), daily average (L/day), Wi-Fi state and dBm, uptime, firmware v3.2 |
 
 - **Alert overlay:** red **LOCKED OUT** shows the fault text (long-press **Hold to clear**). Amber **BUCKET EMPTY** has a long-press button that marks the bucket filled. Either alert forces full brightness.
 - **Dimming:** drops to 15% after 2 min idle, unless an alert is showing. Any touch restores full brightness.
@@ -95,7 +97,27 @@ The bucket CQRobot is on/off only, so the level is an **estimate**: pump run tim
 - **Display rules:** 0% when S2 reads empty. Never below 1% while S2 still sees water.
 - Gauge state survives a reboot.
 
-**Calibration tip:** set **Pump flow rate** once by timing the pump into a measuring cup. Set **Bucket usable volume** roughly (the water above the bucket sensor). It corrects itself after the first fill-to-empty cycle.
+**Calibration tip:** set **Pump flow rate** once by timing the pump into a measuring cup (see [Pump check](#pump-check-and-calibration)). Set **Bucket usable volume** roughly (the water above the bucket sensor). It corrects itself after the first fill-to-empty cycle.
+
+### Tree drinking history
+
+With the [siphon broken](#siphon-breaks-required), water only moves when the pump runs. Each run tops the stand back to the same sensor level, so **water pumped ≈ water the tree drank**.
+
+- **Daily history:** the device keeps 30 days of per-day totals. They survive a reboot.
+- **Midnight roll:** at midnight (HA time) today's water moves into the history and the daily counters reset.
+- **Season:** a running total and day count since the last **New tree (start season)** press. If it was never pressed, the season starts on first boot.
+- **New tree** clears the season total and the 30-day history.
+- **Accuracy:** every number here is pump time × **Pump flow rate**. Calibrate the flow rate or the totals will be off by the same ratio.
+
+| HA entity | Unit | Meaning |
+|---|---|---|
+| Tree drank yesterday | mL | Yesterday's total |
+| Tree drank this season | L | Total since the season started |
+| Tree daily average | L/d | Season total ÷ days (blank until a full day has passed) |
+| Tree day | — | Day number of the season (day 1 = first day) |
+| New tree (start season) | button (config) | Resets the season |
+
+**Starting a season:** set up the tree, fill the stand **by hand**, then press **New tree (start season)**. That way the first big fill isn't counted as drinking.
 
 ### Audio
 
@@ -223,6 +245,12 @@ Needs [uv](https://docs.astral.sh/uv/). The script installs build123d and render
 ./enclosure/build.sh
 ```
 
+Colour renders (writes `enclosure/previews/colorway/*.png`):
+
+```bash
+cd enclosure && uv run python colorway.py
+```
+
 Outputs:
 
 - `enclosure/out/*.stl`, `*.3mf`: printable parts. Send the 3MF files to Bambu Studio.
@@ -230,6 +258,63 @@ Outputs:
 - `enclosure/previews/*.png`: rendered previews
 
 Measure the `MEASURE` sizes before printing. See [docs/parts.md](docs/parts.md#measure-before-printing).
+
+### 5. Home Assistant dashboard
+
+`docs/home-assistant/dashboard.yaml` uses built-in cards only. No HACS or add-ons.
+
+| Card | Shows |
+|---|---|
+| Gauge + glance | Bucket %, stand, litres left, state, lockout |
+| Tiles | Tree day, drank so far, per-day average |
+| Statistics graph | Water per day (30 days, bars) |
+| Statistics graph | Water per hour (last 3 days, bars) |
+| History graphs | Season total (30 days); bucket, pump, and stand (24 h) |
+| Entities | Auto watering, Bucket filled, Prime pump, Clear lockout, New tree, Pump flow rate, Bucket usable volume |
+
+To install:
+
+1. **Settings > Dashboards > Add dashboard > New dashboard from scratch.**
+2. Open it, click the pencil icon, then **three-dot menu > Raw configuration editor**.
+3. Paste the file and save.
+
+**Entity IDs:** the file assumes the `thirst_o_matic` prefix (e.g. `sensor.thirst_o_matic_bucket_level`). If HA first added the device as `tree-watering`, your IDs start with `tree_watering`. Either rename them (**Settings > Devices > Thirst-O-Matic > Rename entity IDs**) or find/replace `thirst_o_matic` with `tree_watering` in the file.
+
+### 6. Tree setup
+
+The stand is a **Jack-Post Oasis 8 ft**.
+
+#### Pump check and calibration
+
+Last year's pump gets checked before it goes near the tree.
+
+1. **Keep it submerged.** Never run it dry.
+2. **Power it from 5 V:** the red/black wires of a cut USB cable, or the 5V pin on the Uno R4.
+3. **Flow rate:** time how long it takes to fill a measuring cup. mL ÷ seconds = **Pump flow rate** (mL/s) in HA.
+4. **Lift:** confirm it pushes water up to bucket-rim height (~40 cm).
+
+#### Siphon breaks (required)
+
+The bucket is filled to the top, so its water surface sits **higher** than the stand. Once the tube is primed, it can **siphon**: water keeps flowing with the pump off until the stand overflows. Last year this didn't happen only because the bucket was never filled full.
+
+Both fixes are required:
+
+1. **Anti-siphon hole.** Make a ~1.5 mm hole in the tube *inside* the bucket, above the full-water line, just under the lip. A pushpin or small drill bit works. While pumping it sprays a little back into the bucket. When the pump stops it lets air in and breaks the siphon.
+2. **Outlet above the water.** Strap the tube outlet **above** the stand's water line, 2–3 cm below the rim, pointing into the bowl. Never let it sit underwater.
+
+**Bench test:** fill the bucket, run the pump 10 s, then stop it. The outlet should drip briefly and stop. If it keeps flowing, the hole is below the water line or too small.
+
+This also keeps the controller in charge. The safety caps, lockouts, bucket gauge, and drinking stats all assume water only moves when the pump runs.
+
+#### Tube fastening
+
+- **Velcro-strap** the tube to the shaft of one of the stand's 5 eye bolts. No drilling.
+- **Re-wrap** the strap after adjusting that bolt.
+- **Backup:** `tube_anchor` is a printed push pin for a 1/4" hole drilled in the stand's lip, with slots for the strap. Optional.
+
+#### Start the season
+
+Fill the stand by hand, then press **New tree (start season)** in HA. See [Tree drinking history](#tree-drinking-history).
 
 ## Firmware settings
 
@@ -251,14 +336,17 @@ The ESPHome `friendly_name` is **Thirst-O-Matic**, so HA prefixes entity names w
 |---|---|
 | Binary sensors | Pump running, Stand water, Reservoir empty, Locked out |
 | Text sensors | State, Lockout reason |
-| Sensors | Bucket level (%), Bucket remaining (L), Runs today, Water delivered today (mL), Water delivered total (L), Last run duration, Last watered, Wi-Fi signal, Uptime |
+| Sensors | Bucket level (%), Bucket remaining (L), Runs today, Water delivered today (mL), Water delivered total (L), Tree drank yesterday (mL), Tree drank this season (L), Tree daily average (L/d), Tree day, Last run duration, Last watered, Wi-Fi signal, Uptime |
 | Diagnostic sensors | Bucket sensor (V), Runs without progress |
 | Light | Display backlight (dimmable) |
 | Switch | Auto watering |
 | Buttons | Clear lockout, Bucket filled, Prime pump (3 s run, ignores the stand sensor), Restart, Safe mode boot |
+| Config button | New tree (start season) |
 | Config numbers | Max pump run, Settle time, Max runs without progress, Hourly pump cap, Daily pump cap, Pump flow rate (mL/s), Bucket usable volume (L, default 15, range 1–25) |
 
 Water volumes and the bucket gauge are estimates: pump run time × **Pump flow rate** (default 20 mL/s). Time a real fill and set the flow rate for better numbers.
+
+A ready-made dashboard is in [`docs/home-assistant/dashboard.yaml`](docs/home-assistant/dashboard.yaml). See [Home Assistant dashboard](#5-home-assistant-dashboard).
 
 ## Enclosure
 
@@ -268,13 +356,26 @@ Water volumes and the bucket gauge are estimates: pump run time × **Pump flow r
 
 - **Controller box:** 195 × 135 × 58 mm body, 223 mm wide across the mounting ears. Lid adds 3.5 mm.
 - **Speaker box:** 140 × 140 × 120 mm.
-- **Printer:** Bambu A1, PLA Basic black, 0.4 mm nozzle, 0.2 mm layers, 4 walls, 25% gyroid.
+- **Printer:** Bambu A1, Bambu PLA Matte, 0.4 mm nozzle, 0.2 mm layers, 4 walls, 25% gyroid.
 - **Screws:** M3 heat-set inserts (`use_inserts = True`). Set it to `False` to drive M3 screws straight into the plastic.
+
+**Colourway** (renders in `enclosure/previews/colorway/`, from `enclosure/colorway.py`):
+
+| Part | Colour |
+|---|---|
+| Box | Grass Green |
+| Lid | Ivory |
+| Accents (button cap, paint-filled name and snowflake) | Scarlet |
+| Speaker box | Scarlet |
+| Speaker baffle | Ivory |
+| Speaker grille | Grass Green |
+
+![Colourway hero render](enclosure/previews/colorway/hero.png)
 
 | Part | Purpose |
 |---|---|
 | `box` | Base: standoffs, module bays, GX12 holes on the bottom wall, zip-tie anchors, weep hole, mounting ears. Back engraved "THIRST-O-MATIC v3.2". |
-| `lid` | Display window, LED and button, posts for the display and lid board. Engraved "THIRST-O-MATIC". **Still has the 16x2 LCD cutout.** The 4.0" window and mount are pending until the module arrives and is measured. |
+| `lid` | Display window, LED and button, posts for the display and lid board. Engraved "THIRST-O-MATIC". 4.0" touchscreen window with a recess for the glass and posts for the module. Module sizes are estimates flagged `MEASURE`: `lcd_pcb`, `lcd_holes`, `lcd_bezel`, `lcd_bezel_h`, `lcd_win_dx`. |
 | `gasket` | Optional lid seal (TPU) |
 | `button_cap` | Plunger for the 6x6 tact switch |
 | `module_clamp` | Holds boards with no mounting holes (MP1584s, amp). Print 6. |
@@ -282,6 +383,7 @@ Water volumes and the bucket gauge are estimates: pump run time × **Pump flow r
 | `speaker_baffle` | Front panel the driver screws into |
 | `speaker_grille` | Guard over the cone, held by the driver screws |
 | `tube_clip` | Holds the pump tube on the stand rim |
+| `tube_anchor` | Optional backup: push pin for a 1/4" hole in the stand lip, with velcro strap slots |
 | `probe_hanger` | Hangs the soil probe in the bucket (capacitive mode only) |
 
 Previews:
@@ -291,6 +393,7 @@ Previews:
 | ![Box connectors](enclosure/previews/box-connectors.png) | ![Box interior](enclosure/previews/box-interior.png) |
 | ![Lid front](enclosure/previews/lid-front.png) | ![Lid underside](enclosure/previews/lid-underside.png) |
 | ![Speaker box](enclosure/previews/speaker.png) | ![Tube clip](enclosure/previews/tube-clip.png) |
+| ![Tube anchor](enclosure/previews/tube-anchor.png) | |
 
 ## Repo layout
 
@@ -300,9 +403,11 @@ Previews:
 | `esphome/tree_watering.h` | Safety controller and bucket gauge (plain C++, shared with the tests) |
 | `esphome/secrets.yaml.example` | Template for `secrets.yaml` (git-ignored) |
 | `test/` | Host unit tests for the controller |
-| `enclosure/` | build123d model, build script, previews |
+| `enclosure/` | build123d model, colourway renders, build script, previews |
 | `docs/parts.md` | Bill of materials, measurements, build tips |
 | `docs/diagrams/` | Diagram generator and SVG output |
+| `docs/home-assistant/dashboard.yaml` | HA dashboard (built-in cards) |
+| `docs/marketing/` | Just-for-fun Thirst-O-Matic ad and screen UI mockup |
 | `legacy/arduino/` | Last year's Arduino UNO sketch and its tests |
 
 Full parts list and build tips: [docs/parts.md](docs/parts.md).
