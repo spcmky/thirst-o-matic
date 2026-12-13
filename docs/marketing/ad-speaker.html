@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bungee&family=Pacifico&family=Oswald:wght@500;700&family=Special+Elite&display=swap');
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { width: 1200px; height: 1600px; background: #1b2a22; }
+  .ad {
+    position: relative; width: 1200px; height: 1600px; overflow: hidden;
+    background:
+      radial-gradient(circle at 50% 38%, #fff8e6 0%, #f4e6c4 45%, #e9d3a4 100%);
+    color: #2b1d14; font-family: 'Oswald', sans-serif;
+  }
+  .ad::after { /* paper grain */
+    content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .18;
+    background-image: repeating-linear-gradient(45deg, rgba(0,0,0,.08) 0 1px, transparent 1px 4px);
+  }
+  .rays {
+    position: absolute; left: 50%; top: 610px; width: 2400px; height: 2400px; margin: -1200px 0 0 -1200px;
+    background: repeating-conic-gradient(from 0deg, rgba(196,32,50,.10) 0 6deg, transparent 6deg 12deg);
+  }
+  .border { position: absolute; inset: 22px; border: 6px solid #c42032; outline: 3px solid #2f6b2a; outline-offset: 8px; }
+  .top {
+    position: absolute; top: 60px; width: 100%; text-align: center;
+    font-family: 'Special Elite', monospace; font-size: 26px; letter-spacing: 6px; color: #2f6b2a;
+  }
+  h1 {
+    position: absolute; top: 100px; width: 100%; text-align: center;
+    font-family: 'Bungee', sans-serif; font-size: 118px; line-height: 1; color: #c42032;
+    text-shadow: 5px 5px 0 #2b1d14, 9px 9px 0 #e9b949;
+    transform: rotate(-3deg);
+  }
+  .tag {
+    position: absolute; top: 255px; width: 100%; text-align: center;
+    font-family: 'Pacifico', cursive; font-size: 54px; color: #2f6b2a;
+  }
+  .hero {
+    position: absolute; top: 430px; left: 60px; width: 1080px; border-radius: 18px;
+
+    filter: drop-shadow(0 30px 30px rgba(43,29,20,.35)) saturate(1.1);
+  }
+  .burst {
+    position: absolute; top: 850px; right: 70px; width: 230px; height: 230px;
+    display: flex; align-items: center; justify-content: center; text-align: center;
+    background: #e9b949; color: #2b1d14; transform: rotate(14deg);
+    clip-path: polygon(50% 0%,61% 12%,75% 4%,79% 19%,95% 18%,91% 33%,100% 45%,89% 55%,98% 70%,82% 74%,82% 91%,67% 87%,57% 100%,47% 89%,33% 98%,28% 82%,12% 84%,15% 68%,0% 58%,10% 47%,2% 32%,17% 27%,17% 10%,32% 14%);
+    font-family: 'Bungee'; font-size: 26px; line-height: 1.1;
+  }
+  .callout { position: absolute; font-family: 'Pacifico'; font-size: 34px; color: #c42032; }
+  .callout::after { content: " ↘"; font-family: 'Oswald'; }
+  .c1 { top: 380px; left: 120px; transform: rotate(-6deg); }
+  .c2 { top: 380px; left: 760px; transform: rotate(-6deg); color: #2f6b2a; }
+  .burst span { font-size: 36px !important; } .burst span { display: block; font-size: 46px; color: #c42032; }
+  .quote {
+    position: absolute; top: 1040px; left: 110px; width: 980px; text-align: center;
+    font-family: 'Pacifico'; font-size: 40px; color: #2b1d14;
+  }
+  .quote small { display: block; font-family: 'Special Elite'; font-size: 22px; margin-top: 6px; color: #5b4636; }
+  .feats {
+    position: absolute; top: 1160px; left: 110px; width: 980px;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 16px 40px;
+    font-size: 30px; font-weight: 500; text-transform: uppercase; letter-spacing: 1px;
+  }
+  .feats div::before { content: "✓ "; color: #c42032; font-weight: 700; }
+  .bottom {
+    position: absolute; bottom: 48px; left: 48px; right: 48px; height: 120px;
+    background: #2f6b2a; color: #fff8e6; display: flex; align-items: center; justify-content: space-between;
+    padding: 0 40px; border-top: 6px solid #e9b949;
+  }
+  .price { font-family: 'Bungee'; font-size: 44px; }
+  .price s { font-size: 26px; opacity: .7; margin-right: 10px; }
+  .act { font-family: 'Special Elite'; font-size: 22px; text-align: right; line-height: 1.4; }
+  .fine {
+    position: absolute; bottom: 176px; width: 100%; text-align: center;
+    font-family: 'Special Elite'; font-size: 15px; color: #5b4636; padding: 0 120px;
+  }
+</style>
+</head>
+<body>
+<div class="ad">
+  <div class="rays"></div>
+  <div class="border"></div>
+  <div class="top">★ THE MODERN MARVEL OF HOLIDAY HYDRATION ★</div>
+  <h1>THIRST-O-MATIC</h1>
+  <div class="tag">Because your tree can't say "I'm parched!"</div>
+  <img class="hero" src="family-transparent.png">
+  <div class="burst"><div>NOW IN<span>STEREO*</span>SOUND</div></div>
+  <div class="callout c1">The Brains</div>
+  <div class="callout c2">The Voice</div>
+  <div class="quote">"It literally tells me when I'm thirsty!"<small>— A Very Satisfied Fraser Fir</small></div>
+  <div class="feats">
+    <div>Waters while you sleep</div>
+    <div>4" full-color touchscreen</div>
+    <div>Bucket gauge that learns</div>
+    <div>Siphon-proof safety brain</div>
+    <div>Talks to Home Assistant</div>
+    <div>Speaks up when it runs dry</div>
+  </div>
+  <div class="fine">*Stereo requires a second speaker box, sold never. Puddle-free performance not guaranteed in households with cats, toddlers, or overly enthusiastic dogs. Tree not included. Batteries not required. Wi-Fi sold separately by your internet company. Thirst-O-Matic is a fictional product of a real garage.</div>
+  <div class="bottom">
+    <div class="price"><s>$199.95</s> PRICELESS</div>
+    <div class="act">Hand-built in the workshop · Rev 3.2<br>Ask for it by name this Christmas!</div>
+  </div>
+</div>
+</body>
+</html>

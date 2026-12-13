@@ -125,6 +125,9 @@ def main():
     fam = controller + [(side * spk_box, SCARLET), (side * baffle, IVORY), (side * grille, GRASS)]
     shot("family", fam,
          [(ol - 60, -420, 330), (ol / 2 + 60, ow / 2, 40), (0, 0, 1)], 1.15, size=(2000, 1100))
+    shot("family-transparent", fam,
+         [(ol - 20, -440, 360), (ol / 2 + 95, ow / 2 + 10, 40), (0, 0, 1)], 0.95, size=(2000, 1300),
+         out=HERE.parent / "docs" / "marketing", clear=True)
 
 
 if __name__ == "__main__":
