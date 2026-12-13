@@ -335,10 +335,10 @@ def wiring_schematic():
     s.text(260, 654, "Lonely Binary", 11, "middle", color="#64748b")
     s.rect(235, 1040, 50, 20, fill="#cbd5e1", stroke="#334155", sw=1.5, rx=3)
     s.text(260, 1076, "USB-C", 10, "middle", "700", "#64748b", mono=True)
-    left = [("5V", "+5V", "5v"), ("GND", "GND", "gnd"), ("GPIO4", "PUMP", "sig"), ("GPIO15", "LED", "sig"),
+    left = [("5V", "+5V", "5v"), ("3V3", "+3V3", "5v"), ("GND", "GND", "gnd"), ("GPIO4", "PUMP", "sig"), ("GPIO15", "LED", "sig"),
             ("GPIO16", "BUTTON", "sig"), ("GPIO38", "BCLK", "sig"), ("GPIO39", "LRC", "sig"), ("GPIO40", "DIN", "sig")]
     for i, (name, net, col) in enumerate(left):
-        y = 700 + i * 44
+        y = 700 + i * 40
         s.wire([(125, y), (165, y)], col)
         s.text(172, y + 4, name, 11.5, weight="700", mono=True, color="#334155")
         if col == "gnd":
@@ -349,11 +349,11 @@ def wiring_schematic():
             s.rail(110, y, net, col)
         else:
             s.netflag(125, y, net, "left")
-    right = [("GPIO5", "STAND"), ("GPIO6", "BUCKET"), ("GPIO8", "RST"), ("GPIO9", "DC"), ("GPIO10", "CS"),
+    right = [("GPIO5", "STAND"), ("GPIO6", "BUCKET"), ("GPIO7", "LEAK"), ("GPIO8", "RST"), ("GPIO9", "DC"), ("GPIO10", "CS"),
              ("GPIO11", "MOSI"), ("GPIO12", "SCK"), ("GPIO14", "BL"), ("GPIO17", "SDA"), ("GPIO18", "SCL"),
              ("GPIO21", "TRST")]
     for i, (name, net) in enumerate(right):
-        y = 682 + i * 34
+        y = 676 + i * 32
         s.wire([(355, y), (390, y)], "sig")
         s.text(348, y + 4, name, 11.5, "end", "700", mono=True, color="#334155")
         s.netflag(390, y, net, "right")
@@ -361,9 +361,9 @@ def wiring_schematic():
                     "lands on a screw terminal or a crimped header. No soldering on the S3."], 11.5, "#475569", 17)
 
     # ---------------- D: Level sensors
-    s.block(570, 540, 500, 600, "Level sensors (CQRobot, 5 V)", "D")
-    for y, name, conn, net, gpio, ra, rb in ((660, "S1 TREE STAND", "existing · J2", "STAND", "GPIO5", "R1", "R2"),
-                                            (880, "S2 BUCKET", "2nd CQRobot · J3", "BUCKET", "GPIO6 (ADC)", "R3", "R4")):
+    s.block(570, 540, 500, 600, "Level + leak sensors", "D")
+    for y, name, conn, net, gpio, ra, rb in ((640, "S1 TREE STAND", "existing · J2", "STAND", "GPIO5", "R1", "R2"),
+                                            (800, "S2 BUCKET", "2nd CQRobot · J3", "BUCKET", "GPIO6 (ADC)", "R3", "R4")):
         s.rect(590, y - 42, 150, 96, fill="#f0f9ff", stroke="#0284c7")
         s.text(600, y - 22, name, 11.5, weight="800")
         s.text(600, y - 6, conn, 11, color="#475569", mono=True)
@@ -383,14 +383,31 @@ def wiring_schematic():
         s.text(990, y + 26, gpio, 10, "middle", "600", "#64748b", mono=True)
         s.wire([(740, y + 30), (765, y + 30), (765, y + 48)], "gnd")
         s.gnd(765, y + 48)
-    note(590, 990, [
-        "• Divider: 5 V sensor output → 3.4 V for the S3.",
-        "• Both stick to the OUTSIDE of their container.",
-        "• S2 is read by the ADC, so the kit soil probe can",
-        "  stand in on the same J3 pins: set reservoir_mode:",
-        "  \"capacitive\" and calibrate in HA.",
-        "• An unplugged S2 reads LOW = \"bucket empty\".",
-    ])
+    # Leak probe: kit capacitive soil probe on 3V3, straight to the S3 (no divider)
+    y = 960
+    s.rect(590, y - 42, 150, 96, fill="#fef2f2", stroke="#dc2626")
+    s.text(600, y - 22, "LK1 LEAK PROBE", 11.5, weight="800")
+    s.text(600, y - 6, "kit soil probe · J5", 11, color="#475569", mono=True)
+    s.text(600, y + 10, "VCC  3V3", 10.5, color="#92400e", mono=True)
+    s.text(600, y + 24, "AOUT", 10.5, color="#a16207", mono=True)
+    s.text(600, y + 38, "GND", 10.5, color="#1d4ed8", mono=True)
+    s.wire([(740, y - 30), (765, y - 30), (765, y - 40)], "5v")
+    s.rail(765, y - 40, "+3V3", "5v")
+    s.wire([(740, y), (945, y)], "sig")
+    s.dot(885, y, "sig")
+    s.resistor(885, y, 44, vertical=True, label="R5", value="100k", label_side=1)
+    s.wire([(885, y + 44), (885, y + 48)], "gnd")
+    s.gnd(885, y + 48)
+    s.netflag(945, y, "LEAK", "right")
+    s.text(990, y + 26, "GPIO7 (ADC)", 10, "middle", "600", "#64748b", mono=True)
+    s.wire([(740, y + 30), (765, y + 30), (765, y + 48)], "gnd")
+    s.gnd(765, y + 48)
+    note(590, 1056, [
+        "• S1/S2 divider: 5 V output → 3.4 V. Both stick OUTSIDE",
+        "  their container. Unplugged S2 = \"bucket empty\".",
+        "• LK1 on 3V3 needs no divider. Lies flat under the stand.",
+        "  R5 pulls an unplugged probe to 0 V = \"leak\" (fail-safe).",
+    ], 11.5, gap=17)
 
     # ---------------- E: Audio + panel
     s.block(1120, 540, 500, 600, "Audio, LED, button", "E")
@@ -454,9 +471,9 @@ def wiring_schematic():
         s.text(x0 + 48, 1175, lab, 13, mono=True, color=NET[n], weight="700")
     s.netflag(900, 1171, "NET", "right")
     s.text(970, 1175, "= net label: same name connects", 12, color="#475569")
-    s.text(20, 1205, "Bottom wall, left→right:  J1 PUMP (GX12-2) · J3 BUCKET (GX12-3) · J2 STAND (GX12-3) · J4 SPEAKER (GX12-2) · J0 DC 12 V",
+    s.text(20, 1205, "Bottom wall, left→right:  J1 PUMP (GX12-2) · J5 LEAK (GX12-3) · J2 STAND (GX12-3) · J3 BUCKET (GX12-3) · J4 SPEAKER (GX12-2) · J0 DC 12 V",
            12.5, color="#334155", mono=True)
-    s.text(20, 1227, "J1: 1 +5V_P(switched) 2 GND  |  J2/J3: 1 +5V 2 GND 3 OUT  |  J4: 1 SPK+ 2 SPK−",
+    s.text(20, 1227, "J1: 1 +5V_P(switched) 2 GND  |  J2/J3: 1 +5V 2 GND 3 OUT  |  J5: 1 +3V3 2 GND 3 OUT  |  J4: 1 SPK+ 2 SPK−",
            12.5, color="#334155", mono=True)
     s.save("wiring-schematic.svg", "Thirst-O-Matic - Wiring Schematic")
 

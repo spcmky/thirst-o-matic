@@ -14,6 +14,7 @@ substitutions:
   pin_pump: GPIO4           # AEDIKO relay IN (jumper set to HIGH trigger)
   pin_stand: GPIO5          # J2 stand sensor (CQRobot, via 4.7k/10k divider)
   pin_reservoir: GPIO6      # J3 bucket sensor (via 4.7k/10k divider, ADC1_CH5)
+  pin_leak: GPIO7           # J5 leak probe (kit soil probe on 3V3, R5 100k to GND, ADC1_CH6)
   pin_led: GPIO15           # Panel status LED (220R)
   pin_button: GPIO16        # Panel button to GND
   # 4.0" ST7796S TFT (SPI, on the S3's native FSPI pins for 80 MHz)
@@ -55,6 +56,18 @@ substitutions:
   reservoir_mode: "cqrobot"
   reservoir_wet_v: "1.0"    # capacitive only
   reservoir_dry_v: "1.4"    # capacitive only
+
+  # Leak probe on J5: the kit capacitive soil probe lying flat on the floor
+  # (or in a tray) under the stand. Powered from the S3's 3V3 pin so its
+  # output stays under 3.3 V (no divider). Water = LOW volts. R5 (100k,
+  # GPIO7 to GND) makes an unplugged probe read 0 V = "leak" (fail-safe).
+  # Defaults are a guess: calibrate by reading "Leak sensor" in HA dry and
+  # with the probe in water; set wet_v just above the wet reading and dry_v
+  # just below the dry reading.
+  # Set leak_installed "false" to run without the probe (e.g. bench testing).
+  leak_installed: "true"
+  leak_wet_v: "1.6"
+  leak_dry_v: "2.0"
 
 esphome:
   name: ${name}
@@ -129,6 +142,9 @@ globals:
   - id: alert_active          # Lockout / refill banner showing (keeps the screen bright)
     type: bool
     initial_value: "false"
+  - id: auto_toggle_event       # 1 = turned on, 2 = turned off; logged by the control loop
+    type: int
+    initial_value: "0"
   - id: saved_fault           # Survives reboot so a leak lockout is not cleared by a power blip
     type: int
     restore_value: true
@@ -212,6 +228,16 @@ binary_sensor:
         else if (v > ${reservoir_dry_v}) wet = false;
       }
       return wet;
+  - platform: template
+    id: leak_raw              # true = water at the leak probe (with hysteresis)
+    internal: true
+    lambda: |-
+      static bool wet = false;
+      const float v = id(leak_probe_v).state;
+      if (std::isnan(v)) return wet;
+      if (v < ${leak_wet_v}) wet = true;
+      else if (v > ${leak_dry_v}) wet = false;
+      return wet;
 
   - platform: gpio
     id: panel_button
@@ -269,6 +295,10 @@ binary_sensor:
     name: Reservoir empty
     device_class: problem
   - platform: template
+    id: leak_detected
+    name: Leak
+    device_class: moisture
+  - platform: template
     id: locked_out
     name: Locked out
     device_class: problem
@@ -284,12 +314,34 @@ text_sensor:
     name: Lockout reason
     icon: mdi:alert-octagon
     update_interval: never
+  # Event log: one plain sentence per event. HA's Logbook keeps the timeline
+  # (with timestamps) for diagnostics; the device log shows it as [event].
+  - platform: template
+    id: event_text
+    name: Event
+    icon: mdi:format-list-bulleted
+    update_interval: never
 
 sensor:
   - platform: adc
     id: reservoir_probe_v
     name: Bucket sensor
     pin: ${pin_reservoir}
+    attenuation: 12db
+    update_interval: 500ms
+    accuracy_decimals: 2
+    entity_category: diagnostic
+    filters:
+      - median:
+          window_size: 5
+          send_every: 2
+      - or:
+          - delta: 0.05
+          - heartbeat: 60s
+  - platform: adc
+    id: leak_probe_v
+    name: Leak sensor
+    pin: ${pin_leak}
     attenuation: 12db
     update_interval: 500ms
     accuracy_decimals: 2
@@ -888,6 +940,10 @@ switch:
     icon: mdi:sprinkler
     optimistic: true
     restore_mode: RESTORE_DEFAULT_ON
+    on_turn_on:
+      - lambda: id(auto_toggle_event) = 1;
+    on_turn_off:
+      - lambda: id(auto_toggle_event) = 2;
 
 button:
   - platform: template
@@ -1030,11 +1086,45 @@ interval:
           static int last_state = -1, last_fault = -1;
           static int last_flags = -1;
           static uint32_t seen_runs = 0, seen_ms = 0;
+          static int ev_state = -1;
+          static int ev_stand = -1, ev_bucket = -1, ev_leak = -1;
+          // Events are queued and sent 250 ms apart: the API batches updates and
+          // would otherwise keep only the last of two events in the same cycle.
+          static std::deque<std::string> ev_queue;
+          static uint32_t ev_sent = 0;
+          auto ev = [](const char *msg) {
+            ESP_LOGI("event", "%s", msg);
+            if (ev_queue.size() < 20) ev_queue.emplace_back(msg);
+          };
+          if (!ev_queue.empty() && now - ev_sent >= 250) {
+            id(event_text).publish_state(ev_queue.front());
+            ev_queue.pop_front();
+            ev_sent = now;
+          }
+          char msg[96];
 
           if (!started) {
             started = true;
             c.begin(now);
-            if (id(saved_fault) != 0) c.force_lockout(static_cast<tree::Fault>(id(saved_fault)), now);
+            const char *why;
+            switch (esp_reset_reason()) {
+              case ESP_RST_POWERON:   why = "power on"; break;
+              case ESP_RST_SW:        why = "restart"; break;
+              case ESP_RST_PANIC:     why = "crash"; break;
+              case ESP_RST_INT_WDT:
+              case ESP_RST_TASK_WDT:
+              case ESP_RST_WDT:       why = "watchdog"; break;
+              case ESP_RST_BROWNOUT:  why = "brownout (power dipped)"; break;
+              default:                why = "other"; break;
+            }
+            snprintf(msg, sizeof(msg), "Boot: %s", why);
+            ev(msg);
+            if (id(saved_fault) != 0) {
+              c.force_lockout(static_cast<tree::Fault>(id(saved_fault)), now);
+              snprintf(msg, sizeof(msg), "Lockout restored after reboot: %s", tree::fault_text(c.fault()));
+              ev(msg);
+              ev_state = static_cast<int>(tree::State::Lockout);
+            }
             seen_runs = c.runs_completed;
             seen_ms = c.pumped_ms_total;
             tree::g_bucket.used_ml = id(bucket_used_ml);
@@ -1054,7 +1144,7 @@ interval:
           in.stand_water = id(stand_raw).state;
           in.overflow = false;   // No overflow sensor fitted
           in.reservoir_water = ${reservoir_installed} ? id(reservoir_raw).state : true;
-          in.leak = false;       // No leak probe fitted
+          in.leak = ${leak_installed} ? id(leak_raw).state : false;
           in.auto_enabled = id(auto_enabled).state;
           c.update(now, in);
 
@@ -1065,14 +1155,15 @@ interval:
           switch (bucket.update(bucket_empty, now)) {
             case tree::BucketGauge::RanEmpty:
               if (bucket.learned) {
-                ESP_LOGI("tree", "Bucket usable volume learned: %.1f L", bucket.capacity_ml / 1000.0f);
+                snprintf(msg, sizeof(msg), "Bucket size learned: %.1f L usable", bucket.capacity_ml / 1000.0f);
+                ev(msg);
                 auto call = id(bucket_capacity_l).make_call();
                 call.set_value(bucket.capacity_ml / 1000.0f);
                 call.perform();
               }
               break;
             case tree::BucketGauge::Refilled:
-              ESP_LOGI("tree", "Bucket refill detected");
+              ev("Bucket refilled");
               break;
             default:
               break;
@@ -1089,6 +1180,47 @@ interval:
 
           // Drive the pump.
           if (c.pump_on()) id(pump_out).turn_on(); else id(pump_out).turn_off();
+
+          // Event log: state transitions and sensor edges.
+          if (id(auto_toggle_event)) {
+            ev(id(auto_toggle_event) == 1 ? "Auto watering on" : "Auto watering off");
+            id(auto_toggle_event) = 0;
+          }
+          const int est = static_cast<int>(c.state());
+          if (est != ev_state) {
+            const auto prev = static_cast<tree::State>(ev_state);
+            if (c.state() == tree::State::Pumping) {
+              ev(c.run_is_prime() ? "Pump on (prime)" : "Pump on (stand low)");
+            } else if (ev_state >= 0 && prev == tree::State::Pumping && c.state() != tree::State::Lockout) {
+              snprintf(msg, sizeof(msg), "Pump off after %.1f s (%s)", c.last_run_ms / 1000.0f,
+                       tree::stop_reason_text(c.last_stop));
+              ev(msg);
+            }
+            if (c.state() == tree::State::Lockout) {
+              if (prev == tree::State::Pumping) {
+                snprintf(msg, sizeof(msg), "Pump off after %.1f s (lockout)", c.last_run_ms / 1000.0f);
+                ev(msg);
+              }
+              snprintf(msg, sizeof(msg), "LOCKOUT: %s", tree::fault_text(c.fault()));
+              ev(msg);
+            } else if (ev_state >= 0 && prev == tree::State::Lockout) {
+              ev("Lockout cleared");
+            }
+            ev_state = est;
+          }
+          if ((int) c.stand_water() != ev_stand) {
+            if (ev_stand >= 0) ev(c.stand_water() ? "Stand full" : "Stand low");
+            ev_stand = c.stand_water();
+          }
+          const int bucket_ev = ${reservoir_installed} && c.reservoir_empty();
+          if (bucket_ev != ev_bucket) {
+            if (ev_bucket >= 0) ev(bucket_ev ? "Bucket empty" : "Bucket has water");
+            ev_bucket = bucket_ev;
+          }
+          if ((int) c.leak() != ev_leak) {
+            if (ev_leak >= 0 || c.leak()) ev(c.leak() ? "Leak probe wet" : "Leak probe dry");
+            ev_leak = c.leak();
+          }
 
           // Persist fault code so lockouts survive reboot.
           int fault = static_cast<int>(c.fault());
@@ -1108,12 +1240,13 @@ interval:
             if (fault) ESP_LOGW("tree", "LOCKOUT: %s", tree::fault_text(c.fault()));
             id(no_progress_s).publish_state(c.no_progress_runs);
           }
-          int flags = (c.pump_on() << 0) | (c.stand_water() << 1) | (c.reservoir_empty() << 2);
+          int flags = (c.pump_on() << 0) | (c.stand_water() << 1) | (c.reservoir_empty() << 2) | (c.leak() << 3);
           if (flags != last_flags) {
             last_flags = flags;
             id(pump_running).publish_state(c.pump_on());
             id(stand_water).publish_state(c.stand_water());
             id(reservoir_empty).publish_state(c.reservoir_empty());
+            id(leak_detected).publish_state(c.leak());
             id(no_progress_s).publish_state(c.no_progress_runs);
           }
 
@@ -1180,7 +1313,7 @@ interval:
 
           // Controller state.
           lv_label_set_text(id(state_lbl), c.pump_on() ? LV_SYMBOL_REFRESH " Watering..." : tree::state_name(c.state()));
-          snprintf(buf, sizeof buf, "Today: %.0f mL in %d runs", id(water_today).state, id(runs_today));
+          snprintf(buf, sizeof buf, "Today: %.0f mL in %d runs", id(water_today).state, (int) id(runs_today));
           lv_label_set_text(id(today_lbl), buf);
 
           // 7-day drinking bars: six past days plus today (rightmost), auto-scaled.

@@ -22,6 +22,8 @@
 | **GX12 panel connectors** | Locking, keyed plugs. Cables can't be swapped or pulled loose by accident. |
 | **Talking tree** | A speaker box and voice lines. Tap a button in the HA app and the tree talks. See [Talking tree](#talking-tree). |
 | **No piezo** | Alerts go to the phone and the touchscreen instead. No local beeps. |
+| **Leak probe** under the stand | Water on the floor locks the pump out right away. See [Sensors](#sensors). |
+| **Event log** | Plain-sentence events in HA's Logbook for diagnostics. See [Diagnostics (event log)](#diagnostics-event-log). |
 | **New name: Thirst-O-Matic** | On the lid, the touchscreen splash, and HA entity names. Hostname stays `tree-watering`, so HA keeps the device. |
 
 ## Architecture
@@ -50,6 +52,12 @@
 - S2 is read through the ADC. That lets the kit soil probe stand in on the same J3 pins (`reservoir_mode: "capacitive"`), hung in the bucket by the printed `probe_hanger`.
 - An unplugged S2 reads as "bucket empty", so a loose cable stops the pump instead of running it dry.
 - S2 only says "water" or "empty". The bucket % comes from the [bucket gauge](#bucket-gauge).
+- **LK1 (leak probe)** is the spare kit capacitive soil probe, lying flat on the floor (or in a tray) under the tree stand. It plugs into J5.
+  - It runs from the S3's **3V3** pin, not 5 V, so its output stays under 3.3 V. No divider needed.
+  - AOUT goes straight to GPIO7. It does not touch the main perfboard.
+  - **R5 (100k)** pulls GPIO7 to GND at the S3 screw terminal. An unplugged probe reads 0 V, which counts as a leak, so a loose cable stops the pump.
+  - Water means a **lower** voltage. Calibrate it with `leak_wet_v` / `leak_dry_v` (see [Firmware settings](#firmware-settings)).
+  - It's the same probe that can stand in for S2. If it's the leak probe, it can't also be the bucket probe.
 
 ### Display and panel
 
@@ -135,6 +143,7 @@ GPIO35–37 are left alone. On the N16R8 they're wired to the octal PSRAM.
 | 4 | Pump relay IN | HIGH = pump on. Low at boot/reset, so the pump starts off. |
 | 5 | Stand sensor S1 | Through R1/R2 divider |
 | 6 | Bucket sensor S2 | ADC, through R3/R4 divider |
+| 7 | Leak probe LK1 | ADC1_CH6, no divider (probe on 3V3). R5 100k to GND. |
 | 8 | TFT LCD_RST | |
 | 9 | TFT LCD_RS (DC) | |
 | 10 | TFT LCD_CS | |
@@ -150,13 +159,14 @@ GPIO35–37 are left alone. On the N16R8 they're wired to the octal PSRAM.
 
 ### Connectors
 
-All panel connectors are on the bottom wall of the box, so water can't run in along a cable. Left to right:
+All panel connectors are on the bottom wall of the box, so water can't run in along a cable. They sit 30 mm apart. Left to right:
 
 | Ref | Label | Type | Pinout |
 |---|---|---|---|
 | J1 | PUMP | GX12 2-pin | 1 +5V_P (switched), 2 GND |
-| J3 | BUCKET | GX12 3-pin | 1 +5V, 2 GND, 3 OUT |
+| J5 | LEAK | GX12 3-pin | 1 +3V3, 2 GND, 3 OUT |
 | J2 | STAND | GX12 3-pin | 1 +5V, 2 GND, 3 OUT |
+| J3 | BUCKET | GX12 3-pin | 1 +5V, 2 GND, 3 OUT |
 | J4 | SPKR | GX12 2-pin | 1 SPK+, 2 SPK− |
 | J0 | 12V | 5.5×2.1 panel DC jack | Center + |
 
@@ -192,11 +202,17 @@ Logic lives in `esphome/tree_watering.h` and is unit tested in `test/`.
 | Hourly cap | 60 s pump time | Reached → **lockout** |
 | Daily cap | 300 s pump time | Reached → **lockout** |
 | Bucket low | — | Pump held off, and a running pump stops. Clears by itself once S2 reads water again. |
+| Leak | 1 s debounce | Water at the floor probe (or probe unplugged) → **lockout** right away. The pump stops, even mid-run. |
 
 - **Lockouts survive a reboot.** The fault code is saved to flash.
 - **Clear a lockout:** press **Clear lockout** in HA, or hold the panel button for 3 s while locked out. This also resets the hourly/daily counters.
 - **Boot state:** the controller assumes the stand is full until a debounced reading says otherwise.
+- **Leak lockout:** clearing it while the probe is still wet locks out again.
 - All defaults except debounce are editable in HA and stored on the device.
+
+**Known limits:**
+
+- **A stuck relay is not detected.** If the relay contacts weld shut, the pump keeps running and the firmware can't tell. This is an accepted risk for now. A pump-power sense line could catch it in a future rev.
 
 ## Talking tree
 
@@ -341,6 +357,9 @@ Set these substitutions at the top of `esphome/tree-watering.yaml`.
 | `reservoir_installed` | `"true"` | `"false"` if no bucket sensor is fitted. The no-progress lockout still catches an empty bucket. |
 | `reservoir_mode` | `"cqrobot"` | `"cqrobot"` (2nd CQRobot on the bucket) or `"capacitive"` (soil probe in the bucket) |
 | `reservoir_wet_v` / `reservoir_dry_v` | `"1.0"` / `"1.4"` | Capacitive mode only. Read **Bucket sensor** in HA with the probe in water and in air. Set wet just above the wet reading and dry just below the dry reading. |
+| `pin_leak` | `GPIO7` | Leak probe (LK1) input |
+| `leak_installed` | `"true"` | `"false"` to run without the leak probe, e.g. on the bench: `esphome -s leak_installed false run esphome/tree-watering.yaml` |
+| `leak_wet_v` / `leak_dry_v` | `"1.6"` / `"2.0"` | Defaults are a guess. Read **Leak sensor** in HA with the probe dry, then with its tip in a cup of water. Set wet just above the wet reading and dry just below the dry reading. Water reads lower. |
 
 ## Home Assistant entities
 
@@ -348,10 +367,10 @@ The ESPHome `friendly_name` is **Thirst-O-Matic**, so HA prefixes entity names w
 
 | Type | Entities |
 |---|---|
-| Binary sensors | Pump running, Stand water, Reservoir empty, Locked out |
-| Text sensors | State, Lockout reason |
+| Binary sensors | Pump running, Stand water, Reservoir empty, Locked out, Leak (moisture) |
+| Text sensors | State, Lockout reason, Event |
 | Sensors | Bucket level (%), Bucket remaining (L), Runs today, Water delivered today (mL), Water delivered total (L), Tree drank yesterday (mL), Tree drank this season (L), Tree daily average (L/d), Tree day, Last run duration, Last watered, Wi-Fi signal, Uptime |
-| Diagnostic sensors | Bucket sensor (V), Runs without progress |
+| Diagnostic sensors | Bucket sensor (V), Leak sensor (V), Runs without progress |
 | Light | Display backlight (dimmable) |
 | Switch | Auto watering |
 | Buttons | Clear lockout, Bucket filled, Prime pump (3 s run, ignores the stand sensor), Restart, Safe mode boot |
@@ -361,6 +380,32 @@ The ESPHome `friendly_name` is **Thirst-O-Matic**, so HA prefixes entity names w
 Water volumes and the bucket gauge are estimates: pump run time × **Pump flow rate** (default 20 mL/s). Time a real fill and set the flow rate for better numbers.
 
 A ready-made dashboard is in [`docs/home-assistant/dashboard.yaml`](docs/home-assistant/dashboard.yaml). See [Home Assistant dashboard](#5-home-assistant-dashboard).
+
+## Diagnostics (event log)
+
+The **Event** text sensor posts one plain sentence each time something happens. HA's **Logbook** stamps each one with the time, so you get a timeline of what the tree did and why. The default HA recorder keeps 10 days.
+
+| Example event | When |
+|---|---|
+| `Boot: power on` | Startup. Other causes: `restart`, `crash`, `watchdog`, `brownout (power dipped)`, `other`. |
+| `Lockout restored after reboot: <reason>` | Booted while still locked out |
+| `Pump on (stand low)` / `Pump on (prime)` | Pump starts |
+| `Pump off after 4.2 s (stand full)` | Pump stops. Other reasons: `time limit`, `runtime cap`, `bucket empty`, `lockout`. |
+| `LOCKOUT: <reason>` / `Lockout cleared` | Lockout set or cleared |
+| `Stand full` / `Stand low` | Stand sensor changes |
+| `Bucket empty` / `Bucket has water` / `Bucket refilled` | Bucket sensor and gauge |
+| `Bucket size learned: 14.2 L usable` | Gauge self-calibration |
+| `Leak probe wet` / `Leak probe dry` | Leak probe changes |
+| `Auto watering on` / `Auto watering off` | Auto watering switch |
+
+Where to see them:
+
+- **History:** HA → the Thirst-O-Matic device page → **Event** history, or the **Logbook**.
+- **Live:** the device log tags them `[event]`.
+
+  ```bash
+  esphome logs tree-watering.yaml --device 192.168.212.102
+  ```
 
 ## Enclosure
 

@@ -332,7 +332,7 @@ def lid_board():
 def breadboard():
     P = 24
     NC = 30
-    W, H = 1540, 1060
+    W, H = 1540, 1150
     s = Svg(W, H)
     s.text(40, 44, "Breadboard test rig — try everything before soldering", 24, weight="800")
     s.text(40, 70, "Half-size breadboard (30 columns) from the Arduino kit. Powered by the S3's USB. "
@@ -481,6 +481,9 @@ def breadboard():
         ("BCLK / LRC / DIN", "GPIO38 / 39 / 40", "i2s"), ("SD, GAIN", "leave empty", "gnd")])
     module(830, my, 310, 140, "S1 / S2 level sensors", [
         ("brown", "+ rail", "5v"), ("blue", "− rail", "gnd"), ("yellow", "a3 (S1) / a10 (S2)", "o1")])
+    module(830, my + 150, 310, 120, "LK1 leak probe (kit soil probe)", [
+        ("VCC", "S3 3V3  (not the + rail)", "5v"), ("GND", "− rail", "gnd"),
+        ("AOUT", "GPIO7 + R5 100k to − rail", "o2")])
     module(1160, my, 330, 160, "Touchscreen (arrives Dec 14)", [
         ("VCC / GND", "+ / − rail", "5v"), ("SPI 5 pins", "GPIO 8–12", "s2"),
         ("LED", "GPIO14", "led"), ("SDA / SCL / RST", "GPIO 17 / 18 / 21", "btn"),
@@ -494,6 +497,8 @@ def breadboard():
     ]
     for i, n in enumerate(notes):
         s.text(40, my + 200 + i * 22, n, 12.5, weight="600" if i else "800")
+    s.text(40, my + 200 + len(notes) * 22, "Leak probe: read 'Leak sensor' in HA dry and with the tip in a cup of water. "
+           "Without the probe, flash with -s leak_installed false.", 12.5, weight="600")
     s.save("breadboard.svg")
 
 

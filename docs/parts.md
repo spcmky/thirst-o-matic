@@ -31,9 +31,11 @@ Most of the build is already on hand. The rest was ordered on Dec 12, 2026 and a
 | — | 10k pot | **Not used (spare).** Was the LCD contrast pot (RV1). |
 | R1, R3 | 4.7k | Top of the S1 and S2 dividers |
 | R2, R4 | 10k | Bottom of the S1 and S2 dividers (5 V sensor output → ~3.4 V) |
+| R5 | 100k | GPIO7 pull-down, at the S3 screw terminal, so an unplugged leak probe reads "leak" |
 | R6 | 220 Ω | LED1 series resistor |
 | — | 1k | **Not used (spare).** Was the backlight transistor's base resistor (R7). |
 | D1 | 1N4007 | Flyback diode across the pump, at the box end of J1 |
+| LK1 | Capacitive soil probe (v1.2 style: VCC, GND, AOUT) | Leak probe on J5, lying flat under the tree stand. Powered from 3V3. This is the same probe the README offers as a bucket sensor stand-in (`reservoir_mode: "capacitive"`). Used as the leak probe, it can't also be the bucket probe. |
 
 ### Tools and printer
 
@@ -47,7 +49,7 @@ Most of the build is already on hand. The rest was ordered on Dec 12, 2026 and a
 | Ref | Part | Used for |
 |---|---|---|
 | S2 | CQRobot non-contact level sensor #2 (ASIN B07ZMHJ6NN) | Bucket empty/water (on/off only), stuck to the outside of the bucket. Drives the REFILL BUCKET alert and the bucket gauge's empty and refill detection. |
-| J1–J4 | Lsgoodcare GX12 kit, 60 pc, 2–6 pin | Panel connectors. J4 also needs a socket on the speaker box. |
+| J1–J5 | Lsgoodcare GX12 kit, 60 pc, 2–6 pin | Panel connectors: 2× 2-pin pairs (J1, J4) and 3× 3-pin pairs (J2, J3, J5). J4 also needs a socket on the speaker box. |
 | F1 | Inline ATC blade fuse holder + 2 A fuses | 12 V input, right after J0. Keep spare 2 A fuses (D2 blows F1 if the plug is reversed). |
 | J0 | 5.5×2.1 threaded panel DC jacks with pigtails + caps (6) | 12 V input on the box wall |
 | DSP1 | Hosyond 4.0" 320x480 TFT, ST7796S (SPI) + FT6336U capacitive touch (I2C 0x38), ~$20.99, arrives Dec 14 | Lid display. Onboard 3.3 V regulator, LVC245 level shifter, backlight transistor, microSD slot (unused). Runs from +5V; backlight ~103 mA. TN panel, best viewed from 12 o'clock (above). |
@@ -55,7 +57,7 @@ Most of the build is already on hand. The rest was ordered on Dec 12, 2026 and a
 | C2, C3 | Xuansn 320-pc electrolytic capacitor kit | C2 = 1000 µF 25 V (pump rail), C3 = 470 µF 25 V (logic rail). Both are in the kit (10 pcs each). |
 | — | Rindion 32-pc double-sided perfboard kit | 5×7 cm main board (dividers). 4×6 cm lid board (LED1, SW1). |
 | — | 68-pc PCB screw terminal kit (2.54 / 5.08 mm) | Blue 5.08 mm terminals for power wiring |
-| — | 22 AWG 3-conductor cable | Sensor runs (J2, J3) |
+| — | 22 AWG 3-conductor cable | Sensor runs (J2, J3, J5) |
 | — | 20 AWG 2-conductor cable | Pump (J1) and speaker (J4) runs |
 | — | M3 heat-set inserts | Box, standoffs, speaker box (see counts below) |
 | — | M3 screws | Lid, boards, module clamps, driver |
@@ -73,13 +75,14 @@ Most of the build is already on hand. The rest was ordered on Dec 12, 2026 and a
 
 ## Connectors at a glance
 
-All panel connectors sit on the box's bottom wall. Left to right: J1, J3, J2, J4, J0.
+All panel connectors sit on the box's bottom wall, 30 mm apart. Left to right: J1, J5, J2, J3, J4, J0.
 
 | Ref | Label | Type | Pinout |
 |---|---|---|---|
 | J1 | PUMP | GX12 2-pin | 1 +5V_P (switched), 2 GND |
-| J3 | BUCKET | GX12 3-pin | 1 +5V, 2 GND, 3 OUT |
+| J5 | LEAK | GX12 3-pin | 1 +3V3, 2 GND, 3 OUT |
 | J2 | STAND | GX12 3-pin | 1 +5V, 2 GND, 3 OUT |
+| J3 | BUCKET | GX12 3-pin | 1 +5V, 2 GND, 3 OUT |
 | J4 | SPKR | GX12 2-pin | 1 SPK+, 2 SPK− |
 | J0 | 12V | 5.5×2.1 panel DC jack | Center + |
 

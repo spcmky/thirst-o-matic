@@ -83,7 +83,8 @@ def box_layout(p: Params) -> str:
       f"▼ T5 STAND · T6 BUCKET</text>")
 
     # connectors on the bottom wall
-    names = {"PUMP": "J1 PUMP", "BUCKET": "J3 BUCKET", "STAND": "J2 STAND", "SPKR": "J4 SPKR", "12V": "J0 12V"}
+    names = {"PUMP": "J1 PUMP", "LEAK": "J5 LEAK", "BUCKET": "J3 BUCKET", "STAND": "J2 STAND", "SPKR": "J4 SPKR",
+             "12V": "J0 12V"}
     conn_inner = [x - p.wall for x in p.connector_x()]
     cpos = {}
     for (label, d), cx in zip(p.connectors, conn_inner):
@@ -92,7 +93,7 @@ def box_layout(p: Params) -> str:
         a(f"<circle cx='{X(cx)}' cy='{Y(-p.wall / 2)}' r='{d / 2 * S - 7}' fill='#64748b'/>")
         a(f"<text x='{X(cx)}' y='{Y(-p.wall) + 52}' text-anchor='middle' font-size='14' font-weight='800' "
           f"fill='#0f172a'>{names[label]}</text>")
-        hw = {"PUMP": "GX12 2-pin", "BUCKET": "GX12 3-pin", "STAND": "GX12 3-pin", "SPKR": "GX12 2-pin",
+        hw = {"PUMP": "GX12 2-pin", "LEAK": "GX12 3-pin", "BUCKET": "GX12 3-pin", "STAND": "GX12 3-pin", "SPKR": "GX12 2-pin",
               "12V": "5.5×2.1 jack"}[label]
         a(f"<text x='{X(cx)}' y='{Y(-p.wall) + 68}' text-anchor='middle' font-size='11.5' fill='#475569'>{hw}</text>")
 
@@ -122,11 +123,14 @@ def box_layout(p: Params) -> str:
     route([(u3x, u3y + u3w / 2), (bx + bl, u3y + u3w / 2), (bx + bl, by + bw - 8)], "5v", "+5V", 6, -4)
     route([(u2x, u2y + u2w / 2), (152, u2y + u2w / 2), (152, 92), (p.relay[2][0] + 6, 92),
            (p.relay[2][0] + 6, p.relay[2][1])], "5vp", "+5V_P (C2 here)", 6, 0)
-    route([(p.relay[2][0] + 3, 90), (77, 90), (77, 14), (cpos["PUMP"] + 6, 14), (cpos["PUMP"] + 6, 2)], "5vp")
-    a(f"<text x='{X(cpos['PUMP']) + 14}' y='{Y(14) - 6}' font-size='11' font-weight='700' fill='{C['5vp']}'>"
+    route([(p.relay[2][0] + 3, 90), (77, 90), (77, 18), (cpos["PUMP"] + 6, 18), (cpos["PUMP"] + 6, 2)], "5vp")
+    a(f"<text x='{X(cpos['PUMP']) - 8}' y='{Y(18) - 6}' font-size='11' font-weight='700' fill='{C['5vp']}'>"
       f"relay NO → J1 (D1 at J1)</text>")
-    route([(cpos["STAND"], 2), (cpos["STAND"], by + 4)], "sig")
-    route([(cpos["BUCKET"], 2), (cpos["BUCKET"], 20), (bx + 6, 20), (bx + 6, by + 2)], "sig")
+    t5, t6 = bx + 28, bx + 57                                  # T5 / T6 along the board's wall-side edge
+    route([(cpos["STAND"], 2), (cpos["STAND"], 12), (t5, 12), (t5, by + 2)], "sig")
+    route([(cpos["BUCKET"], 2), (cpos["BUCKET"], 6), (t6, 6), (t6, by + 2)], "sig")
+    ex0, ey0 = p.esp_board[2]
+    route([(cpos["LEAK"], 2), (cpos["LEAK"], 34), (cpos["LEAK"], ey0)], "sig", "J5 → S3 3V3 · GPIO7 · GND", -160, 0)
     route([(cpos["SPKR"], 2), (cpos["SPKR"], 22), (150, 22), (150, 86), (u4x + u4l / 2, 86),
            (u4x + u4l / 2, u4y)], "spk", "J4 → amp terminal", 6, 14)
     ex, ey = p.esp_board[2]
@@ -171,7 +175,8 @@ HARDWARE = [
     ("Screw", "M3 × 10", "4", "Speaker baffle → speaker box"),
     ("Screw", "M3 × 18 (× 20 OK)", "4", "Grille + driver → baffle"),
     ("Screw", "#8 or M4 countersunk", "2", "Mounting ears → wall / shelf (4.5 mm holes)"),
-    ("Panel connector", "GX12 2-pin / 3-pin (nut included)", "2 + 2", "J1 PUMP, J4 SPKR / J2 STAND, J3 BUCKET"),
+    ("Panel connector", "GX12 2-pin / 3-pin (nut included)", "2 + 3", "J1 PUMP, J4 SPKR / J2 STAND, J3 BUCKET, J5 LEAK"),
+    ("Resistor", "100k (brown-black-yellow)", "1", "R5: S3 GPIO7 → GND, so an unplugged leak probe reads 'leak'"),
     ("Panel connector", "GX12 2-pin socket", "1", "Speaker box back"),
     ("DC jack", "5.5 × 2.1 mm panel jack (nut included)", "1", "J0 12V"),
     ("Fuse", "ATC blade 2 A + inline holder", "1", "F1, first thing after J0. Keep spares"),
@@ -213,7 +218,7 @@ STEPS = [
         "Beep-test: +5V to GND must <b>not</b> beep.",
     ]),
     ("Panel connectors", "enclosure/previews/box-connectors.png", [
-        "Left → right: <b>J1 PUMP · J3 BUCKET · J2 STAND · J4 SPKR · J0 12V</b> (engraved on the wall).",
+        "Left → right: <b>J1 PUMP · J5 LEAK · J2 STAND · J3 BUCKET · J4 SPKR · J0 12V</b> (engraved on the wall).",
         "Solder 15 cm leads to the GX12 cups first: heat shrink on, flux, tin both. Then mount from outside, nut inside.",
         "3-pin: 1 = +5V, 2 = GND, 3 = OUT. 2-pin PUMP: 1 = +5V_P, 2 = GND. 2-pin SPKR: 1 = +, 2 = −.",
         "<b>D1 1N4007 across J1</b>: stripe to pin 1 (+5V_P).",
@@ -233,6 +238,7 @@ STEPS = [
     ("Signal wiring", None, [
         "Main board T2 → S3 5V / GND.  T3 → amp VIN / GND.  T4 → <b>GPIO5</b> (top), <b>GPIO6</b> (bottom).",
         "J2 STAND → T5, J3 BUCKET → T6 (brown +5V, yellow OUT, blue GND).",
+        "J5 LEAK straight to the S3: pin 1 → <b>3V3</b> (not 5V), 2 → GND, 3 → <b>GPIO7</b>. <b>R5 100k</b> from GPIO7 to GND at the S3 terminal.",
         "Relay IN ← <b>GPIO4</b>. Relay NO → J1 pin 1. J1 pin 2 → pump-rail GND.",
         "Amp BCLK / LRC / DIN ← <b>GPIO38 / 39 / 40</b>. Amp green terminal → J4. SD and GAIN empty.",
         "Zip-tie each cable to the anchor behind its connector.",
@@ -250,14 +256,16 @@ STEPS = [
         "Snug, not tight: the baffle threads are plain PLA.",
     ]),
     ("First power-up", None, [
-        "Nothing on J1–J4. Plug in 12 V. Meter <b>5.1 V</b> at main board T1 and at the relay.",
+        "Nothing on J1–J5. Plug in 12 V. Meter <b>5.1 V</b> at main board T1 and at the relay.",
         "Splash screen, then Wi-Fi + HA. Then plug sensors, then speaker, pump last.",
         "Prime pump from the Controls tab with the tube over the bucket rim to calibrate flow.",
+        "Leak probe: read <b>Leak sensor</b> in HA dry, then with the tip in a cup of water. Set the leak thresholds between.",
     ]),
     ("At the tree", "enclosure/previews/colorway/hero.png", [
         "S1 on the <b>outside</b> of the stand bowl at the 'full' line; S2 on the outside of the bucket near the bottom.",
         "<b>Anti-siphon hole</b> (~1.5 mm) in the tube just under the bucket lip, above the water.",
         "Tube outlet <b>above</b> the stand's water line, velcro-strapped to an eye bolt.",
+        "Leak probe <b>flat on the floor</b> (or tray) under the stand, at the low side, tip toward the stand. Cable taped down.",
         "Fill the stand by hand, then press <b>New tree (start season)</b> in HA.",
     ]),
 ]

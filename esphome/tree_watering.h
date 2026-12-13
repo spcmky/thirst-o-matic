@@ -12,6 +12,8 @@
 #pragma once
 
 #include <cstdint>
+#include <deque>   // event queue in tree-watering.yaml
+#include <string>
 
 namespace tree {
 
@@ -19,13 +21,27 @@ enum class State : uint8_t { Idle = 0, Pumping, Settling, Lockout };
 
 enum class Fault : uint8_t {
   None = 0,
-  Leak,             // Water in the drip tray
+  Leak,             // Water at the floor leak probe
   Overflow,         // Overflow sensor tripped while pumping
   SensorConflict,  // Overflow says wet but the lower stand sensor says dry
   NoProgress,      // Pumped N times and the stand never read full
   HourlyCap,       // Pump runtime cap for the hour reached
   DailyCap,        // Pump runtime cap for the day reached
 };
+
+// Why the last pump run ended (for the event log).
+enum class StopReason : uint8_t { None = 0, Full, TimeLimit, RuntimeCap, BucketEmpty, Lockout };
+
+inline const char *stop_reason_text(StopReason r) {
+  switch (r) {
+    case StopReason::Full:        return "stand full";
+    case StopReason::TimeLimit:   return "time limit";
+    case StopReason::RuntimeCap:  return "runtime cap";
+    case StopReason::BucketEmpty: return "bucket empty";
+    case StopReason::Lockout:     return "lockout";
+    default:                      return "-";
+  }
+}
 
 inline const char *state_name(State s) {
   switch (s) {
@@ -40,7 +56,7 @@ inline const char *state_name(State s) {
 inline const char *fault_text(Fault f) {
   switch (f) {
     case Fault::None:            return "None";
-    case Fault::Leak:            return "Leak detected in drip tray";
+    case Fault::Leak:            return "Leak: water at the floor probe (or probe unplugged)";
     case Fault::Overflow:        return "Overflow sensor tripped while pumping";
     case Fault::SensorConflict: return "Sensor conflict: overflow wet, stand dry";
     case Fault::NoProgress:     return "Level not recovering (empty reservoir, pump/tube fault, or stuck sensor)";
@@ -147,6 +163,10 @@ class Controller {
         bool full = !run_is_prime_ && in.stand_water;  // React to "full" without debounce
         bool cap = hour_runtime_ms + ran >= cfg.hourly_cap_ms || day_runtime_ms + ran >= cfg.daily_cap_ms;
         if (full || cap || ran >= limit || !reservoir_.stable()) {
+          last_stop = full ? StopReason::Full
+                      : !reservoir_.stable() ? StopReason::BucketEmpty
+                      : cap ? StopReason::RuntimeCap
+                      : StopReason::TimeLimit;
           stop_pump(now);
           enter(State::Settling, now);
         }
@@ -197,6 +217,8 @@ class Controller {
   bool overflow() const { return overflow_.stable(); }
   bool reservoir_empty() const { return !reservoir_.stable(); }
   bool leak() const { return leak_.stable(); }
+  bool run_is_prime() const { return run_is_prime_; }
+  StopReason last_stop = StopReason::None;
 
   // Monotonic counters for reporting.
   uint32_t runs_started = 0;
@@ -228,6 +250,7 @@ class Controller {
   }
 
   void lockout(Fault f, uint32_t now) {
+    if (pump_) last_stop = StopReason::Lockout;
     stop_pump(now);
     prime_requested_ = false;
     fault_ = f;

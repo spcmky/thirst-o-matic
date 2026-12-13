@@ -68,6 +68,7 @@ int main() {
     s.run(5 * 60000);
     CHECK(s.c.runs_completed == 1 && s.c.state() != State::Lockout, "fills then stops on full");
     CHECK(s.pump_ms <= 2100, "pump stops within one poll of reading full");
+    CHECK(s.c.last_stop == StopReason::Full, "stop reason: stand full");
   }
 
   // 3. Stand sensor stuck dry: lockout after max_no_progress runs, bounded runtime.
@@ -78,6 +79,7 @@ int main() {
     s.run(60 * 60000);
     CHECK(s.c.state() == State::Lockout && s.c.fault() == Fault::NoProgress, "stuck-dry sensor -> NO_PROGRESS lockout");
     CHECK(s.c.runs_started == 4, "exactly 4 runs before lockout");
+    CHECK(s.c.last_stop == StopReason::TimeLimit, "stop reason: time limit");
     CHECK(s.pump_ms <= 4 * 5050, "stuck-dry total pump time bounded");
     CHECK(!s.c.pump_on(), "pump off in lockout");
   }
@@ -95,7 +97,7 @@ int main() {
     CHECK(s.c.runs_started == 0, "slosh flicker ignored");
   }
 
-  // 5. Leak in drip tray: immediate lockout, even mid-run.
+  // 5. Water at the leak probe: immediate lockout, even mid-run.
   {
     Sim s;
     s.world = [](Sim &sim) {
@@ -109,6 +111,7 @@ int main() {
     s.run(2000);
     CHECK(was_pumping, "leak test: pump was running before leak");
     CHECK(s.c.fault() == Fault::Leak && !s.c.pump_on(), "leak -> lockout, pump off");
+    CHECK(s.c.last_stop == StopReason::Lockout, "stop reason: lockout");
     s.c.clear_lockout(s.now);
     s.run(2000);
     CHECK(s.c.fault() == Fault::Leak, "clearing lockout while tray wet re-locks");

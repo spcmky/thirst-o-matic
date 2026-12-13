@@ -112,8 +112,8 @@ class Params:
     # Bottom-wall connectors, left to right: (label, hole diameter)
     # GX12 panel socket 12 mm; panel DC jack ~11 mm (MEASURE yours)
     connectors: list = field(default_factory=lambda: [
-        ("PUMP", 12.2), ("BUCKET", 12.2), ("STAND", 12.2), ("SPKR", 12.2), ("12V", 11.2)])
-    conn_pitch: float = 34
+        ("PUMP", 12.2), ("LEAK", 12.2), ("STAND", 12.2), ("BUCKET", 12.2), ("SPKR", 12.2), ("12V", 11.2)])
+    conn_pitch: float = 30        # 6 connectors; GX12 nuts are ~16 mm across
     conn_h: float = 30            # hole centre above the floor
     weep_hole_d: float = 2.2
 
@@ -609,7 +609,7 @@ def render_previews(p: Params, parts: dict, outdir: Path):
     shot("assembly", [(parts["box"], box_c), (lid_up, lid_c)],
          [(c[0] - 140, c[1] - 300, c[2] + 260), (c[0], c[1], c[2] + 25), (0, 0, 1)], 1.15)
     shot("box-connectors", [(parts["box"], box_c)],
-         [(c[0] - 40, c[1] - 300, c[2] + 60), c, (0, 0, 1)], 1.3)
+         [(c[0] - 40, c[1] - 300, c[2] + 60), c, (0, 0, 1)], 0.95)
     shot("box-interior", [(parts["box"], box_c)],
          [(c[0], c[1] - 60, c[2] + 330), c, (0, 1, 0)], 1.25)
     shot("lid-front", [(parts["lid"], lid_c)],
