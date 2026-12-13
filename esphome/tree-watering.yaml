@@ -1188,7 +1188,8 @@ interval:
           const uint32_t now = millis();
           // Controller clock: real time, or sped-up simulated time in sim mode.
           static uint32_t last_real = now;
-          const uint32_t sim_dt = ${simulate} ? (uint32_t) ((now - last_real) * tree::g_sim.speed) : 0;
+          // Capped at 1 s so a loop stall doesn't jump the simulated world (pump overrun).
+          const uint32_t sim_dt = ${simulate} ? std::min<uint32_t>(1000, (now - last_real) * tree::g_sim.speed) : 0;
           last_real = now;
           tree::g_now = ${simulate} ? tree::g_now + sim_dt : now;
 
@@ -1370,7 +1371,20 @@ interval:
             vsum = 0;
           }
 
-          // Event log: state transitions and sensor edges.
+          // Event log: sensor edges first, then the state transitions they cause.
+          if ((int) c.stand_water() != ev_stand) {
+            if (ev_stand >= 0) ev(c.stand_water() ? "Stand full" : "Stand low");
+            ev_stand = c.stand_water();
+          }
+          const int bucket_ev = (${reservoir_installed} || ${simulate}) && c.reservoir_empty();
+          if (bucket_ev != ev_bucket) {
+            if (ev_bucket >= 0) ev(bucket_ev ? "Bucket empty" : "Bucket has water");
+            ev_bucket = bucket_ev;
+          }
+          if ((int) c.leak() != ev_leak) {
+            if (ev_leak >= 0 || c.leak()) ev(c.leak() ? "Leak probe wet" : "Leak probe dry");
+            ev_leak = c.leak();
+          }
           if (id(auto_toggle_event)) {
             ev(id(auto_toggle_event) == 1 ? "Auto watering on" : "Auto watering off");
             id(auto_toggle_event) = 0;
@@ -1397,15 +1411,6 @@ interval:
             }
             ev_state = est;
           }
-          if ((int) c.stand_water() != ev_stand) {
-            if (ev_stand >= 0) ev(c.stand_water() ? "Stand full" : "Stand low");
-            ev_stand = c.stand_water();
-          }
-          const int bucket_ev = (${reservoir_installed} || ${simulate}) && c.reservoir_empty();
-          if (bucket_ev != ev_bucket) {
-            if (ev_bucket >= 0) ev(bucket_ev ? "Bucket empty" : "Bucket has water");
-            ev_bucket = bucket_ev;
-          }
           static bool ev_recovering = false;
           if (c.recovering() != ev_recovering) {
             ev_recovering = c.recovering();
@@ -1414,10 +1419,6 @@ interval:
                        c.empty_ms / 3600000.0f, c.recovery_limit());
               ev(msg);
             }
-          }
-          if ((int) c.leak() != ev_leak) {
-            if (ev_leak >= 0 || c.leak()) ev(c.leak() ? "Leak probe wet" : "Leak probe dry");
-            ev_leak = c.leak();
           }
 
           // Persist fault code so lockouts survive reboot.
