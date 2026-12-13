@@ -133,7 +133,7 @@ class Params:
 
     # Lid: LED + button on a small perfboard behind the lid
     led_d: float = 5.2
-    led_at: tuple = (158, 74)
+    led_at: tuple = (158, 73.4)    # 10 perfboard holes (25.4 mm) above the button
     button_d: float = 6.9
     button_at: tuple = (158, 48)
     panel_posts: tuple = ((143, 61), (173, 61))   # match your perfboard holes (MEASURE)

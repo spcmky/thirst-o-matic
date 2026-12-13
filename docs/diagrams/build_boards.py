@@ -1,0 +1,503 @@
+#!/usr/bin/env python3
+"""Board layouts: breadboard test rig, main perfboard, lid perfboard.
+
+Writes breadboard.svg, perfboard-main.svg, perfboard-lid.svg next to this file.
+Perfboard layouts are checked so that no hole carries two different nets.
+"""
+from pathlib import Path
+
+OUT = Path(__file__).parent
+
+COL = {
+    "5v": "#d1453b", "gnd": "#334155", "s1": "#0e7490", "s2": "#7c3aed",
+    "o1": "#ea580c", "o2": "#ca8a04", "led": "#16a34a", "btn": "#2563eb",
+    "i2s": "#db2777", "pump": "#b45309", "board": "#f1e6c8", "copper": "#c2873b",
+}
+FONT = "font-family='Helvetica, Arial, sans-serif'"
+MONO = "font-family='Menlo, Consolas, monospace'"
+
+
+class Svg:
+    def __init__(self, w, h):
+        self.w, self.h, self.el = w, h, []
+
+    def add(self, s):
+        self.el.append(s)
+
+    def rect(self, x, y, w, h, fill="none", stroke="none", sw=1, rx=0, op=1):
+        self.add(f"<rect x='{x}' y='{y}' width='{w}' height='{h}' rx='{rx}' fill='{fill}' "
+                 f"stroke='{stroke}' stroke-width='{sw}' opacity='{op}'/>")
+
+    def circle(self, x, y, r, fill="none", stroke="none", sw=1):
+        self.add(f"<circle cx='{x}' cy='{y}' r='{r}' fill='{fill}' stroke='{stroke}' stroke-width='{sw}'/>")
+
+    def line(self, pts, color, w=4, dash=None, op=1):
+        p = " ".join(f"{x},{y}" for x, y in pts)
+        d = f" stroke-dasharray='{dash}'" if dash else ""
+        self.add(f"<polyline points='{p}' fill='none' stroke='{color}' stroke-width='{w}' "
+                 f"stroke-linecap='round' stroke-linejoin='round' opacity='{op}'{d}/>")
+
+    def text(self, x, y, s, size=12, anchor="start", weight="400", color="#0f172a", mono=False, rot=0):
+        f = MONO if mono else FONT
+        t = f" transform='rotate({rot} {x} {y})'" if rot else ""
+        s = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+        self.add(f"<text x='{x}' y='{y}' font-size='{size}' text-anchor='{anchor}' "
+                 f"font-weight='{weight}' fill='{color}' {f}{t}>{s}</text>")
+
+    def save(self, name):
+        body = "\n".join(self.el)
+        (OUT / name).write_text(
+            f"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 {self.w} {self.h}' "
+            f"width='{self.w}' height='{self.h}'>\n<rect width='100%' height='100%' fill='#ffffff'/>\n{body}\n</svg>\n")
+        print("wrote", OUT / name)
+
+
+# --------------------------------------------------------------------------- perfboard
+
+class Perf:
+    """A perfboard drawn twice: parts side (left) and copper side, mirrored (right)."""
+
+    def __init__(self, cols, rows, P=24):
+        self.cols, self.rows, self.P = cols, rows, P
+        self.parts, self.traces, self.pins = [], [], {}
+
+    def pin(self, c, r, net):
+        if (c, r) in self.pins and self.pins[(c, r)] != net:
+            raise SystemExit(f"hole {c},{r}: {self.pins[(c, r)]} vs {net}")
+        self.pins[(c, r)] = net
+
+    def trace(self, net, pts):
+        for (c1, r1), (c2, r2) in zip(pts, pts[1:]):
+            assert c1 == c2 or r1 == r2, "traces run along rows or columns"
+            for c in range(min(c1, c2), max(c1, c2) + 1):
+                for r in range(min(r1, r2), max(r1, r2) + 1):
+                    self.pin(c, r, net)
+        self.traces.append((net, pts))
+
+    def part(self, kind, **kw):
+        self.parts.append((kind, kw))
+        for c, r, net in kw.get("leads", []):
+            self.pin(c, r, net)
+
+    # ---- drawing
+    def draw(self, s, ox, oy, mirror):
+        P, C, R = self.P, self.cols, self.rows
+
+        def xy(c, r):
+            cc = C - 1 - c if mirror else c
+            return ox + P + cc * P, oy + P + r * P
+
+        s.rect(ox, oy, (C + 1) * P, (R + 1) * P, fill=COL["board"], stroke="#a88b4a", sw=2, rx=8)
+        for c in range(C):
+            x, _ = xy(c, 0)
+            s.text(x, oy - 6, str(c + 1), 10, "middle", "600", "#64748b", mono=True)
+        for r in range(R):
+            _, y = xy(0, r)
+            s.text(ox - 8, y + 4, chr(65 + r), 10, "end", "600", "#64748b", mono=True)
+        for c in range(C):
+            for r in range(R):
+                x, y = xy(c, r)
+                s.circle(x, y, P * 0.3, fill=COL["copper"] if mirror else "#e9dcb8",
+                         stroke="#8a6a2c" if mirror else "#c9b78a", sw=1)
+                s.circle(x, y, P * 0.12, fill="#ffffff")
+        if mirror:
+            for net, pts in self.traces:
+                s.line([xy(c, r) for c, r in pts], COL[net], w=P * 0.32)
+            for (c, r), net in self.pins.items():
+                x, y = xy(c, r)
+                s.circle(x, y, P * 0.2, fill="#d4d4d8", stroke=COL[net], sw=2)
+            return
+        for kind, kw in self.parts:
+            getattr(self, "_draw_" + kind)(s, xy, **kw)
+
+    def _draw_terminal(self, s, xy, leads, label, entry, size="5.08"):
+        P = self.P
+        xs = [xy(c, r)[0] for c, r, _ in leads]
+        ys = [xy(c, r)[1] for c, r, _ in leads]
+        vertical = len(set(xs)) == 1
+        pad = P * (0.9 if size == "5.08" else 0.55)
+        x0, x1, y0, y1 = min(xs) - pad, max(xs) + pad, min(ys) - pad, max(ys) + pad
+        s.rect(x0, y0, x1 - x0, y1 - y0, fill="#3b82f6" if size == "5.08" else "#22c55e",
+               stroke="#1e3a8a", sw=1.5, rx=3, op=0.85)
+        for (c, r, net), x, y in zip(leads, xs, ys):
+            s.circle(x, y, P * 0.22, fill="#e2e8f0", stroke="#1e293b", sw=1.2)
+            s.line([(x - 4, y - 4), (x + 4, y + 4)], "#1e293b", w=1.5)
+        # wire-entry arrow + label
+        if entry == "up":
+            ax, ay = (x0 + x1) / 2, y0 - 6
+            s.text(ax, ay - 2, "▲ wires in", 9, "middle", "600", "#1e3a8a")
+        elif entry == "down":
+            ax, ay = (x0 + x1) / 2, y1 + 14
+            s.text(ax, ay, "▼ wires in", 9, "middle", "600", "#1e3a8a")
+        elif entry == "left":
+            s.text(x0 - 4, (y0 + y1) / 2 + 3, "◀", 10, "end", "600", "#1e3a8a")
+        lx = x1 + 5
+        tag = label.split()[0]
+        if entry == "down":
+            s.text((x0 + x1) / 2, y0 - 6, tag, 12, "middle", "800", "#0f172a")
+        else:
+            s.text(x0 - 4 if entry == "left" else (x0 + x1) / 2, y1 + 14 if entry != "left" else y0 - 6,
+                   tag, 12, "middle", "800", "#0f172a")
+        for (c, r, net), x, y in zip(leads, xs, ys):
+            pl = dict(self.pin_labels).get((c, r))
+            if pl and label.startswith("T5"):
+                s.text(x0 - 4, y + 4, pl, 9.5, "end", "700", COL[net], mono=True)
+            elif pl:
+                s.text(lx, y + 4, pl, 9.5, "start", "700", COL[net], mono=True)
+
+    pin_labels = ()
+
+    def _draw_resistor(self, s, xy, leads, label, value, bands, side=1):
+        (c1, r1, _), (c2, r2, _) = leads
+        (x1, y1), (x2, y2) = xy(c1, r1), xy(c2, r2)
+        s.line([(x1, y1), (x2, y2)], "#94a3b8", w=2)
+        mx, my = (x1 + x2) / 2, (y1 + y2) / 2
+        L, W = self.P * 1.9, self.P * 0.62
+        vert = x1 == x2
+        bw, bh = (W, L) if vert else (L, W)
+        s.rect(mx - bw / 2, my - bh / 2, bw, bh, fill="#e7d3a6", stroke="#8a6a2c", sw=1.2, rx=W / 2)
+        for i, b in enumerate(bands):
+            off = -L / 2 + L * (0.22 + 0.17 * i)
+            if vert:
+                s.rect(mx - W / 2, my + off, W, 3.2, fill=b)
+            else:
+                s.rect(mx + off, my - W / 2, 3.2, W, fill=b)
+        for x, y in ((x1, y1), (x2, y2)):
+            s.circle(x, y, 3, fill="#64748b")
+        if vert:
+            tx = mx + side * (W / 2 + 4)
+            a = "start" if side > 0 else "end"
+            s.text(tx, my - 2, label, 11, a, "800")
+            s.text(tx, my + 11, value, 10, a, "600", "#475569")
+        else:
+            s.text(mx, my - W / 2 - 5, f"{label} {value}", 11, "middle", "800")
+
+    def _draw_cap(self, s, xy, leads, label, value):
+        (cp, rp, _), (cn, rn, _) = leads
+        (xp, yp), (xn, yn) = xy(cp, rp), xy(cn, rn)
+        mx, my = (xp + xn) / 2, (yp + yn) / 2
+        rr = self.P * 1.5
+        s.circle(mx, my, rr, fill="#1e293b", stroke="#0f172a", sw=1.5)
+        # stripe marks the negative side
+        s.add(f"<path d='M {mx - rr * 0.6} {my + rr * 0.8} A {rr} {rr} 0 0 0 {mx + rr * 0.6} {my + rr * 0.8}' "
+              f"fill='none' stroke='#cbd5e1' stroke-width='{rr * 0.35}'/>")
+        s.text(xp, yp + 4, "+", 13, "middle", "800", "#fecaca")
+        s.text(xn, yn + 4, "−", 13, "middle", "800", "#ffffff")
+        s.text(mx + rr + 6, my - 2, label, 11, "start", "800")
+        s.text(mx + rr + 6, my + 11, value, 10, "start", "600", "#475569")
+
+    def _draw_led(self, s, xy, leads, label):
+        (ca, ra, _), (ck, rk, _) = leads
+        (xa, ya), (xk, yk) = xy(ca, ra), xy(ck, rk)
+        mx, my = (xa + xk) / 2, (ya + yk) / 2
+        s.circle(mx, my, self.P * 0.95, fill="#86efac", stroke="#15803d", sw=1.5)
+        s.text(xa, ya + 4, "+", 12, "middle", "800", "#14532d")
+        s.text(xk, yk + 4, "−", 12, "middle", "800", "#14532d")
+        s.text(mx + self.P * 1.2, my + 4, label, 11, "start", "800")
+
+    def _draw_button(self, s, xy, leads, label):
+        xs = [xy(c, r)[0] for c, r, _ in leads]
+        ys = [xy(c, r)[1] for c, r, _ in leads]
+        x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
+        s.rect(x0 - 4, y0 - 4, x1 - x0 + 8, y1 - y0 + 8, fill="#cbd5e1", stroke="#334155", sw=1.5, rx=3)
+        s.circle((x0 + x1) / 2, (y0 + y1) / 2, self.P * 0.6, fill="#1e293b")
+        for x, y in zip(xs, ys):
+            s.circle(x, y, 3, fill="#64748b")
+        s.text(x1 + 12, (y0 + y1) / 2 + 4, label, 11, "start", "800")
+
+
+def render_perf(perf, title, subtitle, notes, legend, name, pin_labels):
+    perf.pin_labels = tuple(pin_labels.items())
+    P = perf.P
+    bw, bh = (perf.cols + 1) * P, (perf.rows + 1) * P
+    gap = 230
+    W = 60 + bw + gap + bw + 60
+    H = 140 + bh + 60 + 26 * len(notes) + 40
+    s = Svg(W, H)
+    s.text(40, 44, title, 24, weight="800")
+    s.text(40, 70, subtitle, 13, color="#475569")
+    oy = 112
+    s.text(60, oy - 22, "PARTS SIDE (top) — parts go in from this side", 13, weight="800", color="#0f172a")
+    perf.draw(s, 60, oy, mirror=False)
+    rx = 60 + bw + gap
+    s.text(rx, oy - 22, "COPPER SIDE (flipped over left-to-right) — solder & wire runs here", 13,
+           weight="800", color="#92400e")
+    perf.draw(s, rx, oy, mirror=True)
+    # legend
+    lx, ly = rx, oy + bh + 34
+    for i, (net, label) in enumerate(legend):
+        x = lx + (i % 3) * 210
+        y = ly + (i // 3) * 22
+        s.line([(x, y - 4), (x + 26, y - 4)], COL[net], w=7)
+        s.text(x + 34, y, label, 11.5, weight="600")
+    ty = ly + 22 * ((len(legend) + 2) // 3) + 24
+    s.text(lx, ty, "Terminals", 13, weight="800")
+    for i, (kind, kw) in enumerate(k for k in perf.parts if k[0] == "terminal"):
+        s.text(lx, ty + 22 + i * 20, kw["label"].split()[0], 12, weight="800", mono=True)
+        s.text(lx + 40, ty + 22 + i * 20, kw["label"].split(None, 1)[1] if " " in kw["label"] else "", 12)
+    ny = oy + bh + 34
+    for i, n in enumerate(notes):
+        s.text(60, ny + i * 24, n, 12.5, weight="800" if i == 0 else "400")
+    s.save(name)
+
+
+def main_board():
+    b = Perf(24, 18)
+    # Terminals (5.08 mm blue): power taps along the top, sensors along the bottom.
+    b.part("terminal", label="T1  ← U3 logic buck 5.1 V out", entry="up", leads=[(0, 2, "5v"), (0, 4, "gnd")])
+    b.part("terminal", label="T2  → S3 board 5V pin + GND", entry="up", leads=[(4, 2, "5v"), (4, 4, "gnd")])
+    b.part("terminal", label="T3  → amp VIN + GND", entry="up", leads=[(8, 2, "5v"), (8, 4, "gnd")])
+    b.part("terminal", label="T4  → S3 GPIO5 (top), GPIO6 (bottom)", entry="up", leads=[(16, 5, "s1"), (16, 7, "s2")])
+    b.part("terminal", label="T5  ← S1 stand sensor (brown, yellow, blue)", entry="down",
+           leads=[(11, 11, "5v"), (11, 13, "o1"), (11, 15, "gnd")])
+    b.part("terminal", label="T6  ← S2 bucket sensor (brown, yellow, blue)", entry="down",
+           leads=[(21, 11, "5v"), (21, 13, "o2"), (21, 15, "gnd")])
+    yel, vio, red, orn, brn, blk, gold = "#eab308", "#7c3aed", "#dc2626", "#f97316", "#78350f", "#111827", "#b8860b"
+    b.part("resistor", label="R1", value="4.7k", side=-1, bands=[yel, vio, red, gold], leads=[(13, 13, "o1"), (13, 9, "s1")])
+    b.part("resistor", label="R2", value="10k", side=1, bands=[brn, blk, orn, gold], leads=[(14, 9, "s1"), (14, 13, "gnd")])
+    b.part("resistor", label="R3", value="4.7k", side=1, bands=[yel, vio, red, gold], leads=[(19, 13, "o2"), (19, 9, "s2")])
+    b.part("resistor", label="R4", value="10k", side=-1, bands=[brn, blk, orn, gold], leads=[(18, 9, "s2"), (18, 13, "gnd")])
+    b.part("cap", label="C3", value="470 µF 25 V", leads=[(2, 13, "5v"), (2, 15, "gnd")])
+    # Copper-side runs (bare wire / leg offcuts)
+    b.trace("5v", [(0, 2), (21, 2)])
+    b.trace("5v", [(2, 2), (2, 13)])
+    b.trace("5v", [(11, 2), (11, 11)])
+    b.trace("5v", [(21, 2), (21, 11)])
+    b.trace("gnd", [(0, 15), (21, 15)])
+    for c in (0, 4, 8):
+        b.trace("gnd", [(c, 4), (c, 15)])
+    b.trace("gnd", [(14, 13), (14, 15)])
+    b.trace("gnd", [(18, 13), (18, 15)])
+    b.trace("o1", [(11, 13), (13, 13)])
+    b.trace("o2", [(21, 13), (19, 13)])
+    b.trace("s1", [(13, 9), (14, 9)])
+    b.trace("s1", [(13, 9), (13, 5), (16, 5)])
+    b.trace("s2", [(19, 9), (18, 9)])
+    b.trace("s2", [(19, 9), (19, 7), (16, 7)])
+    labels = {(0, 2): "+5V", (0, 4): "GND", (4, 2): "+5V", (4, 4): "GND",
+              (8, 2): "+5V", (8, 4): "GND", (16, 5): "→ GPIO5", (16, 7): "→ GPIO6",
+              (11, 11): "+5V brown", (11, 13): "OUT yellow", (11, 15): "GND blue",
+              (21, 11): "+5V brown", (21, 13): "OUT yellow", (21, 15): "GND blue"}
+    notes = [
+        "Build order (copper side = flip the board over, it's a mirror image):",
+        "1  Label the board edges with a marker: columns 1–24, rows A–R. Check hole B1 is top-left on the parts side.",
+        "2  Solder the 6 blue terminals first. Screw openings face the nearest board edge (arrows).",
+        "3  Resistors R1–R4 next, then C3 — the stripe (−) goes toward row P. Backwards = it can pop.",
+        "4  Lay the wire runs on the copper side: bare solid wire or trimmed resistor legs, soldered at every hole they cross.",
+        "5  Red run (row C) and black run (row P) are the two long rails. Do those first, then the short ones.",
+        "6  Beep-test: every red pad to T1 +5V, every black pad to T1 GND. Then +5V to GND must NOT beep.",
+        "7  Check neighbours that must not touch: N14↔N15 (R1/R2 legs) and N19↔N20 (R4/R3 legs). Scrape any bridge with a knife.",
+        "•  C2 (1000 µF) does not go here: it screws into the pump-rail side, right at U2's output, so pump noise stays off this board.",
+    ]
+    legend = [("5v", "+5V (logic)"), ("gnd", "GND"), ("o1", "S1 raw out (5 V)"), ("o2", "S2 raw out (5 V)"),
+              ("s1", "SENS1 → GPIO5 (3.4 V)"), ("s2", "SENS2 → GPIO6 (3.4 V)")]
+    render_perf(b, "Main board — 5×7 cm perfboard (24 × 18 holes)",
+                "Logic power hub + the two sensor dividers. Every hole checked: no hole carries two nets.",
+                notes, legend, "perfboard-main.svg", labels)
+
+
+def lid_board():
+    b = Perf(20, 14)
+    b.part("terminal", label="T7  BTN · GND · LED → S3 (2.54 mm green)", entry="left", size="2.54",
+           leads=[(1, 7, "btn"), (1, 8, "gnd"), (1, 9, "led")])
+    b.part("button", label="SW1", leads=[(8, 1, "btn"), (11, 1, "btn"), (8, 3, "gnd"), (11, 3, "gnd")])
+    b.part("led", label="LED1  long leg = +", leads=[(9, 12, "led"), (10, 12, "gnd")])
+    red, blk, brn, gold = "#dc2626", "#111827", "#78350f", "#b8860b"
+    b.part("resistor", label="R6", value="220 Ω", bands=[red, red, brn, gold], leads=[(2, 11, "led"), (6, 11, "led")])
+    b.trace("btn", [(1, 7), (6, 7), (6, 1), (8, 1)])
+    b.trace("gnd", [(1, 8), (14, 8)])
+    b.trace("gnd", [(14, 3), (14, 12)])
+    b.trace("gnd", [(14, 3), (11, 3)])
+    b.trace("gnd", [(14, 12), (10, 12)])
+    b.trace("led", [(1, 9), (1, 11), (2, 11)])
+    b.trace("led", [(6, 11), (6, 12), (9, 12)])
+    labels = {(1, 7): "BTN → GPIO16", (1, 8): "GND", (1, 9): "LED → GPIO15"}
+    notes = [
+        "Build order:",
+        "1  Button centre and LED centre are exactly 10 holes (25.4 mm) apart, both in column 10½ — that matches the lid holes.",
+        "2  Button first: legs go in the 4 marked holes (they splay slightly to fit). Wired corner-to-corner on purpose —",
+        "    that way it works whichever way the button is turned.",
+        "3  LED: long leg (+) in M10, short leg / flat side in M11. Push it up so the dome pokes through the lid hole.",
+        "4  R6 220 Ω either way round. T7 is a 3-pin 2.54 mm terminal (green) — or a JST-XH header from your kit.",
+        "5  Mount holes: use the board's own corner holes. Measure them and update the lid's panel_posts (MEASURE).",
+    ]
+    legend = [("btn", "BTN → GPIO16"), ("led", "LED → GPIO15 (via R6)"), ("gnd", "GND")]
+    render_perf(b, "Lid board — 4×6 cm perfboard (20 × 14 holes)",
+                "Status LED + button behind the lid. Mirror the copper side when you flip the board.",
+                notes, legend, "perfboard-lid.svg", labels)
+
+
+# --------------------------------------------------------------------------- breadboard
+
+def breadboard():
+    P = 24
+    NC = 30
+    W, H = 1540, 1060
+    s = Svg(W, H)
+    s.text(40, 44, "Breadboard test rig — try everything before soldering", 24, weight="800")
+    s.text(40, 70, "Half-size breadboard (30 columns) from the Arduino kit. Powered by the S3's USB. "
+                   "Same parts and values as the perfboards.", 13, color="#475569")
+    bx, by = 330, 200
+    cols_x = {c: bx + 40 + (c - 1) * P for c in range(1, NC + 1)}
+    rows_y = {}
+    for i, r in enumerate("abcde"):
+        rows_y[r] = by + 110 + i * P
+    for i, r in enumerate("fghij"):
+        rows_y[r] = by + 110 + 5 * P + 30 + i * P
+    rails = {"T-": by + 30, "T+": by + 30 + P, "B+": rows_y["j"] + 50, "B-": rows_y["j"] + 50 + P}
+    bw = 40 + NC * P + 20
+    s.rect(bx, by, bw, rails["B-"] - by + 30, fill="#f8fafc", stroke="#94a3b8", sw=2, rx=10)
+    s.rect(bx + 10, rows_y["e"] + P / 2 + 2, bw - 20, 30 - 4, fill="#e2e8f0", rx=3)
+    for key, y in rails.items():
+        col = COL["gnd"] if key.endswith("-") else COL["5v"]
+        s.line([(bx + 20, y - P / 2 + 2), (bx + bw - 20, y - P / 2 + 2)], col, w=1.5)
+        s.text(bx + 14, y + 4, "−" if key.endswith("-") else "+", 14, "middle", "800", col)
+        for c in range(1, NC + 1):
+            if c % 6:
+                s.rect(cols_x[c] - 3.5, y - 3.5, 7, 7, fill="#cbd5e1", rx=1.5)
+    for c, x in cols_x.items():
+        s.text(x, rows_y["a"] - 16, str(c), 9.5, "middle", "600", "#64748b", mono=True)
+        for r, y in rows_y.items():
+            s.rect(x - 3.5, y - 3.5, 7, 7, fill="#cbd5e1", rx=1.5)
+    for r, y in rows_y.items():
+        s.text(bx + 24, y + 4, r, 10, "middle", "600", "#64748b", mono=True)
+
+    def h(c, r):
+        if r in rails:
+            return cols_x[c], rails[r]
+        return cols_x[c], rows_y[r]
+
+    def wire(a, b, net, via=None):
+        pts = [h(*a)] + (via or []) + [h(*b)]
+        s.line(pts, COL[net], w=4.5)
+        for p in (pts[0], pts[-1]):
+            s.circle(*p, 4, fill=COL[net])
+
+    def offwire(a, net, side, label, level):
+        x, y = h(*a)
+        ex = bx - 30 if side == "L" else bx + bw + 30
+        ey = by - 16 - level * 22
+        s.line([(x, y), (x, ey), (ex, ey)], COL[net], w=4.5)
+        s.circle(x, y, 4, fill=COL[net])
+        s.text(ex + (-8 if side == "L" else 8), ey + 4, label, 12, "end" if side == "L" else "start", "700",
+               COL[net])
+
+    def railwire(r, net, label):
+        x, y = h(1, r)
+        x -= P
+        s.line([(x, y), (bx - 30, y)], COL[net], w=4.5)
+        s.circle(x, y, 4, fill=COL[net])
+        s.text(bx - 38, y + 4, label, 12, "end", "700", COL[net])
+
+    def resistor(a, b, label, value, bands):
+        (x1, y1), (x2, y2) = h(*a), h(*b)
+        s.line([(x1, y1), (x2, y2)], "#94a3b8", w=2)
+        for p_ in ((x1, y1), (x2, y2)):
+            s.circle(*p_, 3, fill="#64748b")
+        mx, my = (x1 + x2) / 2, (y1 + y2) / 2
+        vert = abs(x1 - x2) < abs(y1 - y2)
+        L, Wd = 40, 13
+        bw_, bh_ = (Wd, L) if vert else (L, Wd)
+        s.rect(mx - bw_ / 2, my - bh_ / 2, bw_, bh_, fill="#e7d3a6", stroke="#8a6a2c", sw=1.2, rx=6)
+        for i, band in enumerate(bands):
+            off = -L / 2 + L * (0.22 + 0.17 * i)
+            if vert:
+                s.rect(mx - Wd / 2, my + off, Wd, 3, fill=band)
+            else:
+                s.rect(mx + off, my - Wd / 2, 3, Wd, fill=band)
+        if vert:
+            s.text(mx + 11, my - 2, label, 11, "start", "800")
+            s.text(mx + 11, my + 11, value, 10, "start", "600", "#475569")
+        else:
+            s.text(mx, my - 12, f"{label} {value}", 11, "middle", "800")
+
+    yel, vio, red, orn, brn, blk, gold = "#eab308", "#7c3aed", "#dc2626", "#f97316", "#78350f", "#111827", "#b8860b"
+
+    # Power in on the top rails, bridged to the bottom rails at the right end.
+    railwire("T+", "5v", "S3 board 5V")
+    railwire("T-", "gnd", "S3 board GND")
+    rx_ = bx + bw - 8
+    wire((30, "T+"), (30, "B+"), "5v", via=[(rx_, h(30, "T+")[1]), (rx_, h(30, "B+")[1])])
+    wire((29, "T-"), (29, "B-"), "gnd", via=[(rx_ + 14, h(29, "T-")[1]), (rx_ + 14, h(29, "B-")[1])])
+
+    # S1 divider: yellow → a3, R1 c3–c7, node = column 7 (top), R2 d7–h7 across the gap, h7… j7 → GND
+    offwire((3, "a"), "o1", "L", "S1 yellow (OUT)", 0)
+    resistor((3, "c"), (7, "c"), "R1", "4.7k", [yel, vio, red, gold])
+    offwire((7, "a"), "s1", "L", "→ S3 GPIO5", 1)
+    resistor((7, "d"), (7, "h"), "R2", "10k", [brn, blk, orn, gold])
+    wire((7, "j"), (7, "B-"), "gnd")
+    # S2 divider: same pattern on columns 10–14
+    offwire((10, "a"), "o2", "L", "S2 yellow (OUT)", 2)
+    resistor((10, "c"), (14, "c"), "R3", "4.7k", [yel, vio, red, gold])
+    offwire((14, "a"), "s2", "R", "→ S3 GPIO6", 2)
+    resistor((14, "d"), (14, "h"), "R4", "10k", [brn, blk, orn, gold])
+    wire((14, "j"), (14, "B-"), "gnd")
+    # LED: GPIO15 → a17, R6 c17–c21, LED long leg e21, short leg f21, j21 → GND
+    offwire((17, "a"), "led", "R", "→ S3 GPIO15", 1)
+    resistor((17, "c"), (21, "c"), "R6", "220 Ω", [red, red, brn, gold])
+    lx_, ly_ = cols_x[21], (rows_y["e"] + rows_y["f"]) / 2
+    s.line([h(21, "e"), (lx_ + 6, ly_)], "#94a3b8", w=2)
+    s.line([h(21, "f"), (lx_ + 6, ly_)], "#94a3b8", w=2)
+    s.circle(lx_ + 10, ly_, 11, fill="#86efac", stroke="#15803d", sw=1.5)
+    s.text(lx_ + 10, ly_ + 4, "LED", 8, "middle", "800", "#14532d")
+    wire((21, "j"), (21, "B-"), "gnd")
+    # Button straddles the gap: legs e25 e27 f25 f27; wired corner-to-corner
+    x0, x1 = cols_x[25], cols_x[27]
+    y0, y1 = rows_y["e"], rows_y["f"]
+    s.rect(x0 - 6, y0 - 6, x1 - x0 + 12, y1 - y0 + 12, fill="#cbd5e1", stroke="#334155", sw=1.5, rx=3)
+    s.circle((x0 + x1) / 2, (y0 + y1) / 2, 11, fill="#1e293b")
+    s.text((x0 + x1) / 2, y1 + 22, "SW1", 11, "middle", "800")
+    offwire((25, "a"), "btn", "R", "→ S3 GPIO16", 0)
+    wire((27, "j"), (27, "B-"), "gnd")
+    # C3 across the bottom rails
+    cx = (cols_x[3] + cols_x[4]) / 2
+    cy = rails["B-"] + 52
+    s.line([(cols_x[3], rails["B+"]), (cols_x[3], cy - 10)], "#94a3b8", w=2)
+    s.line([(cols_x[4], rails["B-"]), (cols_x[4], cy - 10)], "#94a3b8", w=2)
+    s.circle(cx, cy, 18, fill="#1e293b")
+    s.text(cx, cy + 5, "C3", 11, "middle", "800", "#ffffff")
+    s.text(cx + 26, cy - 2, "470 µF: long leg (+) in the + rail,", 11, "start", "700")
+    s.text(cx + 26, cy + 12, "stripe (−) in the − rail", 11, "start", "700")
+    s.text(cols_x[21] + 26, rails["B-"] + 40, "LED: long leg e21, short leg f21", 11, "start", "700")
+    s.text(cols_x[21] + 26, rails["B-"] + 56, "SW1 straddles the gap: e25 e27 f25 f27", 11, "start", "700")
+
+    # Off-board modules, drawn as boxes with their wires
+    def module(x, y, w, h_, title, rows):
+        s.rect(x, y, w, h_, fill="#f1f5f9", stroke="#475569", sw=1.5, rx=8)
+        s.text(x + 12, y + 22, title, 13, weight="800")
+        for i, (pin, to, net) in enumerate(rows):
+            yy = y + 46 + i * 21
+            s.rect(x + 12, yy - 11, 10, 10, fill=COL[net], rx=2)
+            s.text(x + 30, yy - 2, pin, 11.5, "start", "700", mono=True)
+            s.text(x + 160, yy - 2, to, 11.5, "start", "400", "#334155")
+
+    my = rails["B-"] + 110
+    module(40, my, 400, 160, "K1 relay module + pump (test separately)", [
+        ("VCC", "+ rail", "5v"), ("GND", "− rail", "gnd"), ("IN", "GPIO4", "pump"),
+        ("COM", "+ rail", "5v"), ("NO", "pump red  (D1 stripe here too)", "pump"),
+        ("pump black", "− rail  (D1 other leg here)", "gnd")])
+    module(470, my, 340, 140, "U4 amp (already wired)", [
+        ("VIN", "+ rail (or S3 5V)", "5v"), ("GND", "− rail", "gnd"),
+        ("BCLK / LRC / DIN", "GPIO38 / 39 / 40", "i2s"), ("SD, GAIN", "leave empty", "gnd")])
+    module(830, my, 310, 140, "S1 / S2 level sensors", [
+        ("brown", "+ rail", "5v"), ("blue", "− rail", "gnd"), ("yellow", "a3 (S1) / a10 (S2)", "o1")])
+    module(1160, my, 330, 160, "Touchscreen (arrives Dec 14)", [
+        ("VCC / GND", "+ / − rail", "5v"), ("SPI 5 pins", "GPIO 8–12", "s2"),
+        ("LED", "GPIO14", "led"), ("SDA / SCL / RST", "GPIO 17 / 18 / 21", "btn"),
+        ("SDO, INT, SD_CS", "not connected", "gnd")])
+
+    notes = [
+        "Breadboard rules: holes a–e in a column are joined; f–j are joined; the centre gap separates them. Rails run sideways.",
+        "Test one thing at a time in HA: each sensor (wet hand on the sensor face → 'Wet'), LED, button, relay click, then pump.",
+        "USB limit: run the pump with the speaker quiet. Pump + amp at full volume together can brown-out a laptop USB port.",
+        "Check the divider: with S1 wet, meter the GPIO5 wire to GND — expect about 3.4 V. Never more than 3.6 V.",
+    ]
+    for i, n in enumerate(notes):
+        s.text(40, my + 200 + i * 22, n, 12.5, weight="600" if i else "800")
+    s.save("breadboard.svg")
+
+
+if __name__ == "__main__":
+    main_board()
+    lid_board()
+    breadboard()
