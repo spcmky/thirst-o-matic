@@ -117,13 +117,19 @@ class Params:
     conn_h: float = 30            # hole centre above the floor
     weep_hole_d: float = 2.2
 
-    # Lid: 16x2 LCD (TC1602A, 80x36 PCB, holes 75x31) -- MEASURE bezel height
-    lcd_at: tuple = (62, 80)      # PCB centre, inner coords
-    lcd_holes: tuple = (75, 31)
-    lcd_window: tuple = (66, 17)  # viewing area + margin
-    lcd_bezel: tuple = (72, 25)   # black frame, sits in a 1 mm recess
-    lcd_bezel_h: float = 7.5      # PCB front to bezel front (MEASURE)
-    lcd_win_dy: float = 0         # window offset from PCB centre (MEASURE)
+    # Lid: 4.0" ST7796S + FT6336U module, landscape, pin header to the right (+X).
+    # Dimensions are best guesses from the listing -- MEASURE when it arrives.
+    lcd_at: tuple = (64, 78)       # PCB centre, inner coords
+    lcd_pcb: tuple = (108, 62)     # PCB outline (MEASURE)
+    lcd_holes: tuple = (101, 55)   # M3 hole spacing (MEASURE)
+    lcd_post_d: float = 4.0        # slim posts: holes sit right beside the glass
+    lcd_bezel: tuple = (92, 62)    # glass + touch panel outline, sits in a 1 mm recess (MEASURE)
+    lcd_window: tuple = (84.5, 56.7)  # 83.5 x 55.7 active area + 0.5 mm each side
+    lcd_bezel_h: float = 4.5       # PCB front to glass front (MEASURE)
+    lcd_win_dx: float = -1.0       # glass/window offset from PCB centre, away from the header (MEASURE)
+    lcd_win_dy: float = 0
+    name_dy: float = -42           # "THIRST-O-MATIC" below the screen
+    flake_at: tuple = (158, 106)   # snowflake above the status LED
 
     # Lid: LED + button on a small perfboard behind the lid
     led_d: float = 5.2
@@ -156,6 +162,10 @@ class Params:
     bucket_rim_drop: float = 20
     hanger_len: float = 150
     hanger_w: float = 24
+    # Tube anchor: push pin through a 1/4" hole drilled in the stand's top lip + velcro strap
+    anchor_hole: float = 6.35     # 1/4" drill
+    stand_lip_t: float = 3.0      # plastic lip thickness at the hole (MEASURE)
+    strap_w: float = 12           # velcro cable strap width
 
     # ---- derived
     @property
@@ -334,7 +344,7 @@ def make_lid(p: Params) -> Part:
     hx, hy = p.lcd_holes
     lcd_posts = [(lx + sx * hx / 2, ly + sy * hy / 2) for sx in (-1, 1) for sy in (-1, 1)]
     for x, y in lcd_posts:
-        lid += Pos(x, y, oh - post_h) * Cylinder(3, post_h + 0.01, align=CBOT)
+        lid += Pos(x, y, oh - post_h) * Cylinder(p.lcd_post_d / 2, post_h + 0.01, align=CBOT)
     for px, py in p.panel_posts:
         x, y = p.inner(px, py)
         lid += Pos(x, y, oh - p.panel_post_h) * Cylinder(3, p.panel_post_h + 0.01, align=CBOT)
@@ -349,9 +359,10 @@ def make_lid(p: Params) -> Part:
 
     # LCD bezel recess + window + post pilots
     bw, bh = p.lcd_bezel
-    lid -= Pos(lx, ly + p.lcd_win_dy, oh - 0.01) * Box(bw + 0.6, bh + 0.6, 1.0, align=CBOT)
+    wx, wy = lx + p.lcd_win_dx, ly + p.lcd_win_dy
+    lid -= Pos(wx, wy, oh - 0.01) * Box(bw + 0.6, bh + 0.6, 1.0, align=CBOT)
     ww, wh = p.lcd_window
-    lid -= Pos(lx, ly + p.lcd_win_dy, oh - 1) * Box(ww, wh, p.lid_t + 2, align=CBOT)
+    lid -= Pos(wx, wy, oh - 1) * Box(ww, wh, p.lid_t + 2, align=CBOT)
     for x, y in lcd_posts:
         lid -= Pos(x, y, oh - post_h - 1) * Cylinder(p.self_tap_d / 2, post_h, align=CBOT)
     for px, py in p.panel_posts:
@@ -363,15 +374,16 @@ def make_lid(p: Params) -> Part:
     lid -= Pos(*led, oh - 1) * Cylinder(p.led_d / 2, p.lid_t + 2, align=CBOT)
     lid -= Pos(*btn, oh - 1) * Cylinder(p.button_d / 2, p.lid_t + 2, align=CBOT)
     # Front bevels: clean edges on the window, LED and button
-    lid -= Pos(lx, ly + p.lcd_win_dy, top - 0.8) * extrude(Rectangle(ww, wh), amount=0.81, taper=-45)
+    lid -= Pos(wx, wy, top - 0.8) * extrude(Rectangle(ww, wh), amount=0.81, taper=-45)
     for (x, y), d in ((led, p.led_d), (btn, p.button_d)):
         lid -= lead_in_cone(x, y, top, d, 0.6)
 
     def face_at(x, y):
         return Plane(origin=(x, y, top), x_dir=(1, 0, 0), z_dir=(0, 0, 1))
 
-    lid -= engraving("THIRST-O-MATIC", 8, face_at(lx, ly - 34))
-    lid -= extrude(Plane.XY.offset(top - 0.6) * (Pos(lx, ly + 36) * snowflake(8)), amount=0.7)
+    lid -= engraving("THIRST-O-MATIC", 8, face_at(wx, ly + p.name_dy))
+    fx, fy = p.inner(*p.flake_at)
+    lid -= extrude(Plane.XY.offset(top - 0.6) * (Pos(fx, fy) * snowflake(8)), amount=0.7)
     lid -= engraving("STATUS", 3.4, face_at(led[0], led[1] + 7))
     lid -= engraving("TAP NEXT / HOLD RESET", 3.0, face_at(btn[0] - 4, btn[1] - 10))
     return lid
@@ -482,6 +494,29 @@ def make_probe_hanger(p: Params) -> Part:
         hanger -= Pos(-t - 1, w / 2 - 6.5, z) * Box(t + 2, 3.6, 1.8, align=MIN)
         hanger -= Pos(-t - 1, w / 2 + 2.9, z) * Box(t + 2, 3.6, 1.8, align=MIN)
     return hanger
+
+
+def make_tube_anchor(p: Params) -> Part:
+    """Push pin for a 1/4" hole in the tree stand's top lip. The head sits on the lip;
+    a velcro cable strap threads through both slots and wraps over the tube.
+    Prints head-down, pin up, no supports."""
+    head_t, hl, hw = 3.0, 30 + 2 * p.strap_w / 2, p.strap_w + 8
+    head = extrude(RectangleRounded(hl, hw, 4), amount=head_t)
+    head = chamfer(head.faces().sort_by(Axis.Z)[0].edges(), 0.6)        # bed side
+    slot_l, slot_w = p.strap_w + 1.5, 3.2
+    for sx in (-1, 1):
+        head -= Pos(sx * (hl / 2 - 6), 0, -1) * Box(slot_w, slot_l, head_t + 2, align=CBOT)
+
+    shank_d = p.anchor_hole - 0.35
+    grip = p.stand_lip_t + 0.3
+    barb_d, barb_h = p.anchor_hole + 1.2, 4.5
+    pin = Pos(0, 0, head_t) * Cylinder(shank_d / 2, grip, align=CBOT)
+    pin += Pos(0, 0, head_t + grip) * Cone(barb_d / 2, shank_d / 2 - 0.9, barb_h, align=CBOT)
+    pin += Pos(0, 0, head_t - 0.01) * Cone(shank_d / 2 + 1.5, shank_d / 2, 1.5, align=CBOT)  # root fillet
+    # Split so the barb squeezes through the hole, then springs out under the lip
+    slot = 1.8
+    pin -= Pos(0, 0, head_t + 1.2) * Box(slot, barb_d + 2, grip + barb_h, align=CBOT)
+    return head + pin
 
 
 def make_fit_test(p: Params) -> Part:
@@ -597,6 +632,7 @@ def main():
         "speaker_grille": make_speaker_grille(p),
         "tube_clip": make_tube_clip(p),
         "probe_hanger": make_probe_hanger(p),
+        "tube_anchor": make_tube_anchor(p),
         "fit_test": make_fit_test(p),
     }
     for name, shp in parts.items():

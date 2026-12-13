@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<!-- Mockup of the LVGL "Water" tab (480x320). The 7-day chart is a concept, not yet in firmware. -->
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { width: 480px; height: 320px; background: #0B1220; color: #E2E8F0;
+         font-family: Montserrat, "Helvetica Neue", Arial, sans-serif; overflow: hidden; position: relative; }
+  .bar { position: absolute; left: 10px; top: 10px; width: 72px; height: 236px; background: #1E293B; border-radius: 14px; overflow: hidden; }
+  .fill { position: absolute; bottom: 0; width: 100%; height: 68%; border-radius: 14px;
+          background: linear-gradient(180deg, #60A5FA, #2563EB); }
+  .fill::before { content: ""; position: absolute; top: 6px; left: 10px; right: 10px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.35); }
+  .pct { position: absolute; left: 102px; top: 2px; font-size: 52px; font-weight: 700; color: #93C5FD; }
+  .lbl { position: absolute; left: 104px; top: 66px; font-size: 15px; color: #94A3B8; letter-spacing: 2px; }
+  .left { position: absolute; left: 104px; top: 90px; font-size: 18px; }
+  .card { position: absolute; left: 276px; top: 10px; width: 192px; height: 110px; background: #15803D; border-radius: 14px; padding: 10px 12px; }
+  .card .t { font-size: 14px; color: #DCFCE7; letter-spacing: 1px; }
+  .card .v { position: absolute; bottom: 8px; left: 12px; font-size: 40px; font-weight: 700; color: #fff; }
+  .card .tree { position: absolute; right: 12px; bottom: 10px; font-size: 44px; }
+  .state { position: absolute; left: 276px; top: 134px; font-size: 20px; color: #A7F3D0; }
+  .today { position: absolute; left: 104px; top: 180px; font-size: 16px; color: #CBD5E1; }
+  .spark { position: absolute; left: 104px; top: 206px; width: 364px; height: 40px; }
+  .tabs { position: absolute; left: 0; right: 0; bottom: 0; height: 44px; background: #111827; display: flex; }
+  .tabs div { flex: 1; text-align: center; line-height: 44px; font-size: 16px; color: #94A3B8; }
+  .tabs .on { color: #fff; border-bottom: 3px solid #3B82F6; }
+</style>
+</head>
+<body>
+  <div class="bar"><div class="fill"></div></div>
+  <div class="pct">68%</div>
+  <div class="lbl">BUCKET</div>
+  <div class="left">10.2 L left</div>
+  <div class="card"><div class="t">TREE STAND</div><div class="v">FULL</div><div class="tree">🎄</div></div>
+  <div class="state">● Idle - all good</div>
+  <div class="today">Today: 640 mL in 4 runs</div>
+  <svg class="spark" viewBox="0 0 364 40">
+    <g fill="#3B82F6">
+      <rect x="2" y="22" width="20" height="18" rx="3"/><rect x="28" y="14" width="20" height="26" rx="3"/>
+      <rect x="54" y="26" width="20" height="14" rx="3"/><rect x="80" y="8" width="20" height="32" rx="3"/>
+      <rect x="106" y="18" width="20" height="22" rx="3"/><rect x="132" y="12" width="20" height="28" rx="3"/>
+      <rect x="158" y="24" width="20" height="16" rx="3" fill="#60A5FA"/>
+    </g>
+    <text x="190" y="28" fill="#64748B" font-size="13" font-family="Arial">mL / day, last 7 days</text>
+  </svg>
+  <div class="tabs"><div class="on">Water</div><div>Controls</div><div>Status</div></div>
+</body>
+</html>
