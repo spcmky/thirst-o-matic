@@ -2,7 +2,7 @@
 
 Reference designators (U1, K1, S1, ...) match [the wiring schematic](diagrams/wiring-schematic.svg). If this page and the schematic disagree, the schematic wins.
 
-Most of the build is already on hand. The rest was ordered on Dec 12, 2026 and arrives Dec 14–15.
+Most of the build is already on hand. The rest was ordered on Dec 12, 2026; ten items arrived Dec 14 and the rest are due Dec 15.
 
 ## Already owned
 
@@ -45,34 +45,34 @@ Most of the build is already on hand. The rest was ordered on Dec 12, 2026 and a
 - Soldering iron, wire strippers, multimeter
 - Bambu A1. Filament: Bambu PLA Matte ordered direct from Bambu (2× Charcoal, 2× Ivory White, 1× Scarlet Red, 1× Grass Green; 3–6 day processing). Colourway: Grass Green box, Ivory lid, Scarlet accents and speaker box.
 
-## Ordered Dec 12, 2026 (Amazon, arriving Dec 14–15)
+## Arrived Dec 14, 2026
 
 | Ref | Part | Used for |
 |---|---|---|
-| S2 | CQRobot non-contact level sensor #2 (ASIN B07ZMHJ6NN) | Bucket empty/water (on/off only), stuck to the outside of the bucket. Drives the REFILL BUCKET alert and the bucket gauge's empty and refill detection. |
-| J1–J5 | Lsgoodcare GX12 kit, 60 pc, 2–6 pin | Panel connectors: 2× 2-pin pairs (J1, J4) and 3× 3-pin pairs (J2, J3, J5). J4 also needs a socket on the speaker box. |
-| F1 | Inline ATC blade fuse holder + 2 A fuses | 12 V input, right after J0. Keep spare 2 A fuses (D2 blows F1 if the plug is reversed). |
 | J0 | 5.5×2.1 threaded panel DC jacks with pigtails + caps (6) | 12 V input on the box wall |
-| DSP1 | Hosyond 4.0" 320x480 TFT, ST7796S (SPI) + FT6336U capacitive touch (I2C 0x38), ~$20.99, arrives Dec 14 | Lid display. Onboard 3.3 V regulator, LVC245 level shifter, backlight transistor, microSD slot (unused). Runs from +5V; backlight ~103 mA. TN panel, best viewed from 12 o'clock (above). |
-| — | 2N2222A NPN transistors (200) | **Not used (spare).** Was the LCD backlight switch (Q1). The touchscreen has its own. |
 | C2, C3 | Xuansn 320-pc electrolytic capacitor kit | C2 = 1000 µF 25 V (pump rail), C3 = 470 µF 25 V (logic rail). Both are in the kit (10 pcs each). |
+| D2 | 1N5822 Schottky diode, 3 A (pack) | Reverse-polarity crowbar across the 12 V input after F1. Stripe to +12 V. A reversed plug blows F1 instead of the bucks. |
+| — | 2N2222A NPN transistors (200) | **Not used (spare).** Was the LCD backlight switch (Q1). The touchscreen has its own. |
 | — | Rindion 32-pc double-sided perfboard kit | 5×7 cm main board (dividers). 4×6 cm lid board (LED1, SW1). |
-| — | 68-pc PCB screw terminal kit (2.54 / 5.08 mm) | Blue 5.08 mm terminals for power wiring |
 | — | 22 AWG 3-conductor cable | Sensor runs (J2, J3, J5) |
 | — | 20 AWG 2-conductor cable | Pump (J1) and speaker (J4) runs |
 | — | M3 heat-set inserts | Box, standoffs, speaker box (see counts below) |
 | — | M3 screws | Lid, boards, module clamps, driver |
 | — | Heat shrink assortment | Every solder joint and cable end |
-| — | 63/37 rosin-core solder, 0.8 mm | |
-| — | Flux pen | GX12 solder cups, perfboard |
 
-## Ordered Dec 12, 2026 (later)
+## Still on order (ordered Dec 12, 2026)
 
 | Ref | Part | Used for |
 |---|---|---|
-| M1 (new) | 4-pack DC 3–5 V brushless mini submersible pumps + 2× 1 m vinyl tubing, $10.59, arriving ~Dec 14 | Replaces last year's pump; spares. 0.18 A, lift 40–110 cm, outlet 7.5 mm OD (fits ~6 mm ID tubing). Calibrate 'Pump flow rate' with the tube going over the bucket rim. |
+| DSP1 | Hosyond 4.0" 320x480 TFT, ST7796S (SPI) + FT6336U capacitive touch (I2C 0x38), ~$20.99 | Lid display. Onboard 3.3 V regulator, LVC245 level shifter, backlight transistor, microSD slot (unused). Runs from +5V; backlight ~103 mA. TN panel, best viewed from 12 o'clock (above). |
+| S2 | CQRobot non-contact level sensor #2 (ASIN B07ZMHJ6NN) | Bucket empty/water (on/off only), stuck to the outside of the bucket. Drives the REFILL BUCKET alert and the bucket gauge's empty and refill detection. |
+| M1 (new) | 4-pack DC 3–5 V brushless mini submersible pumps + 2× 1 m vinyl tubing, $10.59 | Replaces last year's pump; spares. 0.18 A, lift 40–110 cm, outlet 7.5 mm OD (fits ~6 mm ID tubing). Calibrate 'Pump flow rate' with the tube going over the bucket rim. |
+| J1–J5 | Lsgoodcare GX12 kit, 60 pc, 2–6 pin | Panel connectors: 2× 2-pin pairs (J1, J4) and 3× 3-pin pairs (J2, J3, J5). J4 also needs a socket on the speaker box. |
+| F1 | Inline ATC blade fuse holder + 2 A fuses | 12 V input, right after J0. Keep spare 2 A fuses (D2 blows F1 if the plug is reversed). |
 | LS1 leads | Insulated female quick-disconnects, 2.8 mm + 4.8 mm | Speaker tabs are two sizes (polarity keyed). Crimp onto 18–22 AWG speaker cable. Amp end uses the green screw terminal that ships with each MAX98357A. |
-| D2 | 1N5822 Schottky diode, 3 A (pack), ordered Dec 12 | Reverse-polarity crowbar across the 12 V input after F1. Stripe to +12 V. A reversed plug blows F1 instead of the bucks. |
+| — | 68-pc PCB screw terminal kit (2.54 / 5.08 mm) | Blue 5.08 mm terminals for power wiring. Amazon says delayed to Dec 15. |
+| — | 63/37 rosin-core solder, 0.8 mm | |
+| — | Flux pen | GX12 solder cups, perfboard |
 
 ## Connectors at a glance
 
