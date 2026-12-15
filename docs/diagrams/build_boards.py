@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Board layouts: breadboard test rig, main perfboard, lid perfboard.
 
-Writes breadboard.svg, perfboard-main.svg, perfboard-lid.svg next to this file.
+Writes breadboard.svg, perfboard-main.svg, perfboard-lid.svg, s3-hookup.svg next to this file.
 Perfboard layouts are checked so that no hole carries two different nets, and different
 nets only sit in neighbouring holes when both are pins of one part.
 """
@@ -549,7 +549,142 @@ def breadboard():
     s.save("breadboard.svg")
 
 
+# --------------------------------------------------------------------------- S3 hookup
+
+# ESP32-S3-DevKitC-1 header order, top (antenna end) to bottom (USB end). The Lonely Binary board
+# uses this pinout; its screw-terminal breakout is ASSUMED to follow the same order (check the labels).
+S3_LEFT = ["3V3", "3V3", "RST", "4", "5", "6", "7", "15", "16", "17", "18", "8", "3", "46",
+           "9", "10", "11", "12", "13", "14", "5V", "GND"]
+S3_RIGHT = ["GND", "TX", "RX", "1", "2", "42", "41", "40", "39", "38", "37", "36", "35", "0",
+            "45", "48", "47", "21", "20", "19", "GND", "GND"]
+
+# Display header, pin 1 first, as printed on the module (check the silkscreen).
+DSP_PINS = [("VCC", "5V", "5v"), ("GND", "GND", "gnd"), ("LCD_CS", "10", "s2"), ("LCD_RST", "8", "s2"),
+            ("LCD_RS", "9", "s2"), ("SDI(MOSI)", "11", "s2"), ("SCK", "12", "s2"), ("LED", "14", "led"),
+            ("SDO(MISO)", None, None), ("CTP_SCL", "18", "btn"), ("CTP_RST", "21", "btn"),
+            ("CTP_SDA", "17", "btn"), ("CTP_INT", None, None), ("SD_CS", None, None)]
+
+
+def s3_hookup():
+    W, H = 1560, 1660
+    s = Svg(W, H)
+    s.text(40, 44, "ESP32-S3 hookup — where every wire lands", 24, weight="800")
+    s.text(40, 70, "The S3 plugs into its screw-terminal breakout (top-left of the box, see box-layout.svg). "
+                   "Nothing is soldered to it: every wire goes under a screw.", 13, color="#475569")
+    s.text(40, 90, "Screw order below is the ESP32-S3-DevKitC-1 header order. Check it against the labels printed "
+                   "by each screw on YOUR breakout before wiring.", 13, weight="700", color="#b45309")
+
+    # what lands on each screw: (side, label) -> [(text, net)]
+    disp = {g: (n, i + 1) for i, (n, g, _) in enumerate(DSP_PINS) if g}
+    land = {
+        ("L", "3V3", 0): [("J5 LEAK pin 1 (probe power)", "o2")],
+        ("L", "4"): [("Relay IN", "pump")],
+        ("L", "5"): [("Main board T4 left (C16)", "s1")],
+        ("L", "6"): [("Main board T4 right (C18)", "s2")],
+        ("L", "7"): [("J5 LEAK pin 3 (probe OUT)", "o2"), ("R5 100k → any GND screw (pigtail)", "gnd")],
+        ("L", "15"): [("LID board T7 LED (J2)", "led")],
+        ("L", "16"): [("LID board T7 BTN (H2)", "btn")],
+        ("L", "5V"): [("Main board T2 +5V (C6)", "5v"), ("LID display pin 1 VCC", "5v"),
+                      ("R8 10k → GPIO1 (pigtail)", "5v")],
+        ("L", "GND", 21): [("Main board T2 GND (C8)", "gnd"), ("LID display pin 2 GND", "gnd")],
+        ("R", "GND", 0): [("J5 LEAK pin 2", "gnd"), ("LID board T7 GND (I2)", "gnd")],
+        ("R", "1"): [("R8 + R9 junction (5 V monitor)", "o1")],
+        ("R", "40"): [("Amp DIN", "i2s")],
+        ("R", "39"): [("Amp LRC", "i2s")],
+        ("R", "38"): [("Amp BCLK", "i2s")],
+        ("R", "GND", 20): [("R9 10k → GPIO1 (pigtail)", "gnd")],
+    }
+    for g, (n, i) in disp.items():
+        if g in ("5V", "GND"):
+            continue
+        side = "R" if g == "21" else "L"
+        land[(side, g)] = [(f"LID display pin {i} {n}", "btn" if n.startswith("CTP") else
+                            "led" if n == "LED" else "s2")]
+
+    # key every entry by (side, screw index)
+    def idx(k):
+        pins = S3_LEFT if k[0] == "L" else S3_RIGHT
+        return (k[0], k[2] if len(k) == 3 else pins.index(k[1]))
+    land = {idx(k): v for k, v in land.items()}
+
+    bx0, bx1, by0 = 600, 960, 140
+    pitch = 46
+    by1 = by0 + 40 + 22 * pitch
+    s.rect(bx0, by0, bx1 - bx0, by1 - by0, fill="#1e3a8a", stroke="#0f172a", sw=2, rx=10, op=0.92)
+    s.text((bx0 + bx1) / 2, by0 + 24, "U1 screw-terminal breakout", 13, "middle", "800", "#ffffff")
+    # the S3 itself, plugged in the middle
+    s.rect(bx0 + 95, by0 + 50, bx1 - bx0 - 190, 22 * pitch - 30, fill="#111827", stroke="#64748b", sw=1.5, rx=6)
+    s.rect(bx0 + 120, by0 + 56, bx1 - bx0 - 240, 70, fill="#9ca3af", rx=3)
+    s.text((bx0 + bx1) / 2, by0 + 96, "antenna end", 11, "middle", "700", "#111827")
+    s.text((bx0 + bx1) / 2, by0 + 22 * pitch / 2 + 40, "ESP32-S3", 18, "middle", "800", "#e5e7eb")
+    s.text((bx0 + bx1) / 2, by0 + 22 * pitch / 2 + 62, "plugs in,", 12, "middle", "600", "#cbd5e1")
+    s.text((bx0 + bx1) / 2, by0 + 22 * pitch / 2 + 78, "never soldered", 12, "middle", "600", "#cbd5e1")
+    s.rect((bx0 + bx1) / 2 - 22, by1 - 46, 44, 26, fill="#9ca3af", rx=3)
+    s.text((bx0 + bx1) / 2, by1 - 6, "USB end", 11, "middle", "700", "#ffffff")
+
+    def screw_label(name):
+        return name if not name.isdigit() else f"GPIO{name}"
+
+    for side, pins, sx in (("L", S3_LEFT, bx0 + 22), ("R", S3_RIGHT, bx1 - 22)):
+        for i, name in enumerate(pins):
+            y = by0 + 60 + i * pitch
+            used = land.get((side, i))
+            s.rect(sx - 13, y - 13, 26, 26, fill="#3b82f6" if used else "#475569", stroke="#0f172a", sw=1, rx=3)
+            s.circle(sx, y, 7, fill="#e2e8f0", stroke="#0f172a", sw=1)
+            s.line([(sx - 4, y - 4), (sx + 4, y + 4)], "#0f172a", w=1.5)
+            lx = sx + 20 if side == "L" else sx - 20
+            s.text(lx, y + 4, screw_label(name), 11.5, "start" if side == "L" else "end",
+                   "800" if used else "500", "#ffffff" if used else "#94a3b8", mono=True)
+            if not used:
+                continue
+            for j, (txt, net) in enumerate(used):
+                yy = y + (j - (len(used) - 1) / 2) * 15
+                if side == "L":
+                    ex = 330
+                    s.line([(sx - 13, y), (sx - 40, y), (sx - 40, yy), (ex, yy)], COL[net], w=3.5)
+                    s.text(ex - 6, yy + 4, txt, 11.5, "end", "700", COL[net])
+                else:
+                    ex = 1230
+                    s.line([(sx + 13, y), (sx + 40, y), (sx + 40, yy), (ex, yy)], COL[net], w=3.5)
+                    s.text(ex + 6, yy + 4, txt, 11.5, "start", "700", COL[net])
+
+    # Display header, as a standalone table on the right
+    tx, ty = 1120, by1 + 70
+    s.rect(tx - 20, ty - 40, 380, 40 + 14 * 26 + 70, fill="#f0fdfa", stroke="#0d9488", sw=2, rx=10)
+    s.text(tx, ty - 14, "Display header (on the LID) → S3 screw", 14, weight="800", color="#0f766e")
+    for i, (name, g, net) in enumerate(DSP_PINS):
+        y = ty + 12 + i * 26
+        s.rect(tx, y - 10, 20, 20, fill="#fbbf24" if g else "#e2e8f0", stroke="#92400e", sw=1, rx=2)
+        s.text(tx + 10, y + 4, str(i + 1), 10, "middle", "800", "#0f172a", mono=True)
+        s.text(tx + 30, y + 4, name, 12, "start", "700", "#0f172a", mono=True)
+        s.text(tx + 150, y + 4, ("→ " + screw_label(g)) if g else "leave empty", 12, "start",
+               "700" if g else "400", COL[net] if g else "#94a3b8", mono=bool(g))
+    s.text(tx, ty + 14 * 26 + 12, "11 wires. Dupont female on the display pins,", 11.5, weight="600")
+    s.text(tx, ty + 14 * 26 + 28, "bare tinned end under the S3 screw. Pin names", 11.5, weight="600")
+    s.text(tx, ty + 14 * 26 + 44, "are printed by the header: go by the names.", 11.5, weight="600")
+
+    # How it talks to the screen
+    hx, hy = 40, by1 + 40
+    s.text(hx, hy, "How the S3 talks to the screen", 15, weight="800")
+    rows = [
+        ("Picture (SPI)", "s2", "GPIO12 SCK clock, GPIO11 MOSI data, GPIO10 CS select, GPIO9 RS data/command, GPIO8 reset."),
+        ("Touch (I²C)", "btn", "GPIO17 SDA, GPIO18 SCL: the touch chip at address 0x38 reports finger positions. GPIO21 resets it."),
+        ("Backlight", "led", "GPIO14 dims the backlight (PWM). Power: 5V + GND; the module makes its own 3.3 V."),
+    ]
+    for i, (a, net, b) in enumerate(rows):
+        y = hy + 26 + i * 22
+        s.line([(hx, y - 4), (hx + 26, y - 4)], COL[net], w=7)
+        s.text(hx + 36, y, a, 12.5, weight="800")
+        s.text(hx + 160, y, b, 12.5)
+    ny = hy + 26 + len(rows) * 22 + 16
+    s.text(hx, ny, "R5, R8, R9 (pigtails): their two screws are too far apart for bare legs. Solder a short wire to the", 12.5,
+           weight="700", color="#b45309")
+    s.text(hx, ny + 18, "far leg, heat-shrink the joint, screw it down. R8 and R9 join at one end; one wire from that joint "
+           "goes to GPIO1.", 12.5, weight="700", color="#b45309")
+    s.save("s3-hookup.svg")
+
 if __name__ == "__main__":
     main_board()
     lid_board()
     breadboard()
+    s3_hookup()

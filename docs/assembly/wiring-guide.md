@@ -23,10 +23,29 @@ Short answer: you solder parts to **only two perfboards**. You don't solder anyt
 | K1 relay module | 4 standoffs | No. Wires go to its own terminals |
 | U2 / U3 MP1584 bucks, U4 MAX98357A amp | Held by printed clamps | No. Wires go to their own pads/terminals |
 | DSP1 touchscreen | 4 posts in the lid | No. 14-pin header, Dupont leads |
-| R5, R8, R9 | Legs go straight under S3 breakout screws | No |
+| R5, R8, R9 | Under S3 breakout screws, with short soldered wire pigtails where the legs won't reach | No |
 | D1 | Soldered across the J1 GX12 solder cups | No |
 | C2 | Soldered on U2's OUT+ / OUT− pads | No |
 | D2 | Soldered into the 12 V input splice after F1 | No |
+
+### How many boards
+
+**8 boards** in the controller:
+
+- **2 perfboards you solder:** the main board (5×7 cm) and the lid board (4×6 cm).
+- **6 ready-made boards you only wire to:** U1 ESP32-S3 on its screw-terminal breakout, K1 relay, U2 and U3 MP1584 bucks, U4 MAX98357A amp, DSP1 touchscreen.
+- The only soldering on ready-made boards is to the pads on the bucks and the amp.
+
+### In the box vs on the lid
+
+| Where | What |
+|---|---|
+| Box floor | U1 S3 breakout (top-left, see [box-layout.svg](box-layout.svg)), main board, K1 relay, U2, U3, U4, panel connectors J0–J5 on the bottom wall |
+| Lid (underside) | DSP1 touchscreen on 4 posts (**M3×4 only**), lid board on 2 posts (M3×8) with the button and LED, printed button cap |
+
+- Only wires cross from box to lid: **11 display wires (W12)** and **3 lid-board wires (W11)**.
+- Leave a slack loop in both so the lid can open.
+- The display end uses Dupont female plugs, so the lid can be unplugged.
 
 ### Spare perfboards: practise first
 
@@ -177,7 +196,66 @@ Diagram: [perfboard-lid.svg](../diagrams/perfboard-lid.svg)
 
 ---
 
-## Part 4: Every wire in the box
+## Part 4: The ESP32-S3: where it is and how it talks to the screen
+
+Diagram: [s3-hookup.svg](../diagrams/s3-hookup.svg)
+
+![ESP32-S3 hookup: every screw on the breakout and what lands on it](../diagrams/s3-hookup.svg)
+
+### Where it is
+
+- The S3 plugs into its screw-terminal breakout.
+- The breakout screws to 4 standoffs at the **top-left of the box floor**.
+- **Never solder the S3.** Every wire goes under a breakout screw.
+
+### Screw order
+
+The diagram draws the screws in ESP32-S3-DevKitC-1 header order: antenna end at the top, USB end at the bottom.
+
+| Column | Top → bottom |
+|---|---|
+| Left | 3V3, 3V3, RST, GPIO4, 5, 6, 7, 15, 16, 17, 18, 8, 3, 46, 9, 10, 11, 12, 13, 14, 5V, GND |
+| Right | GND, TX, RX, GPIO1, 2, 42, 41, 40, 39, 38, 37, 36, 35, 0, 45, 48, 47, 21, 20, 19, GND, GND |
+
+> This order is an **assumption** until it's checked against the real breakout. Go by the label printed next to each screw.
+
+### How it talks to the screen
+
+The screen does three separate jobs, each on its own set of wires:
+
+| Job | Bus | S3 pins |
+|---|---|---|
+| Drawing the picture | SPI | GPIO12 SCK (clock), GPIO11 MOSI (data), GPIO10 CS (chip select), GPIO9 RS (data/command), GPIO8 reset |
+| Reading touches | I²C | GPIO17 SDA, GPIO18 SCL to the touch chip (FT6336U, address 0x38). GPIO21 resets it. |
+| Backlight | PWM | GPIO14 dims it |
+
+- **Power:** display VCC to the S3 **5V** screw, GND to an S3 GND screw.
+- The module makes its own 3.3 V.
+
+### Display header (W12)
+
+Pin 1 first, as printed next to the header. If the order on your module differs, go by the printed names.
+
+| DSP1 pin | Name | S3 breakout screw |
+|---|---|---|
+| 1 | VCC | 5V |
+| 2 | GND | GND |
+| 3 | LCD_CS | GPIO10 |
+| 4 | LCD_RST | GPIO8 |
+| 5 | LCD_RS | GPIO9 |
+| 6 | SDI (MOSI) | GPIO11 |
+| 7 | SCK | GPIO12 |
+| 8 | LED | GPIO14 |
+| 9 | SDO (MISO) | Leave empty |
+| 10 | CTP_SCL | GPIO18 |
+| 11 | CTP_RST | GPIO21 |
+| 12 | CTP_SDA | GPIO17 |
+| 13 | CTP_INT | Leave empty |
+| 14 | SD_CS | Leave empty |
+
+---
+
+## Part 5: Every wire in the box
 
 ### Wire types and prep
 
@@ -188,7 +266,8 @@ Diagram: [perfboard-lid.svg](../diagrams/perfboard-lid.svg)
 | Display header | Dupont female ends, so the lid unplugs |
 
 - **Screw terminals:** strip 6–7 mm. Twist the strands and tin them lightly, or crimp on a ferrule.
-- **Two wires (or legs) on one S3 breakout screw:** twist them together first, then clamp.
+- **Two wires (or a wire and a leg) on one S3 breakout screw:** twist them together first, then clamp. Example: R5's leg and the J5 pin 3 wire on GPIO7.
+- **Pigtails:** where a resistor leg won't reach its screw, solder on a short wire and heat-shrink the joint (see W6, W7).
 
 ### Before any power wiring
 
@@ -221,32 +300,15 @@ Numbered W1–W12 so they don't get mixed up with sensors S1/S2 or the S3 board.
 | W3 | J2 STAND pin 1 / 2 / 3 | T5 +5V (P3) / GND (P7) / OUT (P5) | |
 | W4 | J3 BUCKET pin 1 / 2 / 3 | T6 +5V (P21) / GND (P17) / OUT (P19) | |
 | W5 | J5 LEAK pin 1 / 2 / 3 | S3 **3V3** / GND / GPIO7 | 3V3, **not** 5V |
-| W6 | R5 100k | Across S3 GPIO7 and GND screws | |
-| W7 | R8 10k, R9 10k | R8: S3 5V screw → GPIO1 screw. R9: GPIO1 → GND. | Two legs share the GPIO1 screw |
+| W6 | R5 100k | One leg under the S3 GPIO7 screw (shared with J5 pin 3). Other leg: solder on a short wire, heat-shrink the joint, screw the wire under a GND screw. | GPIO7 is near the top-left, GND at the bottom: too far for bare legs |
+| W7 | R8 10k, R9 10k | Solder one leg of R8 and one leg of R9 together, plus a wire from that joint to the GPIO1 screw. Heat-shrink. R8's free leg (or a wire soldered to it) → 5V screw. R9's free leg (or a wire) → GND screw. | 5V is bottom-left, GPIO1 top-right: too far for bare legs |
 | W8 | S3 GPIO4 | Relay IN | |
 | W9 | S3 GPIO38 / 39 / 40 | Amp BCLK / LRC / DIN | Amp SD and GAIN left empty |
 | W10 | Amp green terminal + / − | J4 pin 1 / pin 2 | |
 | W11 | Lid T7 BTN / GND / LED | S3 GPIO16 / GND / GPIO15 | Leave a slack loop |
-| W12 | DSP1 header | S3 screws (see table below) | Dupont female on the display, bare end into the S3 screw. Leave a slack loop. |
+| W12 | DSP1 header | S3 screws (see [Display header (W12)](#display-header-w12)) | Dupont female on the display, bare end into the S3 screw. Leave a slack loop. |
 
 The slack loops on W11 and W12 let the lid open without pulling on anything.
-
-### Display header (W12)
-
-| DSP1 pin | S3 breakout screw |
-|---|---|
-| VCC | 5V |
-| GND | GND |
-| LCD_CS | GPIO10 |
-| LCD_RST | GPIO8 |
-| LCD_RS | GPIO9 |
-| SDI (MOSI) | GPIO11 |
-| SCK | GPIO12 |
-| LED | GPIO14 |
-| CTP_SCL | GPIO18 |
-| CTP_SDA | GPIO17 |
-| CTP_RST | GPIO21 |
-| SDO, CTP_INT, SD_CS | Not connected |
 
 ### Panel connectors (GX12 solder cups)
 
@@ -274,7 +336,7 @@ Cable-side plugs:
 
 ---
 
-## Part 5: Before first power
+## Part 6: Before first power
 
 1. **Brick polarity:** confirm which J0 pigtail is + with the meter.
 2. **Bucks:** both U2 and U3 read 5.1 V with nothing connected.
@@ -291,5 +353,6 @@ Then follow step 13, "First power-up", in [assembly.html](assembly.html).
 > **Pending: being measured by the builder.** Don't treat these as final.
 >
 > - **S3 breakout screw labels:** the exact labels, and how many 5V, GND and 3V3 screws there are. If there are too few GND screws, join GND wires with a twist + ferrule, or take the lid ground from main board T2 GND.
+> - **S3 screw order:** the order in [s3-hookup.svg](../diagrams/s3-hookup.svg) is the DevKitC-1 header order. Confirm with a photo of the breakout's labels.
 > - **Relay module input labels:** these vary between modules (VCC or DC+, GND or DC−, IN).
 > - **Blue 5.08 mm terminal pins:** whether they fit the perfboard holes.
