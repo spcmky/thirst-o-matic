@@ -215,7 +215,7 @@ STEPS = [
         "Label them: <b>U2 = pump rail</b>, <b>U3 = logic rail</b>. A buck straight out of the bag can be at 20 V+.",
     ]),
     ("Solder the two perfboards", "docs/diagrams/perfboard-main.svg", [
-        "Follow <b>perfboard-main.svg</b> and <b>perfboard-lid.svg</b> hole by hole.",
+        "Follow <b>wiring-guide.md</b> with <b>perfboard-main.svg</b> and <b>perfboard-lid.svg</b>, hole by hole.",
         "Beep-test: +5V to GND must <b>not</b> beep.",
     ]),
     ("Panel connectors", "enclosure/previews/box-connectors.png", [
@@ -237,7 +237,7 @@ STEPS = [
         "20–22 AWG for power. Blue 5.08 mm screw terminals; ferrules or tinned ends.",
     ]),
     ("Signal wiring", None, [
-        "Main board T2 → S3 5V / GND.  T3 → amp VIN / GND.  T4 → <b>GPIO5</b> (top), <b>GPIO6</b> (bottom).",
+        "Main board T2 → S3 5V / GND.  T3 → amp VIN / GND.  T4 → <b>GPIO5</b> (left), <b>GPIO6</b> (right). Every wire: <b>wiring-guide.md</b>.",
         "J2 STAND → T5, J3 BUCKET → T6 (brown +5V, yellow OUT, blue GND).",
         "J5 LEAK straight to the S3: pin 1 → <b>3V3</b> (not 5V), 2 → GND, 3 → <b>GPIO7</b>. <b>R5 100k</b> from GPIO7 to GND at the S3 terminal.",
         "5 V monitor at the S3 terminal: <b>R8 10k</b> from 5V to <b>GPIO1</b>, <b>R9 10k</b> from GPIO1 to GND.",
