@@ -2,7 +2,7 @@
 
 Reference designators (U1, K1, S1, ...) match [the wiring schematic](diagrams/wiring-schematic.svg). If this page and the schematic disagree, the schematic wins.
 
-Most of the build is already on hand. The rest was ordered on Dec 12, 2026; ten items arrived Dec 14 and the rest are due Dec 15.
+Most of the build is already on hand. The rest was ordered Dec 12, 2026 (most arrived Dec 14–15). The GX12 kit was ordered Dec 15, due Dec 17.
 
 ## Already owned
 
@@ -43,6 +43,7 @@ Most of the build is already on hand. The rest was ordered on Dec 12, 2026; ten 
 - Qibaok Qi-28BMA ratchet crimper (26–20 AWG)
 - Qibaok JST-XH kit and Qibaok Dupont kit
 - Soldering iron, wire strippers, multimeter
+- 63/37 (Sn63/Pb37) rosin-core solder, 0.8 mm, 1.8% flux
 - Bambu A1. Filament: Bambu PLA Matte ordered direct from Bambu (2× Charcoal, 2× Ivory White, 1× Scarlet Red, 1× Grass Green; 3–6 day processing). Colourway: Grass Green box, Ivory lid, Scarlet accents and speaker box.
 
 ## Arrived Dec 14, 2026
@@ -60,19 +61,23 @@ Most of the build is already on hand. The rest was ordered on Dec 12, 2026; ten 
 | — | M3 screws | Lid, boards, module clamps, driver |
 | — | Heat shrink assortment | Every solder joint and cable end |
 
-## Still on order (ordered Dec 12, 2026)
+## Arrived Dec 15, 2026
 
 | Ref | Part | Used for |
 |---|---|---|
 | DSP1 | Hosyond 4.0" 320x480 TFT, ST7796S (SPI) + FT6336U capacitive touch (I2C 0x38), ~$20.99 | Lid display. Onboard 3.3 V regulator, LVC245 level shifter, backlight transistor, microSD slot (unused). Runs from +5V; backlight ~103 mA. TN panel, best viewed from 12 o'clock (above). |
-| S2 | CQRobot non-contact level sensor #2 (ASIN B07ZMHJ6NN) | Bucket empty/water (on/off only), stuck to the outside of the bucket. Drives the REFILL BUCKET alert and the bucket gauge's empty and refill detection. |
-| M1 (new) | 4-pack DC 3–5 V brushless mini submersible pumps + 2× 1 m vinyl tubing, $10.59 | Replaces last year's pump; spares. 0.18 A, lift 40–110 cm, outlet 7.5 mm OD (fits ~6 mm ID tubing). Calibrate 'Pump flow rate' with the tube going over the bucket rim. |
-| J1–J5 | Lsgoodcare GX12 kit, 60 pc, 2–6 pin | Panel connectors: 2× 2-pin pairs (J1, J4) and 3× 3-pin pairs (J2, J3, J5). J4 also needs a socket on the speaker box. |
 | F1 | Inline ATC blade fuse holder + 2 A fuses | 12 V input, right after J0. Keep spare 2 A fuses (D2 blows F1 if the plug is reversed). |
-| LS1 leads | Insulated female quick-disconnects, 2.8 mm + 4.8 mm | Speaker tabs are two sizes (polarity keyed). Crimp onto 18–22 AWG speaker cable. Amp end uses the green screw terminal that ships with each MAX98357A. |
-| — | 68-pc PCB screw terminal kit (2.54 / 5.08 mm) | Blue 5.08 mm terminals for power wiring. Amazon says delayed to Dec 15. |
-| — | 63/37 rosin-core solder, 0.8 mm | |
+| — | 68-pc PCB screw terminal kit (2.54 / 5.08 mm) | Blue 5.08 mm terminals for power wiring. |
 | — | Flux pen | GX12 solder cups, perfboard |
+| M1 (new) | 4-pack DC 3–5 V brushless mini submersible pumps + 2× 1 m vinyl tubing, $10.59 | Replaces last year's pump; spares. 0.18 A, lift 40–110 cm, outlet 7.5 mm OD (fits ~6 mm ID tubing). Calibrate 'Pump flow rate' with the tube going over the bucket rim. |
+| LS1 leads | Insulated female quick-disconnects, 2.8 mm + 4.8 mm | Speaker tabs are two sizes (polarity keyed). Crimp onto 18–22 AWG speaker cable. Amp end uses the green screw terminal that ships with each MAX98357A. |
+
+## Still on order
+
+| Ref | Part | Used for |
+|---|---|---|
+| J1–J5 | GX12 (M12 thread) aviation connector kit with 2-pin and 3-pin pairs. Each pair is a panel-mount female socket + a male cable plug. Need at least 3× 2-pin pairs and 3× 3-pin pairs. A common "2–6 pin, 5 pairs each" kit covers it. | Panel connectors: 2-pin J1 (pump), J4 (speaker, plus a 2nd pair for the speaker box end); 3-pin J2, J3, J5. Not GX16: the box holes are sized for 12 mm threads. Ordered Dec 15, due Thu Dec 17. |
+| S2 | CQRobot non-contact level sensor #2 (ASIN B07ZMHJ6NN) | Bucket empty/water (on/off only), stuck to the outside of the bucket. Drives the REFILL BUCKET alert and the bucket gauge's empty and refill detection. |
 
 ## Connectors at a glance
 
@@ -115,17 +120,17 @@ If you don't want inserts, set `use_inserts = False`. The insert holes then shri
 
 ## Measure before printing
 
-**Lid display sizes are estimates.** The lid has a 4.0" window, a 1 mm glass recess, and four posts for DSP1. Their sizes are best guesses from the listing (`lcd_pcb`, `lcd_holes`, `lcd_bezel`, `lcd_bezel_h`, `lcd_win_dx`), so check them once DSP1 arrives.
+**Lid display sizes are mostly measured.** The lid has a 4.0" window, a 1 mm glass recess, and four posts for DSP1. DSP1 was measured Dec 15. Still guesses: PCB height (`lcd_pcb`), horizontal hole spacing (`lcd_holes`) and glass height (`lcd_bezel`). Measure those before printing the lid.
 
 These sizes are marked `MEASURE` in `enclosure/enclosure.py`. Check each with calipers, edit `Params`, and rebuild. A wrong number here means a part that doesn't fit, and a reprint of a large box.
 
 | What to measure | `Params` field(s) | Current value |
 |---|---|---|
-| DSP1 PCB outline | `lcd_pcb` | 108×62 mm |
-| DSP1 M3 hole spacing | `lcd_holes` | 101×55 mm |
-| DSP1 glass + touch panel outline | `lcd_bezel` | 92×62 mm |
-| DSP1 PCB front to glass front | `lcd_bezel_h` | 4.5 mm |
-| DSP1 glass offset from PCB centre (away from the header) | `lcd_win_dx` | −1.0 mm |
+| DSP1 PCB outline | `lcd_pcb` | W 108 mm (measured); H 62 still a guess |
+| DSP1 M3 hole spacing | `lcd_holes` | Y 54.6 mm (measured, 3 mm holes); X 101 still a guess |
+| DSP1 glass + touch panel outline | `lcd_bezel` | W 95 mm (measured); H 62 still a guess |
+| DSP1 PCB front to glass front | `lcd_bezel_h` | 5.3 mm (measured). Header/parts stick out 10 mm behind the PCB. |
+| DSP1 glass offset from PCB centre (away from the header) | `lcd_win_dx` | −0.3 mm (measured: gaps L 6.4, R 7.0) |
 | S3 terminal board outline + hole inset | `esp_board` | 72×60 mm, 3.5 mm |
 | AEDIKO relay outline + hole inset | `relay` | 50×26 mm, 3.0 mm |
 | MP1584 outline (U2, U3) | `modules` | 22.5×17.5 mm |

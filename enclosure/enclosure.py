@@ -118,15 +118,15 @@ class Params:
     weep_hole_d: float = 2.2
 
     # Lid: 4.0" ST7796S + FT6336U module, landscape, pin header to the right (+X).
-    # Dimensions are best guesses from the listing -- MEASURE when it arrives.
+    # Measured 2026-12-15 except PCB height, X hole spacing and glass height (still MEASURE).
     lcd_at: tuple = (64, 78)       # PCB centre, inner coords
-    lcd_pcb: tuple = (108, 62)     # PCB outline (MEASURE)
-    lcd_holes: tuple = (101, 55)   # M3 hole spacing (MEASURE)
+    lcd_pcb: tuple = (108, 62)     # PCB outline: W 108 measured 2026-12-15; H still MEASURE
+    lcd_holes: tuple = (101, 54.6) # M3 hole spacing: Y measured 2026-12-15 (3 mm holes); X still MEASURE
     lcd_post_d: float = 4.0        # slim posts: holes sit right beside the glass
-    lcd_bezel: tuple = (92, 62)    # glass + touch panel outline, sits in a 1 mm recess (MEASURE)
+    lcd_bezel: tuple = (95, 62)    # glass + touch outline in a 1 mm recess: W measured 2026-12-15; H still MEASURE
     lcd_window: tuple = (84.5, 56.7)  # 83.5 x 55.7 active area + 0.5 mm each side
-    lcd_bezel_h: float = 4.5       # PCB front to glass front (MEASURE)
-    lcd_win_dx: float = -1.0       # glass/window offset from PCB centre, away from the header (MEASURE)
+    lcd_bezel_h: float = 5.3       # PCB front to glass front (measured 2026-12-15)
+    lcd_win_dx: float = -0.3       # glass offset from PCB centre, away from the header: gaps L 6.4 / R 7.0 (measured)
     lcd_win_dy: float = 0
     name_dy: float = -42           # "THIRST-O-MATIC" below the screen
     flake_at: tuple = (158, 106)   # snowflake above the status LED
