@@ -69,6 +69,7 @@
 - **TN panel:** best viewing angle is 12 o'clock (from above), which suits a box sitting low behind the tree.
 - The microSD slot is not used.
 - **Firmware:** ESPHome LVGL, landscape 480x320. Needs PSRAM (octal), which is enabled in the config. The UI refreshes every 500 ms.
+- **SPI clock:** 20 MHz. At 40 or 80 MHz the signal corrupts over ~20 cm Dupont leads and the panel fades to white.
 
 **Screens:**
 
@@ -77,18 +78,26 @@
 | Tab | Shows |
 |---|---|
 | **Water** | Tall bucket gauge bar (blue > 25%, amber ≤ 25%, red ≤ 10%), big %, litres left (`EMPTY - refill me!` when S2 reads empty). Tree stand card (green FULL / amber LOW). Controller state (`Watering...` while pumping). `Today: N mL in N runs`. 7-day drinking bar graph (six past days + today, auto-scaled, peak shown). |
-| **Controls** | Bucket filled, Prime pump, Auto watering switch (synced with HA), Clear lockout (long-press), Brightness slider |
+| **Controls** | Bucket filled, Prime pump, Auto watering switch (synced with HA), Clear lockout (long-press), Brightness slider, Volume slider (synced with HA) |
 | **Status** | Tree day, season total (L), daily average (L/day), Wi-Fi state and dBm, uptime, firmware v3.2 |
 
+- **Tabs:** change only by tapping the tab buttons. Swiping does not change tabs, and pages don't scroll, so sliders drag cleanly.
+- **Volume:** 0-100% sets the Voice media player volume when you let go of the slider. 0 = silent.
+
 - **Alert overlay:** red **LOCKED OUT** shows the fault text (long-press **Hold to clear**). Amber **BUCKET EMPTY** has a long-press button that marks the bucket filled. Either alert forces full brightness.
-- **Dimming:** drops to 15% after 2 min idle, unless an alert is showing. Any touch restores full brightness.
+- **Dimming:** off for now. The screen stays at full brightness.
+  - Why: PWM dimming of the backlight bounces the display ground over the bench Dupont jumpers, and the panel resets to white.
+  - Idle dimming comes back once the display has a bulk capacitor across VCC/GND and a second ground wire.
+  - The Brightness slider still dims, so avoid low settings until then.
+  - Alerts still force full brightness, and a touch still restores it.
 - **Button:** tap = next tab (and full brightness). Hold 3 s = clear the lockout if locked out, otherwise mark the bucket filled.
 
 **First power-up tuning** (in `esphome/tree-watering.yaml`):
 
 - Colours look inverted → flip `invert_colors`.
 - Red and blue swapped → flip `color_order`.
-- Touches land in the wrong place → adjust the touchscreen `transform`.
+- Touches land in the wrong place → adjust the touchscreen `transform`. Default is none: the FT6336U reports in the panel's native portrait frame, and LVGL rotates touch points for `rotation: 90`.
+- On-screen text shows boxes → use plain ASCII. The built-in Montserrat fonts only have ASCII plus LVGL symbols, so characters like a middle dot render as boxes.
 
 - **Status LED** (5 mm, 220 Ω):
 

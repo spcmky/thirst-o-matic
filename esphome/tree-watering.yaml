@@ -640,7 +640,7 @@ display:
     cs_pin: ${pin_tft_cs}
     dc_pin: ${pin_tft_dc}
     reset_pin: ${pin_tft_rst}
-    data_rate: 80MHz
+    data_rate: 20MHz  # 40/80 MHz corrupt over ~20 cm Dupont leads and the panel fades to white
 
     invert_colors: false
     color_order: bgr
@@ -652,9 +652,8 @@ touchscreen:
     id: touch
     i2c_id: touch_i2c
     reset_pin: ${pin_touch_rst}
-    transform:
-      swap_xy: true
-      mirror_x: true
+    # No transform: the FT6336U already reports in the panel's native portrait
+    # frame, and LVGL rotates touch points itself to match `rotation: 90`.
     on_touch:
       - light.turn_on:
           id: lcd_backlight
@@ -669,16 +668,9 @@ lvgl:
   bg_color: 0x0B1220
   text_color: 0xE2E8F0
   default_font: montserrat_16
-  on_idle:
-    - timeout: 120s
-      then:
-        - if:
-            condition:
-              lambda: return !id(alert_active);
-            then:
-              - light.turn_on:
-                  id: lcd_backlight
-                  brightness: 15%
+  # Idle dimming is off for now: dimming the backlight (PWM) bounces the
+  # display's ground over bench jumpers and the panel resets to white.
+  # Re-enable once the display has a VCC/GND bulk cap and a second ground.
   style_definitions:
     - id: card
       bg_color: 0x111827
@@ -1006,8 +998,9 @@ lvgl:
                   - slider:
                       id: bl_slider
                       x: 150
+                      height: 16
                       y: 166
-                      width: 290
+                      width: 260
                       min_value: 5
                       max_value: 100
                       value: 100
@@ -1015,6 +1008,24 @@ lvgl:
                         - light.turn_on:
                             id: lcd_backlight
                             brightness: !lambda return x / 100.0f;
+                  - label:
+                      x: 10
+                      y: 214
+                      text_font: montserrat_20
+                      text: "Volume"
+                  - slider:
+                      id: vol_slider
+                      x: 150
+                      height: 16
+                      y: 218
+                      width: 260
+                      min_value: 0
+                      max_value: 100
+                      value: 60       # matches the media player's volume_initial
+                      on_release:
+                        - media_player.volume_set:
+                            id: voice
+                            volume: !lambda return x / 100.0f;
               - name: Status
                 id: tab_status
                 widgets:
@@ -1511,6 +1522,14 @@ interval:
             if (millis() < 4000) return;
             on_main = true;
             id(ui)->show_page(id(main_page)->index, LV_SCR_LOAD_ANIM_FADE_IN, 600);
+            // Tabs change only from the tab buttons, not by swiping the content.
+            lv_obj_clear_flag(lv_tabview_get_content(id(tabs)), LV_OBJ_FLAG_SCROLLABLE);
+            // Pages don't scroll either, so a drag that starts beside a slider can't move the page.
+            for (lv_obj_t *page : {id(tab_water), id(tab_controls), id(tab_status)})
+              lv_obj_clear_flag(page, LV_OBJ_FLAG_SCROLLABLE);
+            // Sliders are thin; widen their touch target well beyond the bar.
+            lv_obj_set_ext_click_area(id(bl_slider), 18);
+            lv_obj_set_ext_click_area(id(vol_slider), 18);
           }
           auto &c = tree::g_ctl;
           char buf[96];
@@ -1528,6 +1547,10 @@ interval:
           else if (!std::isnan(rem)) snprintf(buf, sizeof buf, "%.1f L left", rem);
           else snprintf(buf, sizeof buf, "-- L left");
           lv_label_set_text(id(bucket_l), buf);
+
+          // Volume slider follows changes made from HA, except while being dragged.
+          if (!lv_obj_has_state(id(vol_slider), LV_STATE_PRESSED))
+            lv_slider_set_value(id(vol_slider), (int) (id(voice)->volume * 100.0f + 0.5f), LV_ANIM_OFF);
 
           // Tree stand card.
           const bool wet = c.stand_water();
@@ -1561,7 +1584,7 @@ interval:
           // Status tab.
           const float up = id(uptime_s).state;
           snprintf(buf, sizeof buf,
-                   "Tree day %.0f  ·  drank %.1f L\nAverage  %.2f L/day\nWi-Fi  %s  %.0f dBm\nUptime  %.0f h  ·  v3.2",
+                   "Tree day %.0f  |  drank %.1f L\nAverage  %.2f L/day\nWi-Fi  %s  %.0f dBm\nUptime  %.0f h  |  v3.2",
                    std::isnan(id(tree_day).state) ? 0.0f : id(tree_day).state, id(season_ml) / 1000.0f,
                    std::isnan(id(season_avg).state) ? 0.0f : id(season_avg).state,
                    wifi::global_wifi_component->is_connected() ? "OK" : "DOWN",
