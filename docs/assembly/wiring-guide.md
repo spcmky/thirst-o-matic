@@ -4,6 +4,7 @@ This guide covers each board, each hole and each wire. It assumes you know what 
 
 - Parts and reference designators (U1, K1, R1, ...): [parts list](../parts.md)
 - Where everything sits in the box: [box-layout.svg](box-layout.svg)
+- 1:1 paper template of the box floor and lid underside, to test-fit boards before printing: [paper-template.pdf](paper-template.pdf). Print at 100 % / Actual size and check the 100 mm bar. Rebuild: `cd enclosure && uv run python ../docs/assembly/build_templates.py`
 - Full circuit: [wiring-schematic.svg](../diagrams/wiring-schematic.svg)
 - Step-by-step build card (printing, inserts, first power-up): [assembly.html](assembly.html)
 
