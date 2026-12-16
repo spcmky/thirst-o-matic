@@ -208,6 +208,18 @@ Diagram: [s3-hookup.svg](../diagrams/s3-hookup.svg)
 - The breakout screws to 4 standoffs at the **top-left of the box floor**.
 - **Never solder the S3.** Every wire goes under a breakout screw.
 
+The bottom of the diagram shows the stack in an end view. From the floor up:
+
+| Layer | What it is |
+|---|---|
+| Box floor | 2.4 mm, printed |
+| Standoff | 6 mm post, printed as part of the box, one under each corner |
+| Heat-set insert | M3, pressed into the top of each standoff |
+| Breakout PCB | Screwed down with 4 × M3 × 6 into the inserts |
+| Screw terminals | Along both long edges of the breakout. Stripped, tinned wire goes in from the outside. |
+| Female headers | On the breakout, under the S3's two pin rows |
+| ESP32-S3 board | Pushed into the headers. Pull straight up to remove it. |
+
 ### Screw order
 
 The diagram draws the screws in ESP32-S3-DevKitC-1 header order: antenna end at the top, USB end at the bottom.

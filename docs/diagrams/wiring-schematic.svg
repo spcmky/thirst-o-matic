@@ -216,6 +216,8 @@
 <rect x='20' y='564' width='500' height='10' fill='#eef2f7'/>
 <text xml:space='preserve' x='34' y='563' font-size='13' text-anchor='start' font-weight='700' fill='#64748b' font-family='JetBrains Mono, Menlo, Consolas, monospace'>C</text>
 <text xml:space='preserve' x='64' y='563' font-size='15' text-anchor='start' font-weight='700' fill='#1f2937' font-family='Inter, Helvetica, Arial, sans-serif'>Controller</text>
+<rect x='140' y='578' width='240' height='520' rx='10' fill='#eff6ff' stroke='#2563eb' stroke-width='1.8' stroke-dasharray='7 4'/>
+<text xml:space='preserve' x='260' y='1092' font-size='10.5' text-anchor='middle' font-weight='700' fill='#1d4ed8' font-family='Inter, Helvetica, Arial, sans-serif'>screw-terminal breakout</text>
 <rect x='165' y='590' width='190' height='470' rx='8' fill='#f8fafc' stroke='#334155' stroke-width='2.5'/>
 <text xml:space='preserve' x='260' y='620' font-size='15' text-anchor='middle' font-weight='800' fill='#1f2937' font-family='Inter, Helvetica, Arial, sans-serif'>U1</text>
 <text xml:space='preserve' x='260' y='638' font-size='13' text-anchor='middle' font-weight='700' fill='#1f2937' font-family='Inter, Helvetica, Arial, sans-serif'>ESP32-S3 N16R8</text>
@@ -223,18 +225,21 @@
 <rect x='235' y='1040' width='50' height='20' rx='3' fill='#cbd5e1' stroke='#334155' stroke-width='1.5'/>
 <text xml:space='preserve' x='260' y='1076' font-size='10' text-anchor='middle' font-weight='700' fill='#64748b' font-family='JetBrains Mono, Menlo, Consolas, monospace'>USB-C</text>
 <polyline points='125,700 165,700' fill='none' stroke='#e08a00' stroke-width='2.2' stroke-linejoin='round' stroke-linecap='round'/>
+<circle cx='140' cy='700' r='4.5' fill='#fff' stroke='#1d4ed8' stroke-width='1.6'/>
 <text xml:space='preserve' x='172' y='704' font-size='11.5' text-anchor='start' font-weight='700' fill='#334155' font-family='JetBrains Mono, Menlo, Consolas, monospace'>5V</text>
 <polyline points='125,700 110,700' fill='none' stroke='#e08a00' stroke-width='2.2' stroke-linejoin='round' stroke-linecap='round'/>
 <line x1='110' y1='700' x2='110' y2='686' stroke='#e08a00' stroke-width='2.2' stroke-linecap='round'/>
 <line x1='98' y1='686' x2='122' y2='686' stroke='#e08a00' stroke-width='3' stroke-linecap='round'/>
 <text xml:space='preserve' x='110' y='679' font-size='12' text-anchor='middle' font-weight='700' fill='#e08a00' font-family='JetBrains Mono, Menlo, Consolas, monospace'>+5V</text>
 <polyline points='125,740 165,740' fill='none' stroke='#e08a00' stroke-width='2.2' stroke-linejoin='round' stroke-linecap='round'/>
+<circle cx='140' cy='740' r='4.5' fill='#fff' stroke='#1d4ed8' stroke-width='1.6'/>
 <text xml:space='preserve' x='172' y='744' font-size='11.5' text-anchor='start' font-weight='700' fill='#334155' font-family='JetBrains Mono, Menlo, Consolas, monospace'>3V3</text>
 <polyline points='125,740 110,740' fill='none' stroke='#e08a00' stroke-width='2.2' stroke-linejoin='round' stroke-linecap='round'/>
 <line x1='110' y1='740' x2='110' y2='726' stroke='#e08a00' stroke-width='2.2' stroke-linecap='round'/>
 <line x1='98' y1='726' x2='122' y2='726' stroke='#e08a00' stroke-width='3' stroke-linecap='round'/>
 <text xml:space='preserve' x='110' y='719' font-size='12' text-anchor='middle' font-weight='700' fill='#e08a00' font-family='JetBrains Mono, Menlo, Consolas, monospace'>+3V3</text>
 <polyline points='125,780 165,780' fill='none' stroke='#3d3d3d' stroke-width='2.2' stroke-linejoin='round' stroke-linecap='round'/>
+<circle cx='140' cy='780' r='4.5' fill='#fff' stroke='#1d4ed8' stroke-width='1.6'/>
 <text xml:space='preserve' x='172' y='784' font-size='11.5' text-anchor='start' font-weight='700' fill='#334155' font-family='JetBrains Mono, Menlo, Consolas, monospace'>GND</text>
 <polyline points='125,780 110,780 110,786' fill='none' stroke='#3d3d3d' stroke-width='2.2' stroke-linejoin='round' stroke-linecap='round'/>
 <line x1='110' y1='786' x2='110' y2='794' stroke='#3d3d3d' stroke-width='2' stroke-linecap='round'/>
@@ -242,83 +247,102 @@
 <line x1='103' y1='799' x2='117' y2='799' stroke='#3d3d3d' stroke-width='2' stroke-linecap='round'/>
 <line x1='107' y1='804' x2='113' y2='804' stroke='#3d3d3d' stroke-width='2' stroke-linecap='round'/>
 <polyline points='125,820 165,820' fill='none' stroke='#2563eb' stroke-width='2.2' stroke-linejoin='round' stroke-linecap='round'/>
+<circle cx='140' cy='820' r='4.5' fill='#fff' stroke='#1d4ed8' stroke-width='1.6'/>
 <text xml:space='preserve' x='172' y='824' font-size='11.5' text-anchor='start' font-weight='700' fill='#334155' font-family='JetBrains Mono, Menlo, Consolas, monospace'>GPIO4</text>
 <polygon points='125,820 115,809 77,809 77,831 115,831' fill='#eff6ff' stroke='#2563eb' stroke-width='1.5'/>
 <text xml:space='preserve' x='96.0' y='824.5' font-size='11.5' text-anchor='middle' font-weight='600' fill='#2563eb' font-family='JetBrains Mono, Menlo, Consolas, monospace'>PUMP</text>
 <polyline points='125,860 165,860' fill='none' stroke='#2563eb' stroke-width='2.2' stroke-linejoin='round' stroke-linecap='round'/>
+<circle cx='140' cy='860' r='4.5' fill='#fff' stroke='#1d4ed8' stroke-width='1.6'/>
 <text xml:space='preserve' x='172' y='864' font-size='11.5' text-anchor='start' font-weight='700' fill='#334155' font-family='JetBrains Mono, Menlo, Consolas, monospace'>GPIO15</text>
 <polygon points='125,860 115,849 85,849 85,871 115,871' fill='#eff6ff' stroke='#2563eb' stroke-width='1.5'/>
 <text xml:space='preserve' x='100.0' y='864.5' font-size='11.5' text-anchor='middle' font-weight='600' fill='#2563eb' font-family='JetBrains Mono, Menlo, Consolas, monospace'>LED</text>
 <polyline points='125,900 165,900' fill='none' stroke='#2563eb' stroke-width='2.2' stroke-linejoin='round' stroke-linecap='round'/>
+<circle cx='140' cy='900' r='4.5' fill='#fff' stroke='#1d4ed8' stroke-width='1.6'/>
 <text xml:space='preserve' x='172' y='904' font-size='11.5' text-anchor='start' font-weight='700' fill='#334155' font-family='JetBrains Mono, Menlo, Consolas, monospace'>GPIO16</text>
 <polygon points='125,900 115,889 61,889 61,911 115,911' fill='#eff6ff' stroke='#2563eb' stroke-width='1.5'/>
 <text xml:space='preserve' x='88.0' y='904.5' font-size='11.5' text-anchor='middle' font-weight='600' fill='#2563eb' font-family='JetBrains Mono, Menlo, Consolas, monospace'>BUTTON</text>
 <polyline points='125,940 165,940' fill='none' stroke='#2563eb' stroke-width='2.2' stroke-linejoin='round' stroke-linecap='round'/>
+<circle cx='140' cy='940' r='4.5' fill='#fff' stroke='#1d4ed8' stroke-width='1.6'/>
 <text xml:space='preserve' x='172' y='944' font-size='11.5' text-anchor='start' font-weight='700' fill='#334155' font-family='JetBrains Mono, Menlo, Consolas, monospace'>GPIO38</text>
 <polygon points='125,940 115,929 77,929 77,951 115,951' fill='#eff6ff' stroke='#2563eb' stroke-width='1.5'/>
 <text xml:space='preserve' x='96.0' y='944.5' font-size='11.5' text-anchor='middle' font-weight='600' fill='#2563eb' font-family='JetBrains Mono, Menlo, Consolas, monospace'>BCLK</text>
 <polyline points='125,980 165,980' fill='none' stroke='#2563eb' stroke-width='2.2' stroke-linejoin='round' stroke-linecap='round'/>
+<circle cx='140' cy='980' r='4.5' fill='#fff' stroke='#1d4ed8' stroke-width='1.6'/>
 <text xml:space='preserve' x='172' y='984' font-size='11.5' text-anchor='start' font-weight='700' fill='#334155' font-family='JetBrains Mono, Menlo, Consolas, monospace'>GPIO39</text>
 <polygon points='125,980 115,969 85,969 85,991 115,991' fill='#eff6ff' stroke='#2563eb' stroke-width='1.5'/>
 <text xml:space='preserve' x='100.0' y='984.5' font-size='11.5' text-anchor='middle' font-weight='600' fill='#2563eb' font-family='JetBrains Mono, Menlo, Consolas, monospace'>LRC</text>
 <polyline points='125,1020 165,1020' fill='none' stroke='#2563eb' stroke-width='2.2' stroke-linejoin='round' stroke-linecap='round'/>
+<circle cx='140' cy='1020' r='4.5' fill='#fff' stroke='#1d4ed8' stroke-width='1.6'/>
 <text xml:space='preserve' x='172' y='1024' font-size='11.5' text-anchor='start' font-weight='700' fill='#334155' font-family='JetBrains Mono, Menlo, Consolas, monospace'>GPIO40</text>
 <polygon points='125,1020 115,1009 85,1009 85,1031 115,1031' fill='#eff6ff' stroke='#2563eb' stroke-width='1.5'/>
 <text xml:space='preserve' x='100.0' y='1024.5' font-size='11.5' text-anchor='middle' font-weight='600' fill='#2563eb' font-family='JetBrains Mono, Menlo, Consolas, monospace'>DIN</text>
 <polyline points='355,672 390,672' fill='none' stroke='#2563eb' stroke-width='2.2' stroke-linejoin='round' stroke-linecap='round'/>
+<circle cx='380' cy='672' r='4.5' fill='#fff' stroke='#1d4ed8' stroke-width='1.6'/>
 <text xml:space='preserve' x='348' y='676' font-size='11.5' text-anchor='end' font-weight='700' fill='#334155' font-family='JetBrains Mono, Menlo, Consolas, monospace'>GPIO1</text>
 <polygon points='390,672 400,661 438,661 438,683 400,683' fill='#eff6ff' stroke='#2563eb' stroke-width='1.5'/>
 <text xml:space='preserve' x='419.0' y='676.5' font-size='11.5' text-anchor='middle' font-weight='600' fill='#2563eb' font-family='JetBrains Mono, Menlo, Consolas, monospace'>VMON</text>
 <polyline points='355,702 390,702' fill='none' stroke='#2563eb' stroke-width='2.2' stroke-linejoin='round' stroke-linecap='round'/>
+<circle cx='380' cy='702' r='4.5' fill='#fff' stroke='#1d4ed8' stroke-width='1.6'/>
 <text xml:space='preserve' x='348' y='706' font-size='11.5' text-anchor='end' font-weight='700' fill='#334155' font-family='JetBrains Mono, Menlo, Consolas, monospace'>GPIO5</text>
 <polygon points='390,702 400,691 446,691 446,713 400,713' fill='#eff6ff' stroke='#2563eb' stroke-width='1.5'/>
 <text xml:space='preserve' x='423.0' y='706.5' font-size='11.5' text-anchor='middle' font-weight='600' fill='#2563eb' font-family='JetBrains Mono, Menlo, Consolas, monospace'>STAND</text>
 <polyline points='355,732 390,732' fill='none' stroke='#2563eb' stroke-width='2.2' stroke-linejoin='round' stroke-linecap='round'/>
+<circle cx='380' cy='732' r='4.5' fill='#fff' stroke='#1d4ed8' stroke-width='1.6'/>
 <text xml:space='preserve' x='348' y='736' font-size='11.5' text-anchor='end' font-weight='700' fill='#334155' font-family='JetBrains Mono, Menlo, Consolas, monospace'>GPIO6</text>
 <polygon points='390,732 400,721 454,721 454,743 400,743' fill='#eff6ff' stroke='#2563eb' stroke-width='1.5'/>
 <text xml:space='preserve' x='427.0' y='736.5' font-size='11.5' text-anchor='middle' font-weight='600' fill='#2563eb' font-family='JetBrains Mono, Menlo, Consolas, monospace'>BUCKET</text>
 <polyline points='355,762 390,762' fill='none' stroke='#2563eb' stroke-width='2.2' stroke-linejoin='round' stroke-linecap='round'/>
+<circle cx='380' cy='762' r='4.5' fill='#fff' stroke='#1d4ed8' stroke-width='1.6'/>
 <text xml:space='preserve' x='348' y='766' font-size='11.5' text-anchor='end' font-weight='700' fill='#334155' font-family='JetBrains Mono, Menlo, Consolas, monospace'>GPIO7</text>
 <polygon points='390,762 400,751 438,751 438,773 400,773' fill='#eff6ff' stroke='#2563eb' stroke-width='1.5'/>
 <text xml:space='preserve' x='419.0' y='766.5' font-size='11.5' text-anchor='middle' font-weight='600' fill='#2563eb' font-family='JetBrains Mono, Menlo, Consolas, monospace'>LEAK</text>
 <polyline points='355,792 390,792' fill='none' stroke='#2563eb' stroke-width='2.2' stroke-linejoin='round' stroke-linecap='round'/>
+<circle cx='380' cy='792' r='4.5' fill='#fff' stroke='#1d4ed8' stroke-width='1.6'/>
 <text xml:space='preserve' x='348' y='796' font-size='11.5' text-anchor='end' font-weight='700' fill='#334155' font-family='JetBrains Mono, Menlo, Consolas, monospace'>GPIO8</text>
 <polygon points='390,792 400,781 430,781 430,803 400,803' fill='#eff6ff' stroke='#2563eb' stroke-width='1.5'/>
 <text xml:space='preserve' x='415.0' y='796.5' font-size='11.5' text-anchor='middle' font-weight='600' fill='#2563eb' font-family='JetBrains Mono, Menlo, Consolas, monospace'>RST</text>
 <polyline points='355,822 390,822' fill='none' stroke='#2563eb' stroke-width='2.2' stroke-linejoin='round' stroke-linecap='round'/>
+<circle cx='380' cy='822' r='4.5' fill='#fff' stroke='#1d4ed8' stroke-width='1.6'/>
 <text xml:space='preserve' x='348' y='826' font-size='11.5' text-anchor='end' font-weight='700' fill='#334155' font-family='JetBrains Mono, Menlo, Consolas, monospace'>GPIO9</text>
 <polygon points='390,822 400,811 422,811 422,833 400,833' fill='#eff6ff' stroke='#2563eb' stroke-width='1.5'/>
 <text xml:space='preserve' x='411.0' y='826.5' font-size='11.5' text-anchor='middle' font-weight='600' fill='#2563eb' font-family='JetBrains Mono, Menlo, Consolas, monospace'>DC</text>
 <polyline points='355,852 390,852' fill='none' stroke='#2563eb' stroke-width='2.2' stroke-linejoin='round' stroke-linecap='round'/>
+<circle cx='380' cy='852' r='4.5' fill='#fff' stroke='#1d4ed8' stroke-width='1.6'/>
 <text xml:space='preserve' x='348' y='856' font-size='11.5' text-anchor='end' font-weight='700' fill='#334155' font-family='JetBrains Mono, Menlo, Consolas, monospace'>GPIO10</text>
 <polygon points='390,852 400,841 422,841 422,863 400,863' fill='#eff6ff' stroke='#2563eb' stroke-width='1.5'/>
 <text xml:space='preserve' x='411.0' y='856.5' font-size='11.5' text-anchor='middle' font-weight='600' fill='#2563eb' font-family='JetBrains Mono, Menlo, Consolas, monospace'>CS</text>
 <polyline points='355,882 390,882' fill='none' stroke='#2563eb' stroke-width='2.2' stroke-linejoin='round' stroke-linecap='round'/>
+<circle cx='380' cy='882' r='4.5' fill='#fff' stroke='#1d4ed8' stroke-width='1.6'/>
 <text xml:space='preserve' x='348' y='886' font-size='11.5' text-anchor='end' font-weight='700' fill='#334155' font-family='JetBrains Mono, Menlo, Consolas, monospace'>GPIO11</text>
 <polygon points='390,882 400,871 438,871 438,893 400,893' fill='#eff6ff' stroke='#2563eb' stroke-width='1.5'/>
 <text xml:space='preserve' x='419.0' y='886.5' font-size='11.5' text-anchor='middle' font-weight='600' fill='#2563eb' font-family='JetBrains Mono, Menlo, Consolas, monospace'>MOSI</text>
 <polyline points='355,912 390,912' fill='none' stroke='#2563eb' stroke-width='2.2' stroke-linejoin='round' stroke-linecap='round'/>
+<circle cx='380' cy='912' r='4.5' fill='#fff' stroke='#1d4ed8' stroke-width='1.6'/>
 <text xml:space='preserve' x='348' y='916' font-size='11.5' text-anchor='end' font-weight='700' fill='#334155' font-family='JetBrains Mono, Menlo, Consolas, monospace'>GPIO12</text>
 <polygon points='390,912 400,901 430,901 430,923 400,923' fill='#eff6ff' stroke='#2563eb' stroke-width='1.5'/>
 <text xml:space='preserve' x='415.0' y='916.5' font-size='11.5' text-anchor='middle' font-weight='600' fill='#2563eb' font-family='JetBrains Mono, Menlo, Consolas, monospace'>SCK</text>
 <polyline points='355,942 390,942' fill='none' stroke='#2563eb' stroke-width='2.2' stroke-linejoin='round' stroke-linecap='round'/>
+<circle cx='380' cy='942' r='4.5' fill='#fff' stroke='#1d4ed8' stroke-width='1.6'/>
 <text xml:space='preserve' x='348' y='946' font-size='11.5' text-anchor='end' font-weight='700' fill='#334155' font-family='JetBrains Mono, Menlo, Consolas, monospace'>GPIO14</text>
 <polygon points='390,942 400,931 422,931 422,953 400,953' fill='#eff6ff' stroke='#2563eb' stroke-width='1.5'/>
 <text xml:space='preserve' x='411.0' y='946.5' font-size='11.5' text-anchor='middle' font-weight='600' fill='#2563eb' font-family='JetBrains Mono, Menlo, Consolas, monospace'>BL</text>
 <polyline points='355,972 390,972' fill='none' stroke='#2563eb' stroke-width='2.2' stroke-linejoin='round' stroke-linecap='round'/>
+<circle cx='380' cy='972' r='4.5' fill='#fff' stroke='#1d4ed8' stroke-width='1.6'/>
 <text xml:space='preserve' x='348' y='976' font-size='11.5' text-anchor='end' font-weight='700' fill='#334155' font-family='JetBrains Mono, Menlo, Consolas, monospace'>GPIO17</text>
 <polygon points='390,972 400,961 430,961 430,983 400,983' fill='#eff6ff' stroke='#2563eb' stroke-width='1.5'/>
 <text xml:space='preserve' x='415.0' y='976.5' font-size='11.5' text-anchor='middle' font-weight='600' fill='#2563eb' font-family='JetBrains Mono, Menlo, Consolas, monospace'>SDA</text>
 <polyline points='355,1002 390,1002' fill='none' stroke='#2563eb' stroke-width='2.2' stroke-linejoin='round' stroke-linecap='round'/>
+<circle cx='380' cy='1002' r='4.5' fill='#fff' stroke='#1d4ed8' stroke-width='1.6'/>
 <text xml:space='preserve' x='348' y='1006' font-size='11.5' text-anchor='end' font-weight='700' fill='#334155' font-family='JetBrains Mono, Menlo, Consolas, monospace'>GPIO18</text>
 <polygon points='390,1002 400,991 430,991 430,1013 400,1013' fill='#eff6ff' stroke='#2563eb' stroke-width='1.5'/>
 <text xml:space='preserve' x='415.0' y='1006.5' font-size='11.5' text-anchor='middle' font-weight='600' fill='#2563eb' font-family='JetBrains Mono, Menlo, Consolas, monospace'>SCL</text>
 <polyline points='355,1032 390,1032' fill='none' stroke='#2563eb' stroke-width='2.2' stroke-linejoin='round' stroke-linecap='round'/>
+<circle cx='380' cy='1032' r='4.5' fill='#fff' stroke='#1d4ed8' stroke-width='1.6'/>
 <text xml:space='preserve' x='348' y='1036' font-size='11.5' text-anchor='end' font-weight='700' fill='#334155' font-family='JetBrains Mono, Menlo, Consolas, monospace'>GPIO21</text>
 <polygon points='390,1032 400,1021 438,1021 438,1043 400,1043' fill='#eff6ff' stroke='#2563eb' stroke-width='1.5'/>
 <text xml:space='preserve' x='419.0' y='1036.5' font-size='11.5' text-anchor='middle' font-weight='600' fill='#2563eb' font-family='JetBrains Mono, Menlo, Consolas, monospace'>TRST</text>
-<text xml:space='preserve' x='40' y='1100' font-size='11.5' text-anchor='start' font-weight='400' fill='#475569' font-family='Inter, Helvetica, Arial, sans-serif'>Seated on the Lonely Binary screw-terminal board: every wire</text>
-<text xml:space='preserve' x='40' y='1117' font-size='11.5' text-anchor='start' font-weight='400' fill='#475569' font-family='Inter, Helvetica, Arial, sans-serif'>lands on a screw terminal or a crimped header. No soldering on the S3.</text>
+<text xml:space='preserve' x='40' y='1114' font-size='11.5' text-anchor='start' font-weight='400' fill='#475569' font-family='Inter, Helvetica, Arial, sans-serif'>Dashed box: the S3 plugs into its screw-terminal breakout; each ○ is a screw.</text>
+<text xml:space='preserve' x='40' y='1131' font-size='11.5' text-anchor='start' font-weight='400' fill='#475569' font-family='Inter, Helvetica, Arial, sans-serif'>Every wire ends under a screw. No soldering on the S3. Mounting: s3-hookup.svg.</text>
 <rect x='570' y='540' width='500' height='600' rx='10' fill='#fbfbfd' stroke='#cbd5e1' stroke-width='1.5'/>
 <rect x='570' y='540' width='500' height='34' rx='10' fill='#eef2f7'/>
 <rect x='570' y='564' width='500' height='10' fill='#eef2f7'/>

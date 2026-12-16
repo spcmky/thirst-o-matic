@@ -329,6 +329,9 @@ def wiring_schematic():
 
     # ---------------- C: ESP32-S3
     s.block(20, 540, 500, 600, "Controller", "C")
+    # U1's screw-terminal breakout (dashed) around the S3: every pin wire ends at one of its screws
+    s.rect(140, 578, 240, 520, fill="#eff6ff", stroke="#2563eb", sw=1.8, rx=10, dash="7 4")
+    s.text(260, 1092, "screw-terminal breakout", 10.5, "middle", "700", "#1d4ed8")
     s.rect(165, 590, 190, 470, fill="#f8fafc", stroke="#334155", sw=2.5, rx=8)
     s.text(260, 620, "U1", 15, "middle", "800")
     s.text(260, 638, "ESP32-S3 N16R8", 13, "middle", "700")
@@ -340,6 +343,7 @@ def wiring_schematic():
     for i, (name, net, col) in enumerate(left):
         y = 700 + i * 40
         s.wire([(125, y), (165, y)], col)
+        s.add(f"<circle cx='140' cy='{y}' r='4.5' fill='#fff' stroke='#1d4ed8' stroke-width='1.6'/>")
         s.text(172, y + 4, name, 11.5, weight="700", mono=True, color="#334155")
         if col == "gnd":
             s.wire([(125, y), (110, y), (110, y + 6)], "gnd")
@@ -355,10 +359,11 @@ def wiring_schematic():
     for i, (name, net) in enumerate(right):
         y = 672 + i * 30
         s.wire([(355, y), (390, y)], "sig")
+        s.add(f"<circle cx='380' cy='{y}' r='4.5' fill='#fff' stroke='#1d4ed8' stroke-width='1.6'/>")
         s.text(348, y + 4, name, 11.5, "end", "700", mono=True, color="#334155")
         s.netflag(390, y, net, "right")
-    note(40, 1100, ["Seated on the Lonely Binary screw-terminal board: every wire",
-                    "lands on a screw terminal or a crimped header. No soldering on the S3."], 11.5, "#475569", 17)
+    note(40, 1114, ["Dashed box: the S3 plugs into its screw-terminal breakout; each ○ is a screw.",
+                    "Every wire ends under a screw. No soldering on the S3. Mounting: s3-hookup.svg."], 11.5, "#475569", 17)
 
     # ---------------- D: Level sensors
     s.block(570, 540, 500, 600, "Sensors + 5 V monitor", "D")
@@ -543,7 +548,7 @@ def system_overview():
     s.rect(cx0, cy0, 260, 175, fill="#f1f5f9", stroke="#0f172a", sw=2.5, rx=12)
     s.text(cx0 + 130, cy0 + 28, "CONTROLLER", 15, "middle", "800")
     s.text(cx0 + 130, cy0 + 46, "3D-printed PLA enclosure", 12, "middle", color="#64748b")
-    for i, l in enumerate(["ESP32-S3 + ESPHome", "4\" color touchscreen", "isolated pump / logic 5 V", "relay pump driver"]):
+    for i, l in enumerate(["ESP32-S3 on screw-terminal board", "4\" color touchscreen", "isolated pump / logic 5 V", "relay pump driver"]):
         s.text(cx0 + 20, cy0 + 75 + i * 21, "• " + l, 13, color="#334155")
     # Connector stubs on bottom
     conns = [("J1", 920), ("J3", 980), ("J2", 1040), ("J4", 1070), ("J0", 1100)]
