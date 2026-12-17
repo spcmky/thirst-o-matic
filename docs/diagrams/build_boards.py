@@ -11,7 +11,7 @@ OUT = Path(__file__).parent
 
 COL = {
     "5v": "#d1453b", "gnd": "#334155", "s1": "#0e7490", "s2": "#7c3aed",
-    "o1": "#ea580c", "o2": "#ca8a04", "led": "#16a34a", "btn": "#2563eb",
+    "o1": "#ea580c", "o2": "#ca8a04", "led": "#16a34a", "leda": "#65a30d", "btn": "#2563eb",
     "i2s": "#db2777", "pump": "#b45309", "board": "#f1e6c8", "copper": "#c2873b",
 }
 FONT = "font-family='Helvetica, Arial, sans-serif'"
@@ -229,15 +229,6 @@ class Perf:
         s.text(xk, yk + 4, "−", 12, "middle", "800", "#14532d")
         s.text(mx + self.P * 1.2, my + 4, label, 11, "start", "800")
 
-    def _draw_button(self, s, xy, leads, label):
-        xs = [xy(c, r)[0] for c, r, _ in leads]
-        ys = [xy(c, r)[1] for c, r, _ in leads]
-        x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
-        s.rect(x0 - 4, y0 - 4, x1 - x0 + 8, y1 - y0 + 8, fill="#cbd5e1", stroke="#334155", sw=1.5, rx=3)
-        s.circle((x0 + x1) / 2, (y0 + y1) / 2, self.P * 0.6, fill="#1e293b")
-        for x, y in zip(xs, ys):
-            s.circle(x, y, 3, fill="#64748b")
-        s.text(x1 + 12, (y0 + y1) / 2 + 4, label, 11, "start", "800")
 
 
 def render_perf(perf, title, subtitle, notes, legend, name, pin_labels):
@@ -332,7 +323,7 @@ def main_board():
         "5  Beep-test: each +5V screw to T1 +5V, each GND screw to T1 GND. +5V to GND must NOT beep.",
         "6  Beep-test T5 OUT → R1 left leg, T6 OUT → R3 bottom leg, T4 GPIO5 → R1/R2 junction, T4 GPIO6 → R3/R4 junction.",
         "7  Check no solder bridges between neighbouring pins of a terminal (e.g. P3–P5–P7). Scrape any bridge with a knife.",
-        "•  C2 (1000 µF) does not go here: it screws into the pump-rail side, right at U2's output, so pump noise stays off this board.",
+        "•  C2 (1000 µF) does not go here: it is soldered on the buck carrier across U2's OUT pins, so pump noise stays off this board.",
     ]
     legend = [("5v", "+5V (logic)"), ("gnd", "GND"), ("o1", "S1 raw out (5 V)"), ("o2", "S2 raw out (5 V)"),
               ("s1", "SENS1 → GPIO5 (3.4 V)"), ("s2", "SENS2 → GPIO6 (3.4 V)")]
@@ -346,12 +337,12 @@ def lid_board():
     b = Perf(20, 14)
     b.part("terminal", label="T7  GND · LED → S3 (2.54 mm green)", entry="left", size="2.54",
            leads=[(1, 8, "gnd"), (1, 9, "led")])
-    b.part("led", label="LED1  long leg = +", leads=[(9, 12, "led"), (10, 12, "gnd")])
+    b.part("led", label="LED1  long leg = +", leads=[(9, 12, "leda"), (10, 12, "gnd")])
     red, blk, brn, gold = "#dc2626", "#111827", "#78350f", "#b8860b"
-    b.part("resistor", label="R6", value="220 Ω", bands=[red, red, brn, gold], leads=[(2, 11, "led"), (6, 11, "led")])
+    b.part("resistor", label="R6", value="220 Ω", bands=[red, red, brn, gold], leads=[(2, 11, "led"), (6, 11, "leda")])
     b.trace("gnd", [(1, 8), (14, 8), (14, 12), (10, 12)])
     b.trace("led", [(1, 9), (1, 11), (2, 11)])
-    b.trace("led", [(6, 11), (6, 12), (9, 12)])
+    b.trace("leda", [(6, 11), (6, 12), (9, 12)])
     labels = {(1, 8): "GND", (1, 9): "LED → GPIO15"}
     notes = [
         "Build order:",
@@ -361,7 +352,7 @@ def lid_board():
         "4  Mount: 2 mm corner holes, M2 × 8 into the 2 lid posts on diagonal corners (lid_board in enclosure.py).",
         "    No button: the touchscreen does everything; reset is the S3's RST button with the lid open.",
     ]
-    legend = [("led", "LED → GPIO15 (via R6)"), ("gnd", "GND")]
+    legend = [("led", "LED → GPIO15"), ("leda", "R6 → LED1 +"), ("gnd", "GND")]
     render_perf(b, "Lid board — 4×6 cm perfboard (20 × 14 holes)",
                 "Status LED behind the lid. Mirror the copper side when you flip the board.",
                 notes, legend, "perfboard-lid.svg", labels)
@@ -516,7 +507,7 @@ def breadboard():
     module(830, my + 150, 310, 120, "LK1 leak probe (kit soil probe)", [
         ("VCC", "S3 3V3  (not the + rail)", "5v"), ("GND", "− rail", "gnd"),
         ("AOUT", "GPIO7 + R5 100k to − rail", "o2")])
-    module(1160, my, 330, 160, "Touchscreen (arrives Dec 14)", [
+    module(1160, my, 330, 160, "DSP1 touchscreen", [
         ("VCC / GND", "+ / − rail", "5v"), ("SPI 5 pins", "GPIO 8–12", "s2"),
         ("LED", "GPIO14", "led"), ("SDA / SCL / RST", "GPIO 17 / 18 / 21", "btn"),
         ("SDO, INT, SD_CS", "not connected", "gnd")])
@@ -567,11 +558,11 @@ def s3_hookup():
         ("L", "5"): [("Main board T4 left (C16)", "s1")],
         ("L", "6"): [("Main board T4 right (C18)", "s2")],
         ("L", "7"): [("J5 LEAK pin 3 (probe OUT)", "o2"), ("R5 100k → any GND screw (pigtail)", "gnd")],
-        ("L", "15"): [("LID board T7 LED (J2)", "led")],
+        ("L", "15"): [("LID board T7 LED (hole J2)", "led")],
         ("L", "5V"): [("Main board T2 +5V (C6)", "5v"), ("LID display pin 1 VCC", "5v"),
                       ("R8 10k → GPIO1 (pigtail)", "5v")],
         ("L", "GND", 21): [("Main board T2 GND (C8)", "gnd"), ("LID display pin 2 GND", "gnd")],
-        ("R", "GND", 0): [("J5 LEAK pin 2", "gnd"), ("LID board T7 GND (I2)", "gnd")],
+        ("R", "GND", 0): [("J5 LEAK pin 2", "gnd"), ("LID board T7 GND (hole I2)", "gnd")],
         ("R", "1"): [("R8 + R9 junction (5 V monitor)", "o1")],
         ("R", "40"): [("Amp DIN", "i2s")],
         ("R", "39"): [("Amp LRC", "i2s")],

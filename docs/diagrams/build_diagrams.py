@@ -132,32 +132,6 @@ class Svg:
         self.add(f"<circle cx='{x}' cy='{y}' r='{r}' fill='#fff' stroke='{NET['wire']}' stroke-width='2.2'/>")
         self.text(x, y + 6, "M", 18, "middle", "700")
 
-    def nmos(self, x, y_d, y_s, y_g, gate_x):
-        """N-channel MOSFET, drain top at (x, y_d), source bottom (x, y_s), gate from gate_x."""
-        ch = x - 12
-        g = ch - 8
-        self.wire([(gate_x, y_g), (g, y_g)], "sig")
-        self.line(g, y_g - 20, g, y_g + 20, NET["wire"], 2.5)
-        for a, b in ((y_g - 22, y_g - 10), (y_g - 6, y_g + 6), (y_g + 10, y_g + 22)):
-            self.line(ch, a, ch, b, NET["wire"], 3)
-        self.wire([(ch, y_g - 16), (x, y_g - 16), (x, y_d)], "wire")
-        self.wire([(ch, y_g + 16), (x, y_g + 16), (x, y_s)], "gnd")
-        self.wire([(ch, y_g), (x, y_g), (x, y_g + 16)], "wire")
-        self.add(f"<polygon points='{ch + 1},{y_g} {ch + 9},{y_g - 5} {ch + 9},{y_g + 5}' fill='{NET['wire']}'/>")
-        self.add(f"<circle cx='{x - 6}' cy='{y_g}' r='30' fill='none' stroke='{NET['wire']}' stroke-width='1.5'/>")
-
-    def npn(self, bx, by):
-        """NPN with base lead starting at (bx, by). Returns (collector_xy, emitter_xy)."""
-        bar = bx + 22
-        cx = bx + 44
-        self.wire([(bx, by), (bar, by)], "sig")
-        self.line(bar, by - 16, bar, by + 16, NET["wire"], 3)
-        self.line(bar, by - 7, cx, by - 24, NET["wire"], 2.2)
-        self.line(bar, by + 7, cx, by + 24, NET["wire"], 2.2)
-        self.add(f"<polygon points='{cx},{by + 24} {cx - 11},{by + 22} {cx - 5},{by + 14}' fill='{NET['wire']}'/>")
-        self.add(f"<circle cx='{bar + 8}' cy='{by}' r='26' fill='none' stroke='{NET['wire']}' stroke-width='1.5'/>")
-        return (cx, by - 24), (cx, by + 24)
-
     def led(self, x, y):
         """LED pointing right, anode at x, cathode at x+40."""
         self.add(f"<polygon points='{x + 10},{y - 11} {x + 10},{y + 11} {x + 29},{y}' fill='#fef3c7' stroke='{NET['wire']}' stroke-width='2'/>")
@@ -167,16 +141,6 @@ class Svg:
         for dx in (0, 8):
             self.line(x + 18 + dx, y - 15, x + 26 + dx, y - 25, "#e08a00", 1.6)
             self.add(f"<polygon points='{x + 28 + dx},{y - 27} {x + 21 + dx},{y - 24} {x + 26 + dx},{y - 19}' fill='#e08a00'/>")
-
-    def button(self, x, y):
-        """Push button between x and x+60."""
-        self.line(x, y, x + 15, y, NET["sig"], 2.2)
-        self.line(x + 45, y, x + 60, y, NET["gnd"], 2.2)
-        self.add(f"<circle cx='{x + 15}' cy='{y}' r='3' fill='#fff' stroke='{NET['wire']}' stroke-width='2'/>")
-        self.add(f"<circle cx='{x + 45}' cy='{y}' r='3' fill='#fff' stroke='{NET['wire']}' stroke-width='2'/>")
-        self.line(x + 10, y - 12, x + 50, y - 12, NET["wire"], 2.5)
-        self.line(x + 30, y - 12, x + 30, y - 24, NET["wire"], 2)
-        self.line(x + 22, y - 24, x + 38, y - 24, NET["wire"], 2)
 
     def pin(self, x, y, num, side="left"):
         self.add(f"<circle cx='{x}' cy='{y}' r='4.5' fill='#fff' stroke='{NET['wire']}' stroke-width='1.8'/>")
@@ -247,8 +211,8 @@ def wiring_schematic():
         "• Grounds join only at J0. Pump current never flows",
         "  through the logic ground wiring.",
         "• Set U2 and U3 to 5.1 V BEFORE connecting anything.",
-        "• D2: a reversed plug shorts through D2 and blows F1",
-        "  instead of the bucks. Does nothing when wired right.",
+        "• D2 clamps a reversed plug, so the bucks survive. F1 may",
+        "  blow: check it. D2 does nothing when wired right.",
     ])
 
     # ---------------- B: Pump driver
@@ -313,7 +277,7 @@ def wiring_schematic():
             s.wire([(bx0, y), (1180, y)], "sig")
             s.netflag(1180, y, net, "left")
     note(1350, 176, [
-        "SPI 80 MHz on the S3's native",
+        "SPI 20 MHz on the S3's native",
         "FSPI pins (GPIO 10-12).",
         "Touch: I2C 0x38, polled",
         "(CTP_INT not needed).",
@@ -511,6 +475,9 @@ def system_overview():
     # Drip tray
     s.rect(tx - 150, 648, 300, 22, fill="#f1f5f9", stroke="#475569", sw=2, rx=4)
     s.text(tx + 160, 664, "drip tray", 12, color="#475569")
+    # Leak probe lying in the tray under the stand
+    s.rect(tx + 90, 672, 30, 12, fill="#dc2626", stroke="#991b1b", sw=1.5, rx=3)
+    s.text(tx + 84, 683, "LK1 LEAK PROBE", 11.5, "end", "800", "#991b1b")
     # Sensors on stand wall (contactless, stuck to outside)
     for y, lab, sub in [(585, "S1 STAND LEVEL", "triggers refill")]:
         s.rect(tx - 140, y - 10, 30, 20, fill="#0284c7", stroke="#075985", sw=1.5, rx=3)
@@ -541,7 +508,7 @@ def system_overview():
     for i, l in enumerate(["ESP32-S3 on screw-terminal board", "4\" color touchscreen", "isolated pump / logic 5 V", "relay pump driver"]):
         s.text(cx0 + 20, cy0 + 75 + i * 21, "• " + l, 13, color="#334155")
     # Connector stubs on bottom
-    conns = [("J1", 920), ("J3", 980), ("J2", 1040), ("J4", 1070), ("J0", 1100)]
+    conns = [("J1", 905), ("J5", 945), ("J2", 985), ("J3", 1025), ("J4", 1065), ("J0", 1105)]
     for lab, x in conns:
         s.rect(x - 11, cy0 + 175, 22, 14, fill="#94a3b8", stroke="#334155", sw=1.5, rx=2)
         s.text(x, cy0 + 205, lab, 11, "middle", "800", mono=True)
@@ -549,18 +516,20 @@ def system_overview():
     def cable(pts, color="#475569"):
         p = " ".join(f"{x},{y}" for x, y in pts)
         s.add(f"<polyline points='{p}' fill='none' stroke='{color}' stroke-width='2.5' stroke-dasharray='7 5' stroke-linejoin='round'/>")
-    cable([(920, 589), (920, 605), (rx0 + 130, 605), (rx0 + 130, 620)], "#d1453b")
-    cable([(980, 589), (980, 705), (rx0 + 213, 705), (rx0 + 213, 645)])
-    cable([(1040, 589), (1040, 725), (tx - 125, 725), (tx - 125, 595)])
+    cable([(905, 589), (905, 605), (rx0 + 130, 605), (rx0 + 130, 620)], "#d1453b")
+    cable([(1025, 589), (1025, 705), (rx0 + 213, 705), (rx0 + 213, 645)])
+    cable([(985, 589), (985, 725), (tx - 125, 725), (tx - 125, 595)])
+    cable([(945, 589), (945, 681), (tx + 120, 681)])
     s.text(1125, 640, "J1 pump", 11.5, color="#b91c1c", weight="700")
-    s.text(1125, 656, "J2 stand sensor", 11.5, color="#334155", weight="700")
-    s.text(1125, 672, "J3 bucket sensor", 11.5, color="#334155", weight="700")
-    s.text(1125, 688, "J4 speaker box", 11.5, color="#334155", weight="700")
+    s.text(1125, 655, "J5 leak probe", 11.5, color="#334155", weight="700")
+    s.text(1125, 670, "J2 stand sensor", 11.5, color="#334155", weight="700")
+    s.text(1240, 640, "J3 bucket sensor", 11.5, color="#334155", weight="700")
+    s.text(1240, 655, "J4 speaker box", 11.5, color="#334155", weight="700")
     # PSU
     s.rect(1220, 470, 120, 60, fill="#1f2937", stroke="#0f172a", rx=8)
     s.text(1280, 497, "12 V 3 A", 13, "middle", "800", "#fff")
     s.text(1280, 515, "PSU brick", 11, "middle", color="#cbd5e1")
-    cable([(1100, 589), (1100, 610), (1280, 610), (1280, 530)], "#d1453b")
+    cable([(1105, 589), (1105, 610), (1280, 610), (1280, 530)], "#d1453b")
     s.text(1288, 590, "J0", 11, weight="800", mono=True, color="#b91c1c")
 
     # ---- Wi-Fi / HA / phone

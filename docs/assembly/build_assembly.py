@@ -5,6 +5,7 @@ Run from the enclosure project so Params (the single source of sizes) can be imp
     cd enclosure && uv run python ../docs/assembly/build_assembly.py
 """
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -231,7 +232,7 @@ STEPS = [
     ("Panel connectors", "enclosure/previews/box-connectors.png", [
         "Left → right: <b>J1 PUMP · J5 LEAK · J2 STAND · J3 BUCKET · J4 SPKR · J0 12V</b> (engraved on the wall).",
         "Solder 15 cm leads to the GX12 cups first: heat shrink on, flux, tin both. Then mount from outside, nut inside.",
-        "3-pin: 1 = +5V, 2 = GND, 3 = OUT. 2-pin PUMP: 1 = +5V_P, 2 = GND. 2-pin SPKR: 1 = +, 2 = −.",
+        "3-pin J2 / J3: 1 = +5V, 2 = GND, 3 = OUT. <b>J5 LEAK pin 1 = 3V3, never 5V.</b> 2-pin PUMP: 1 = +5V_P, 2 = GND. 2-pin SPKR: 1 = +, 2 = −.",
         "<b>D1 1N4007 across J1</b>: stripe to pin 1 (+5V_P).",
     ]),
     ("Mount the boards", "docs/assembly/box-layout.svg", [
@@ -243,7 +244,7 @@ STEPS = [
     ]),
     ("Power wiring", "docs/diagrams/wiring-schematic.svg", [
         "J0 + → <b>F1 2 A</b> → U2 IN+ and U3 IN+.  J0 − → U2 IN− and U3 IN−.",
-        "<b>D2 1N5822</b> across the input right after F1: <b>stripe to +12 V</b>, other leg to GND. A reversed plug blows F1, not the bucks.",
+        "<b>D2 1N5822</b> across the input right after F1: <b>stripe to +12 V</b>, other leg to GND. It clamps a reversed plug and protects the bucks. Nothing powers up? Unplug, check polarity, then F1.",
         "U2 OUT → <b>C2 1000 µF</b> (stripe to −) → relay VCC and COM.  U3 OUT → main board T1.",
         "<b>Star ground:</b> each ground runs back to J0 −. Never daisy-chain pump ground through the logic side.",
         "20–22 AWG for power (22 into the green 2.54 mm terminals on the buck carrier). Ferrules or tinned ends.",
@@ -272,7 +273,7 @@ STEPS = [
     ("First power-up", None, [
         "Nothing on J1–J5. Plug in 12 V. Meter <b>5.1 V</b> at main board T1 and at the relay. HA <b>5V rail</b> should agree (±0.1 V).",
         "Splash screen, then Wi-Fi + HA. Then plug sensors, then speaker, pump last.",
-        "Prime pump from the Controls tab with the tube over the bucket rim to calibrate flow.",
+        "Fill the bucket, put the tube in a measuring jug, then <b>Settings → Calibrate pump</b> on the screen.",
         "Leak probe: read <b>Leak sensor</b> in HA dry, then with the tip in a cup of water. Set the leak thresholds between.",
     ]),
     ("At the tree", "enclosure/previews/colorway/hero.png", [
@@ -332,13 +333,27 @@ Display posts only take M3 × 4. When in doubt, go shorter.</div>
     return out
 
 
+def page_height(html):
+    """Full height of the rendered page, so the screenshot never cuts off the last steps."""
+    probe = HERE / "_height.html"
+    probe.write_text(html.read_text().replace("</body>", "<script>addEventListener('load', () => "
+                     "{ document.title = 'H' + Math.ceil(document.documentElement.scrollHeight); })</script></body>"))
+    try:
+        dom = subprocess.run([CHROME, "--headless", "--disable-gpu", "--allow-file-access-from-files",
+                              "--virtual-time-budget=5000", "--window-size=1580,1000", "--dump-dom", probe.as_uri()],
+                             check=True, capture_output=True, text=True).stdout
+    finally:
+        probe.unlink()
+    return int(re.search(r"<title>H(\d+)</title>", dom).group(1))
+
+
 def main():
     p = Params()
     svg = box_layout(p)
     html = guide(svg)
     png = HERE / "assembly.png"
     subprocess.run([CHROME, "--headless", "--disable-gpu", "--hide-scrollbars", "--allow-file-access-from-files",
-                    "--virtual-time-budget=5000", "--window-size=1580,4720", f"--screenshot={png}",
+                    "--virtual-time-budget=5000", f"--window-size=1580,{page_height(html)}", f"--screenshot={png}",
                     f"file://{html}"], check=True, capture_output=True)
     print("wrote", HERE / svg, html, png)
 

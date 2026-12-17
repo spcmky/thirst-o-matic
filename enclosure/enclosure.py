@@ -1,12 +1,12 @@
 """Thirst-O-Matic (Christmas tree watering controller) - parametric enclosures (build123d).
 
-The controller box sits behind the tree. The lid carries the 16x2 LCD, status
-status LED; every cable enters through the BOTTOM wall on a locking GX12
+The controller box sits behind the tree. The lid carries the 4" touchscreen and
+the status LED; every cable enters through the BOTTOM wall on a locking GX12
 panel connector. Everything is screwed down: no glue.
 
 Parts:
     box             controller base: standoffs, module bays, connectors   (PLA)
-    lid             LCD window, status LED, LED board posts               (PLA)
+    lid             display window, status LED, LED board posts           (PLA)
     gasket          optional lid seal                                     (TPU)
     speaker_box     sealed box for the Dayton DMA105-8                    (PLA)
     speaker_baffle  front panel the driver screws into                    (PLA)
@@ -117,7 +117,7 @@ class Params:
     weep_hole_d: float = 2.2
 
     # Lid: 4.0" ST7796S + FT6336U module, landscape, pin header to the right (+X).
-    # Measured 2026-12-15 except PCB height, X hole spacing and glass height (still MEASURE).
+    # Measured 2026-12-15 and 16.
     lcd_at: tuple = (64, 78)       # PCB centre, inner coords
     lcd_pcb: tuple = (108, 60.1)   # PCB outline: W measured 2026-12-15, H 2026-12-16
     lcd_holes: tuple = (101, 54.6) # M3 hole spacing, centres: Y measured 2026-12-15 (3 mm holes), X 2026-12-16

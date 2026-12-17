@@ -38,21 +38,23 @@ Most of the build is already on hand. The rest was ordered Dec 12, 2026 (most ar
 | D1 | 1N4007 | Flyback diode across the pump, at the box end of J1 |
 | LK1 | Capacitive soil probe (v1.2 style: VCC, GND, AOUT) | Leak probe on J5, lying flat under the tree stand. Powered from 3V3. This is the same probe the README offers as a bucket sensor stand-in (`reservoir_mode: "capacitive"`). Used as the leak probe, it can't also be the bucket probe. |
 
+**Check your kit first:** R5 (100k) and the soil probe (LK1) may not be in every Starter Kit. Make sure you have both before wiring the leak probe.
+
 ### Tools and printer
 
 - Qibaok Qi-28BMA ratchet crimper (26–20 AWG)
 - Qibaok JST-XH kit and Qibaok Dupont kit
 - Soldering iron, wire strippers, multimeter
 - 63/37 (Sn63/Pb37) rosin-core solder, 0.8 mm, 1.8% flux
-- Bambu A1. Filament: Bambu PLA Matte ordered direct from Bambu (2× Charcoal, 2× Ivory White, 1× Scarlet Red, 1× Grass Green; 3–6 day processing). Colourway: Grass Green box, Ivory lid, Scarlet accents and speaker box.
+- Bambu A1. Filament: Bambu PLA Matte, arrived Dec 15 (2× Charcoal, 2× Ivory White, 1× Scarlet Red, 1× Grass Green). Colourway: Grass Green box, Ivory lid, Scarlet accents and speaker box.
 
 ## Arrived Dec 14, 2026
 
 | Ref | Part | Used for |
 |---|---|---|
 | J0 | 5.5×2.1 threaded panel DC jacks with pigtails + caps (6) | 12 V input on the box wall |
-| C2, C3 | Xuansn 320-pc electrolytic capacitor kit | C2 = 1000 µF 25 V (pump rail), C3 = 470 µF 25 V (logic rail). Both are in the kit (10 pcs each). |
-| D2 | 1N5822 Schottky diode, 3 A (pack) | Reverse-polarity crowbar across the 12 V input after F1. Stripe to +12 V. A reversed plug blows F1 instead of the bucks. |
+| C2, C3 | Xuansn 320-pc electrolytic capacitor kit | C2 = 1000 µF 25 V (pump rail), C3 = 470 µF 25 V (logic rail). Both are in the kit (10 pcs each). C2 is soldered on the buck carrier (4×6 cm perfboard), right across U2's OUT pins, stripe to OUT−. |
+| D2 | 1N5822 Schottky diode, 3 A (pack) | Reverse-polarity crowbar across the 12 V input after F1. Stripe to +12 V. If the plug is reversed, D2 holds the input under about 1 V, which protects the bucks. F1 is meant to blow, but may not: a 12 V 3 A supply can go into current limit, or take a long time to blow a 2 A fuse. If nothing powers up, unplug at once, check the plug polarity, then check F1 and D2 before trying again. |
 | — | 2N2222A NPN transistors (200) | **Not used (spare).** Was the LCD backlight switch (Q1). The touchscreen has its own. |
 | — | Rindion 32-pc double-sided perfboard kit | 5×7 cm main board (dividers). 4×6 cm lid board (LED1). 4×6 cm buck carrier (U2, U3). |
 | — | 22 AWG 3-conductor cable | Sensor runs (J2, J3, J5) |
@@ -67,7 +69,7 @@ Most of the build is already on hand. The rest was ordered Dec 12, 2026 (most ar
 | Ref | Part | Used for |
 |---|---|---|
 | DSP1 | Hosyond 4.0" 320x480 TFT, ST7796S (SPI) + FT6336U capacitive touch (I2C 0x38), ~$20.99 | Lid display. Onboard 3.3 V regulator, LVC245 level shifter, backlight transistor, microSD slot (unused). Runs from +5V; backlight ~103 mA. TN panel, best viewed from 12 o'clock (above). |
-| F1 | Inline ATC blade fuse holder + 2 A fuses | 12 V input, right after J0. Keep spare 2 A fuses (D2 blows F1 if the plug is reversed). |
+| F1 | Inline ATC blade fuse holder + 2 A fuses | 12 V input, right after J0. Keep spare 2 A fuses. A reversed plug may or may not blow F1 (see D2). |
 | — | 68-pc PCB screw terminal kit (2.54 / 5.08 mm) | Blue 5.08 mm terminals for power wiring. 4 × green 2.54 mm 2-pin on the buck carrier (U2/U3 IN and OUT). |
 | — | Flux pen | GX12 solder cups, perfboard |
 | M1 (new) | 4-pack DC 3–5 V brushless mini submersible pumps + 2× 1 m vinyl tubing, $10.59 | Replaces last year's pump; spares. 0.18 A, lift 40–110 cm, outlet 7.5 mm OD (fits ~6 mm ID tubing). Calibrate 'Pump flow rate' with the tube going over the bucket rim. |
@@ -123,11 +125,28 @@ If you don't want inserts, set `use_inserts = False`. The insert holes then shri
 
 ## Measure before printing
 
-**Lid display sizes are measured.** The lid has a 4.0" window, a 1 mm glass recess, and four posts for DSP1. DSP1 was measured Dec 15 and 16.
+### Still to measure
 
-These sizes are marked `MEASURE` in `enclosure/enclosure.py`. Check each with calipers, edit `Params`, and rebuild. A wrong number here means a part that doesn't fit, and a reprint of a large box.
+These are marked `MEASURE` in `enclosure/enclosure.py`, or still need a fit check. Check each one, edit `Params`, and rebuild. A wrong number here means a part that doesn't fit, and a reprint of a large box.
 
 | What to measure | `Params` field(s) | Current value |
+|---|---|---|
+| DC jack thread | `connectors` ("12V") | 11.2 mm hole |
+| GX12 socket fit | `connectors` | 12.2 mm hole |
+| Pump tube outer diameter | `tube_od` | 8 mm |
+| Lid board 0.1" grid centred on the board | `lid_board` | Assumed centred. Sets where LED1 lands. |
+| M2 / M2.5 pilot holes | `m2_pilot`, `m25_pilot` | 1.6 / 2.1 mm. Print `fit_test` (M2 1.5 / 1.6 / 1.8, M2.5 2.0 / 2.2) and pick the best. |
+| Stand lip thickness at the anchor hole | `stand_lip_t` | 3.0 mm. Only used by the optional `tube_anchor`. |
+| Eye bolt shaft diameter (tube strap) | — (not in the model) | — |
+| Tube path length | — (not in the model) | — |
+
+A cheap way to check a fit: print one connector hole or one standoff pair as a test piece before printing the full box.
+
+### Already measured (for reference)
+
+The lid has a 4.0" window, a 1 mm glass recess, and four posts for DSP1. DSP1 was measured Dec 15 and 16.
+
+| What was measured | `Params` field(s) | Current value |
 |---|---|---|
 | DSP1 PCB outline | `lcd_pcb` | 108 × 60.1 mm (measured) |
 | DSP1 M3 hole spacing | `lcd_holes` | 101 × 54.6 mm centre to centre (measured, 3 mm holes) |
@@ -135,16 +154,7 @@ These sizes are marked `MEASURE` in `enclosure/enclosure.py`. Check each with ca
 | DSP1 PCB front to glass front | `lcd_bezel_h` | 5.3 mm (measured). Header/parts stick out 10 mm behind the PCB. |
 | DSP1 glass offset from PCB centre (away from the header) | `lcd_win_dx` | −0.3 mm (measured: gaps L 6.4, R 7.0) |
 | S3 terminal board outline + hole inset | `esp_board` | 72×56 mm, holes 4.8 mm, 1.4 mm from the edges (centres 3.8 mm in): measured Dec 16 |
-| DC jack thread | `connectors` ("12V") | 11.2 mm hole |
-| GX12 socket fit | `connectors` | 12.2 mm hole |
 | Dayton basket diameter just under the frame (cutout) | `spk_cutout_d` | 97.5 mm hole for a 96.8 mm basket (frame 104 mm square, holes 90.5 mm square, basket 38 mm deep: measured) |
-| Pump tube outer diameter | `tube_od` | 8 mm |
-| Lid board 0.1" grid centred on the board | `lid_board` | Assumed centred. Sets where LED1 lands. |
-| M2 / M2.5 pilot holes | `m2_pilot`, `m25_pilot` | 1.6 / 2.1 mm. Print `fit_test` (M2 1.5 / 1.6 / 1.8, M2.5 2.0 / 2.2) and pick the best. |
-| Stand lip / eye bolt shaft diameter (tube strap) | — (not in the model) | — |
-| Tube path length | — (not in the model) | — |
-
-A cheap way to check a fit: print one connector hole or one standoff pair as a test piece before printing the full box.
 
 ## Build tips
 
