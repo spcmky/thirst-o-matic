@@ -249,7 +249,7 @@ automation:
         entity_id: event.thirst_o_matic_panel_button
     conditions:
       - condition: template
-        value_template: "{{ trigger.to_state.attributes.event_type in ['double_tap', 'screen_talk'] }}"
+        value_template: "{{ trigger.to_state.attributes.event_type == 'screen_talk' }}"
       - condition: state
         entity_id: input_boolean.tree_voice_enabled
         state: "on"

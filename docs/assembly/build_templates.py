@@ -198,7 +198,7 @@ def lid_page(p: Params) -> str:
     pg = Page(p, mirror=True)
     header(pg, "Lid underside: 1:1 template, lid turned over",
            ["Mirrored so it matches the lid upside down. Lay the display glass-down in its outline,",
-            "and the lid board parts-side down: LED and button over their circles, holes on the red +."])
+            "and the lid board parts-side down: LED over its circle, holes on the red +."])
     pg.rect(0, 0, p.outer_l, p.outer_w, INK, 0.5, rx=p.corner_r)
     lip = p.wall + p.fit
     pg.rect(lip, lip, p.inner_l - 2 * p.fit, p.inner_w - 2 * p.fit, "#94a3b8", 0.3, "1.5 1",
@@ -232,16 +232,13 @@ def lid_page(p: Params) -> str:
         pg.circle(hx, hy, 2.0, "#94a3b8", 0.25)
     for px, py in p.panel_posts:
         pg.hole(*p.inner(px, py), 6)
-    led, btn = p.inner(*p.led_at), p.inner(*p.button_at)
+    led = p.inner(*p.led_at)
     pg.circle(*led, p.led_d, HOLE, 0.4)
-    pg.circle(*btn, p.button_d, HOLE, 0.4)
     pg.text(led[0], led[1] - p.led_d / 2 - 3.5, "LED1", 2.6)
-    pg.text(btn[0], btn[1] + p.button_d / 2 + 1.5, "SW1 button", 2.6)
     (ax, ay), (bx, by) = (p.inner(*pp) for pp in p.panel_posts)
     pg.text(lbx + ll / 2, lby - 9.5, f"lid board 4×6 ({ll:g} × {lw:g}) · M2 × 8 in 2 corners", 2.4, INK, "700")
     pg.dim(ax, ay, bx, ay, off=-6.2)                                       # lid board post spacing, across
     pg.dim(bx, ay, bx, by, side=-1)                                        # and up
-    pg.dim(btn[0], btn[1], led[0], led[1], off=-21, side=-1)               # button to LED, centres
     pg.text(p.outer_l / 2, -5.5, "CONNECTOR WALL SIDE", 2.8, "#475569", "700")
     legend(pg, [("#94a3b8", "grey dashed = lid lip (drops into the box); grey dotted = screen window")])
     return pg.svg()

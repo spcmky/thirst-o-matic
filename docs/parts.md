@@ -27,7 +27,7 @@ Most of the build is already on hand. The rest was ordered Dec 12, 2026 (most ar
 | Ref | Part | Job |
 |---|---|---|
 | LED1 | 5 mm LED | Status light on the lid |
-| SW1 | 6x6 tact button | Tap = next tab. Hold 3 s = clear lockout, or mark the bucket filled if not locked out. |
+| SW1 | 6x6 tact button | **Not used (spare).** The touchscreen does everything; reset is the S3's RST button. |
 | — | 10k pot | **Not used (spare).** Was the LCD contrast pot (RV1). |
 | R1, R3 | 4.7k | Top of the S1 and S2 dividers |
 | R2, R4 | 10k | Bottom of the S1 and S2 dividers (5 V sensor output → ~3.4 V). The kit must supply **4× 10k** in total: R2, R4, R8, R9. |
@@ -54,7 +54,7 @@ Most of the build is already on hand. The rest was ordered Dec 12, 2026 (most ar
 | C2, C3 | Xuansn 320-pc electrolytic capacitor kit | C2 = 1000 µF 25 V (pump rail), C3 = 470 µF 25 V (logic rail). Both are in the kit (10 pcs each). |
 | D2 | 1N5822 Schottky diode, 3 A (pack) | Reverse-polarity crowbar across the 12 V input after F1. Stripe to +12 V. A reversed plug blows F1 instead of the bucks. |
 | — | 2N2222A NPN transistors (200) | **Not used (spare).** Was the LCD backlight switch (Q1). The touchscreen has its own. |
-| — | Rindion 32-pc double-sided perfboard kit | 5×7 cm main board (dividers). 4×6 cm lid board (LED1, SW1). 4×6 cm buck carrier (U2, U3). |
+| — | Rindion 32-pc double-sided perfboard kit | 5×7 cm main board (dividers). 4×6 cm lid board (LED1). 4×6 cm buck carrier (U2, U3). |
 | — | 22 AWG 3-conductor cable | Sensor runs (J2, J3, J5) |
 | — | 20 AWG 2-conductor cable | Pump (J1) and speaker (J4) runs |
 | — | M3 heat-set inserts | Box lid bosses, S3 standoffs, speaker box (see counts below) |
@@ -139,7 +139,7 @@ These sizes are marked `MEASURE` in `enclosure/enclosure.py`. Check each with ca
 | GX12 socket fit | `connectors` | 12.2 mm hole |
 | Dayton basket diameter just under the frame (cutout) | `spk_cutout_d` | 97.5 mm hole for a 96.8 mm basket (frame 104 mm square, holes 90.5 mm square, basket 38 mm deep: measured) |
 | Pump tube outer diameter | `tube_od` | 8 mm |
-| Lid board 0.1" grid centred on the board | `lid_board` | Assumed centred. Sets where SW1 and LED1 land. |
+| Lid board 0.1" grid centred on the board | `lid_board` | Assumed centred. Sets where LED1 lands. |
 | M2 / M2.5 pilot holes | `m2_pilot`, `m25_pilot` | 1.6 / 2.1 mm. Print `fit_test` (M2 1.5 / 1.6 / 1.8, M2.5 2.0 / 2.2) and pick the best. |
 | Stand lip / eye bolt shaft diameter (tube strap) | — (not in the model) | — |
 | Tube path length | — (not in the model) | — |

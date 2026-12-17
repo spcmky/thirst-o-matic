@@ -539,15 +539,6 @@
 <polyline points='850,556 850,630' fill='none' stroke='#334155' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round' opacity='1'/>
 <circle cx='850' cy='556' r='4' fill='#334155' stroke='none' stroke-width='1'/>
 <circle cx='850' cy='630' r='4' fill='#334155' stroke='none' stroke-width='1'/>
-<rect x='940' y='400' width='60' height='66' rx='3' fill='#cbd5e1' stroke='#334155' stroke-width='1.5' opacity='1'/>
-<circle cx='970.0' cy='433.0' r='11' fill='#1e293b' stroke='none' stroke-width='1'/>
-<text x='970.0' y='482' font-size='11' text-anchor='middle' font-weight='800' fill='#0f172a' font-family='Helvetica, Arial, sans-serif'>SW1</text>
-<polyline points='946,310 946,184 1140,184' fill='none' stroke='#2563eb' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round' opacity='1'/>
-<circle cx='946' cy='310' r='4' fill='#2563eb' stroke='none' stroke-width='1'/>
-<text x='1148' y='188' font-size='12' text-anchor='start' font-weight='700' fill='#2563eb' font-family='Helvetica, Arial, sans-serif'>→ S3 GPIO16</text>
-<polyline points='994,556 994,630' fill='none' stroke='#334155' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round' opacity='1'/>
-<circle cx='994' cy='556' r='4' fill='#334155' stroke='none' stroke-width='1'/>
-<circle cx='994' cy='630' r='4' fill='#334155' stroke='none' stroke-width='1'/>
 <polyline points='418,606 418,672' fill='none' stroke='#94a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' opacity='1'/>
 <polyline points='442,630 442,672' fill='none' stroke='#94a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' opacity='1'/>
 <circle cx='430.0' cy='682' r='18' fill='#1e293b' stroke='none' stroke-width='1'/>
@@ -555,7 +546,6 @@
 <text x='456.0' y='680' font-size='11' text-anchor='start' font-weight='700' fill='#0f172a' font-family='Helvetica, Arial, sans-serif'>470 µF: long leg (+) in the + rail,</text>
 <text x='456.0' y='694' font-size='11' text-anchor='start' font-weight='700' fill='#0f172a' font-family='Helvetica, Arial, sans-serif'>stripe (−) in the − rail</text>
 <text x='876' y='670' font-size='11' text-anchor='start' font-weight='700' fill='#0f172a' font-family='Helvetica, Arial, sans-serif'>LED: long leg e21, short leg f21</text>
-<text x='876' y='686' font-size='11' text-anchor='start' font-weight='700' fill='#0f172a' font-family='Helvetica, Arial, sans-serif'>SW1 straddles the gap: e25 e27 f25 f27</text>
 <rect x='40' y='740' width='400' height='160' rx='8' fill='#f1f5f9' stroke='#475569' stroke-width='1.5' opacity='1'/>
 <text x='52' y='762' font-size='13' text-anchor='start' font-weight='800' fill='#0f172a' font-family='Helvetica, Arial, sans-serif'>K1 relay module + pump (test separately)</text>
 <rect x='52' y='775' width='10' height='10' rx='2' fill='#d1453b' stroke='none' stroke-width='1' opacity='1'/>
@@ -630,7 +620,7 @@
 <text x='1190' y='868' font-size='11.5' text-anchor='start' font-weight='700' fill='#0f172a' font-family='Menlo, Consolas, monospace'>SDO, INT, SD_CS</text>
 <text x='1320' y='868' font-size='11.5' text-anchor='start' font-weight='400' fill='#334155' font-family='Helvetica, Arial, sans-serif'>not connected</text>
 <text x='40' y='940' font-size='12.5' text-anchor='start' font-weight='800' fill='#0f172a' font-family='Helvetica, Arial, sans-serif'>Breadboard rules: holes a–e in a column are joined; f–j are joined; the centre gap separates them. Rails run sideways.</text>
-<text x='40' y='962' font-size='12.5' text-anchor='start' font-weight='600' fill='#0f172a' font-family='Helvetica, Arial, sans-serif'>Test one thing at a time in HA: each sensor (wet hand on the sensor face → 'Wet'), LED, button, relay click, then pump.</text>
+<text x='40' y='962' font-size='12.5' text-anchor='start' font-weight='600' fill='#0f172a' font-family='Helvetica, Arial, sans-serif'>Test one thing at a time in HA: each sensor (wet hand on the sensor face → 'Wet'), LED, relay click, then pump.</text>
 <text x='40' y='984' font-size='12.5' text-anchor='start' font-weight='600' fill='#0f172a' font-family='Helvetica, Arial, sans-serif'>USB limit: run the pump with the speaker quiet. Pump + amp at full volume together can brown-out a laptop USB port.</text>
 <text x='40' y='1006' font-size='12.5' text-anchor='start' font-weight='600' fill='#0f172a' font-family='Helvetica, Arial, sans-serif'>Check the divider: with S1 wet, meter the GPIO5 wire to GND — expect about 3.4 V. Never more than 3.6 V.</text>
 <text x='40' y='1028' font-size='12.5' text-anchor='start' font-weight='600' fill='#0f172a' font-family='Helvetica, Arial, sans-serif'>Leak probe: read 'Leak sensor' in HA dry and with the tip in a cup of water. Without the probe, flash with -s leak_installed false.</text>

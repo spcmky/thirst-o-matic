@@ -63,13 +63,12 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     p = e.Params()
     box, lid = e.make_box(p), e.make_lid(p)
-    cap = e.make_button_cap(p)
     spk_box, baffle, grille = e.make_speaker_box(p), e.make_speaker_baffle(p), e.make_speaker_grille(p)
 
     ol, ow, oh = p.outer_l, p.outer_w, p.outer_h
     top = oh + p.lid_t
     lx, ly = p.inner(*p.lcd_at)
-    led, btn = p.inner(*p.led_at), p.inner(*p.button_at)
+    led = p.inner(*p.led_at)
 
     # Paint fills
     z = top - 0.75
@@ -77,13 +76,10 @@ def main():
     fx, fy = p.inner(*p.flake_at)
     name_fill = inlay(lid, wx, ly + p.name_dy, z, 110, 12)
     flake_fill = inlay(lid, fx, fy, z, 22, 22)
-    label_fill = inlay(lid, led[0], led[1] + 7, z, 24, 5.5) + inlay(lid, btn[0] - 4, btn[1] - 10, z, 60, 5)
+    label_fill = inlay(lid, led[0], led[1] + 7, z, 24, 5.5)
     back_fill = inlay(box, ol / 2, ow / 2, 0.05, 130, 10)
 
-    # Button cap sits in its hole, LED dome peeks through
-    cbb = cap.bounding_box()
-    cap_at = Pos(btn[0] - (cbb.min.X + cbb.max.X) / 2, btn[1] - (cbb.min.Y + cbb.max.Y) / 2,
-                 top - 1.5 - cbb.min.Z) * cap
+    # LED dome peeks through
     led_dome = Pos(*led, top - 1.2) * (Cylinder(2.5, 1.2, align=CBOT) + Pos(0, 0, 1.2) * Sphere(2.5))
 
     # 4" touchscreen: black glass in the lid recess, UI image on the active area
@@ -95,7 +91,7 @@ def main():
     ui_tex = pv.read_texture(str(HERE.parent / "docs" / "marketing" / "screen-ui.png"))
 
     controller = [(box, GRASS), (lid, IVORY), (name_fill, SCARLET), (flake_fill, SCARLET),
-                  (label_fill, CHARCOAL), (cap_at, SCARLET), (led_dome, LED_GREEN, dict(ambient=0.7)),
+                  (label_fill, CHARCOAL), (led_dome, LED_GREEN, dict(ambient=0.7)),
                   (glass, "#0b1220", dict(specular=0.6, ambient=0.1)), (screen, "screen", ui_tex)]
 
     c = (ol / 2, ow / 2, oh / 2)

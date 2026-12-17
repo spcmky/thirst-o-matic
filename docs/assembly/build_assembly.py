@@ -200,13 +200,13 @@ HARDWARE = [
 
 STEPS = [
     ("Measure and test-print first", "enclosure/previews/colorway/hero.png", [
-        "Print <b>fit_test</b>: check GX12, DC jack, insert, M2 / M2.5 pilot, LED and button holes.",
+        "Print <b>fit_test</b>: check GX12, DC jack, insert, M2 / M2.5 pilot and LED holes.",
         "Print <b>paper-template.pdf</b> at 100 % and lay every board and the display on it.",
         "Bench-test everything on the breadboard before soldering anything (step 4).",
     ]),
     ("Print the parts", "enclosure/previews/colorway/family.png", [
         "<b>Grass Green:</b> box, speaker grille.",
-        "<b>Ivory:</b> lid, speaker baffle.  <b>Scarlet:</b> button cap (top up, 0.12 mm layers for a smooth bowl), speaker box.",
+        "<b>Ivory:</b> lid, speaker baffle.  <b>Scarlet:</b> speaker box.",
         "Bambu A1 · PLA Matte · 0.2 mm layers · 4 walls · 25 % gyroid. Open faces up, no supports.",
         "Optional: lid gasket in TPU. Paint-fill the engraved name and snowflake Scarlet.",
     ]),
@@ -216,7 +216,7 @@ STEPS = [
         "Iron at ~220 °C with an insert tip. Press straight down until flush; don't twist. Let cool before screwing.",
     ]),
     ("Bench test on the breadboard", "docs/diagrams/breadboard.svg", [
-        "Follow <b>breadboard.svg</b>: sensors, LED, button, relay, then pump, one at a time.",
+        "Follow <b>breadboard.svg</b>: sensors, LED, relay, then pump, one at a time.",
         "Wet hand on a sensor face → HA shows 'Wet'. Divider output ≈ 3.4 V.",
     ]),
     ("Set the bucks to 5.1 V — before connecting anything", None, [
@@ -258,9 +258,9 @@ STEPS = [
         "Zip-tie each cable to the anchor behind its connector.",
     ]),
     ("Lid", "enclosure/previews/lid-underside.png", [
-        "Button cap into its hole, then the lid board on its 2 posts: <b>M2 × 8</b>. LED dome through its hole.",
+        "Lid board on its 2 posts: <b>M2 × 8</b>, LED dome through its hole.",
         "Display glass into the 1 mm recess, PCB on 4 posts: <b>M3 × 4 only</b>.",
-        "14-pin Dupont to the S3 (pin table in README). Lid board T7 → GPIO16 / GND / GPIO15.",
+        "14-pin Dupont to the S3 (pin table in README). Lid board T7 → GND / GPIO15.",
         "Leave a loop of slack so the lid opens. Close with <b>4 × M3 × 6</b>.",
     ]),
     ("Speaker box", "enclosure/previews/speaker.png", [

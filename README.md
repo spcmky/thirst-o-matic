@@ -90,7 +90,7 @@
   - Idle dimming comes back once the display has a bulk capacitor across VCC/GND and a second ground wire.
   - The Brightness slider still dims, so avoid low settings until then.
   - Alerts still force full brightness, and a touch still restores it.
-- **Button:** tap = next tab (and full brightness). Hold 3 s = clear the lockout if locked out, otherwise mark the bucket filled.
+- **No physical button:** everything is on the touchscreen. Reset is the S3's own RST button, with the lid open.
 
 **First power-up tuning** (in `esphome/tree-watering.yaml`):
 
@@ -112,9 +112,9 @@
 
 The bucket CQRobot is on/off only, so the level is an **estimate**: pump run time × **Pump flow rate** since the last fill. Logic is the `BucketGauge` struct in `esphome/tree_watering.h`.
 
-- **Mark a fill:** press **Bucket filled** in HA, or hold the panel button 3 s (when not locked out). The gauge goes to 100%.
+- **Mark a fill:** press **Bucket filled** in HA or on the touchscreen. The gauge goes to 100%.
 - **Refill auto-detect:** after S2 has read empty, it must read water for **60 s straight** to count as a refill. Brief slosh is ignored.
-- **Self-calibration:** after a known fill (button, HA, or auto-detect), the next time the bucket runs empty the measured usage becomes the new **Bucket usable volume**. It's only accepted if it's 0.25–4× the current value. This also absorbs flow-rate error.
+- **Self-calibration:** after a known fill (touchscreen, HA, or auto-detect), the next time the bucket runs empty the measured usage becomes the new **Bucket usable volume**. It's only accepted if it's 0.25–4× the current value. This also absorbs flow-rate error.
 - **Display rules:** 0% when S2 reads empty. Never below 1% while S2 still sees water.
 - Gauge state survives a reboot.
 
@@ -162,7 +162,7 @@ GPIO35–37 are left alone. On the N16R8 they're wired to the octal PSRAM.
 | 12 | TFT SCK | SPI |
 | 14 | TFT LED (backlight) | PWM dimming. Module has its own backlight transistor. |
 | 15 | Status LED | Via R6 220 Ω |
-| 16 | Panel button | To GND, internal pull-up |
+| 16 | Free (unused) | |
 | 17 | Touch CTP_SDA | I2C, FT6336U at 0x38 |
 | 18 | Touch CTP_SCL | I2C |
 | 21 | Touch CTP_RST | |
@@ -217,7 +217,7 @@ Logic lives in `esphome/tree_watering.h` and is unit tested in `test/`.
 | Leak | 1 s debounce | Water at the floor probe (or probe unplugged) → **lockout** right away. The pump stops, even mid-run. |
 
 - **Lockouts survive a reboot.** The fault code is saved to flash.
-- **Clear a lockout:** press **Clear lockout** in HA, or hold the panel button for 3 s while locked out. This also resets the hourly/daily counters.
+- **Clear a lockout:** press **Clear lockout** in HA, or long-press it on the touchscreen. This also resets the hourly/daily counters.
 - **Boot state:** the controller assumes the stand is full until a debounced reading says otherwise.
 - **Leak lockout:** clearing it while the probe is still wet locks out again.
 - All defaults except debounce are editable in HA and stored on the device. The refill allowance is sized automatically, and its cap (`recovery_cap_ml`) is a firmware constant.
@@ -239,14 +239,14 @@ Logic lives in `esphome/tree_watering.h` and is unit tested in `test/`.
 
 - **A stuck relay is not detected.** If the relay contacts weld shut, the pump keeps running and the firmware can't tell. This is an accepted risk for now. A pump-power sense line could catch it in a future rev.
 - **The refill allowance can overflow once.** If S1 also failed "dry" while the bucket was empty, up to ~1.5 L (the `recovery_cap_ml` cap) could overflow before the lockout. This is an accepted risk. The leak probe under the stand would usually catch it first.
-- **A reboot during an empty spell shortens the allowance.** The empty timer restarts from the reboot, so the allowance can come out smaller than needed. If that ends in a lockout, clearing it (hold the button 3 s) gives 4 more runs.
+- **A reboot during an empty spell shortens the allowance.** The empty timer restarts from the reboot, so the allowance can come out smaller than needed. If that ends in a lockout, clearing it (touchscreen or HA **Clear lockout**) gives 4 more runs.
 
 ## Talking tree
 
-The tree talks like an over-excited golden retriever: breathless, warm, a bit dopey, and easily distracted. It gasps when the water arrives and begs for pets when you double-tap the panel button.
+The tree talks like an over-excited golden retriever: breathless, warm, a bit dopey, and easily distracted. It gasps when the water arrives and begs for pets when you press **Say something!** on the touchscreen.
 
 - **From your phone:** the dashboard's voice card has 8 category buttons and a phrase picker.
-- **At the tree:** double-tap the panel button, or press **Say something!** on the Status tab.
+- **At the tree:** press **Say something!** on the Status tab.
 - **On its own:** thirsty, drinking, full, bucket empty, lockout, and Christmas morning. An optional motion greeting uses any HA motion sensor.
 - **Setup:** clips from `voice/generate.sh`, plus the HA package `homeassistant/packages/tree_voice.yaml`.
 
@@ -538,7 +538,7 @@ The host tests (`bash test/run.sh`) also run the same model against the controll
 |---|---|
 | Box | Grass Green |
 | Lid | Ivory |
-| Accents (button cap, paint-filled name and snowflake) | Scarlet |
+| Accents (paint-filled name and snowflake) | Scarlet |
 | Speaker box | Scarlet |
 | Speaker baffle | Ivory |
 | Speaker grille | Grass Green |
@@ -548,9 +548,8 @@ The host tests (`bash test/run.sh`) also run the same model against the controll
 | Part | Purpose |
 |---|---|
 | `box` | Base: standoffs (S3, relay, main board, buck carrier, amp), GX12 holes on the bottom wall, zip-tie anchors, weep hole, mounting ears. Back engraved "THIRST-O-MATIC v3.2". |
-| `lid` | Display window, LED and button, posts for the display and lid board. Engraved "THIRST-O-MATIC". 4.0" touchscreen window with a recess for the glass and posts for the module. Module sizes were measured Dec 15, except PCB height, horizontal hole spacing and glass height (still `MEASURE`). |
+| `lid` | Display window, LED, posts for the display and lid board. Engraved "THIRST-O-MATIC". 4.0" touchscreen window with a recess for the glass and posts for the module. Module sizes were measured Dec 15, except PCB height, horizontal hole spacing and glass height (still `MEASURE`). |
 | `gasket` | Optional lid seal (TPU) |
-| `button_cap` | 12 mm button with a finger bowl, over the 6x6 tact switch. Print top up at 0.12 mm layers. |
 | `speaker_box` | Sealed box for the Dayton driver, GX12 socket in the back |
 | `speaker_baffle` | Front panel the driver screws into |
 | `speaker_grille` | Guard over the cone, held by the driver screws |

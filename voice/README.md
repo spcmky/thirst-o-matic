@@ -1,6 +1,6 @@
 # Talking tree
 
-The tree talks like an over-excited golden retriever: breathless, warm, a bit dopey, and easily distracted. It gasps when the water arrives and begs for pets when you double-tap the panel button.
+The tree talks like an over-excited golden retriever: breathless, warm, a bit dopey, and easily distracted. It gasps when the water arrives and begs for pets when you press **Say something!** on the touchscreen.
 
 **How it works:** the Thirst-O-Matic's ESP32-S3 drives an I2S amp and a speaker in its own box. Home Assistant holds the voice clips and decides when to play them. The firmware only plays what it's sent.
 
@@ -15,7 +15,6 @@ The main use is **you, tapping a button in the HA phone app**. The tree also spe
 | Trigger | Category | Notes |
 |-------|----------|-------|
 | HA app dashboard button | any | Plays right away. Skips quiet hours and the **Tree voice** toggle |
-| Panel button double-tap | `pet` | Ignores quiet hours |
 | Touchscreen **Say something!** (Status tab) | `pet` | Ignores quiet hours |
 | Stand runs low | `thirsty` | Starts the drink cycle |
 | Pump starts | `drinking` | Only if the pump starts within 2 min of `thirsty` |
@@ -26,9 +25,8 @@ The main use is **you, tapping a button in the HA phone app**. The tree also spe
 | Motion near the tree (optional) | `greeting` | Off by default. At most once per 30 min |
 
 - **Drink cycle:** speaks once per cycle (thirsty, drinking, full), then waits a 10 min cooldown. This stops repeats when a refill takes several pump runs or the sensor bobs around the line.
-- **Quiet hours:** default 21:30 to 07:30. They apply to every automation except the panel button and the screen button, since someone is standing right there.
+- **Quiet hours:** default 21:30 to 07:30. They apply to every automation except the screen's **Say something!** button, since someone is standing right there.
 - **Extra categories** (`greeting`, `decorating`, `cat`, `vacuum`, `presents`, `goodnight`, `curb`) only play on request, or on motion for `greeting`.
-- **Panel button, for reference:** single tap = next screen tab. Hold 3 s = clear the lockout, or mark the bucket filled if not locked out.
 
 ## Hardware
 
@@ -75,7 +73,7 @@ Flash over OTA as usual. The voice parts of `esphome/tree-watering.yaml`:
 - **Media player "Voice"**: plays 22050 Hz mono WAV through its announcement pipeline. Home Assistant transcodes the MP3 clips to that format on the fly.
 - **Buffers:** the defaults. The S3 (N16R8) has 8 MB PSRAM, so there's no need to shrink them.
 - **Volume:** starts at 60%, max 100%. The 4" driver handles the amp's full output.
-- **Event "Panel button"**: fires `double_tap` (physical button) or `screen_talk` (touchscreen **Say something!**).
+- **Event "Panel button"**: fires `screen_talk` when **Say something!** is pressed on the touchscreen. The name is kept from the old physical button, which is gone.
 
 ## Make the clips
 
@@ -160,7 +158,7 @@ The **Talking tree** card is already in `docs/home-assistant/dashboard.yaml`. In
 | Tree voice / Tree voice on motion | Toggle the automations and the motion greeting |
 | Quiet from / until | Set quiet hours |
 
-The **Tree voice** toggle only mutes automations (events, panel and screen buttons, Christmas, motion). The dashboard buttons call the script directly, so they always play.
+The **Tree voice** toggle only mutes automations (events, the screen's **Say something!**, Christmas, motion). The dashboard buttons call the script directly, so they always play.
 
 ### From automations or Developer tools > Actions
 

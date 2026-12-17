@@ -344,32 +344,26 @@ def main_board():
 
 def lid_board():
     b = Perf(20, 14)
-    b.part("terminal", label="T7  BTN · GND · LED → S3 (2.54 mm green)", entry="left", size="2.54",
-           leads=[(1, 7, "btn"), (1, 8, "gnd"), (1, 9, "led")])
-    b.part("button", label="SW1", leads=[(8, 1, "btn"), (11, 1, "btn"), (8, 3, "gnd"), (11, 3, "gnd")])
+    b.part("terminal", label="T7  GND · LED → S3 (2.54 mm green)", entry="left", size="2.54",
+           leads=[(1, 8, "gnd"), (1, 9, "led")])
     b.part("led", label="LED1  long leg = +", leads=[(9, 12, "led"), (10, 12, "gnd")])
     red, blk, brn, gold = "#dc2626", "#111827", "#78350f", "#b8860b"
     b.part("resistor", label="R6", value="220 Ω", bands=[red, red, brn, gold], leads=[(2, 11, "led"), (6, 11, "led")])
-    b.trace("btn", [(1, 7), (1, 1), (8, 1)])
-    b.trace("gnd", [(1, 8), (14, 8)])
-    b.trace("gnd", [(14, 3), (14, 12)])
-    b.trace("gnd", [(14, 3), (11, 3)])
-    b.trace("gnd", [(14, 12), (10, 12)])
+    b.trace("gnd", [(1, 8), (14, 8), (14, 12), (10, 12)])
     b.trace("led", [(1, 9), (1, 11), (2, 11)])
     b.trace("led", [(6, 11), (6, 12), (9, 12)])
-    labels = {(1, 7): "BTN → GPIO16", (1, 8): "GND", (1, 9): "LED → GPIO15"}
+    labels = {(1, 8): "GND", (1, 9): "LED → GPIO15"}
     notes = [
         "Build order:",
-        "1  Button centre and LED centre are exactly 10 holes (25.4 mm) apart, both in column 10½ — that matches the lid holes.",
-        "2  Button first: legs go in the 4 marked holes (they splay slightly to fit). Wired corner-to-corner on purpose —",
-        "    that way it works whichever way the button is turned.",
-        "3  LED: long leg (+) in M10, short leg / flat side in M11. Push it up so the dome pokes through the lid hole.",
-        "4  R6 220 Ω either way round. T7 is a 3-pin 2.54 mm terminal (green) — or a JST-XH header from your kit.",
-        "5  Mount: 2 mm corner holes, M2 × 8 into the 2 lid posts on diagonal corners (lid_board in enclosure.py).",
+        "1  LED centre sits in column 10½, row M: that matches the lid hole once the board is on its posts.",
+        "2  LED: long leg (+) in M10, short leg / flat side in M11. Push it up so the dome pokes through the lid hole.",
+        "3  R6 220 Ω either way round. T7 is a 2-pin 2.54 mm terminal (green) — or a JST-XH header from your kit.",
+        "4  Mount: 2 mm corner holes, M2 × 8 into the 2 lid posts on diagonal corners (lid_board in enclosure.py).",
+        "    No button: the touchscreen does everything; reset is the S3's RST button with the lid open.",
     ]
-    legend = [("btn", "BTN → GPIO16"), ("led", "LED → GPIO15 (via R6)"), ("gnd", "GND")]
+    legend = [("led", "LED → GPIO15 (via R6)"), ("gnd", "GND")]
     render_perf(b, "Lid board — 4×6 cm perfboard (20 × 14 holes)",
-                "Status LED + button behind the lid. Mirror the copper side when you flip the board.",
+                "Status LED behind the lid. Mirror the copper side when you flip the board.",
                 notes, legend, "perfboard-lid.svg", labels)
     return b
 
@@ -488,14 +482,6 @@ def breadboard():
     s.circle(lx_ + 10, ly_, 11, fill="#86efac", stroke="#15803d", sw=1.5)
     s.text(lx_ + 10, ly_ + 4, "LED", 8, "middle", "800", "#14532d")
     wire((21, "j"), (21, "B-"), "gnd")
-    # Button straddles the gap: legs e25 e27 f25 f27; wired corner-to-corner
-    x0, x1 = cols_x[25], cols_x[27]
-    y0, y1 = rows_y["e"], rows_y["f"]
-    s.rect(x0 - 6, y0 - 6, x1 - x0 + 12, y1 - y0 + 12, fill="#cbd5e1", stroke="#334155", sw=1.5, rx=3)
-    s.circle((x0 + x1) / 2, (y0 + y1) / 2, 11, fill="#1e293b")
-    s.text((x0 + x1) / 2, y1 + 22, "SW1", 11, "middle", "800")
-    offwire((25, "a"), "btn", "R", "→ S3 GPIO16", 0)
-    wire((27, "j"), (27, "B-"), "gnd")
     # C3 across the bottom rails
     cx = (cols_x[3] + cols_x[4]) / 2
     cy = rails["B-"] + 52
@@ -506,7 +492,6 @@ def breadboard():
     s.text(cx + 26, cy - 2, "470 µF: long leg (+) in the + rail,", 11, "start", "700")
     s.text(cx + 26, cy + 12, "stripe (−) in the − rail", 11, "start", "700")
     s.text(cols_x[21] + 26, rails["B-"] + 40, "LED: long leg e21, short leg f21", 11, "start", "700")
-    s.text(cols_x[21] + 26, rails["B-"] + 56, "SW1 straddles the gap: e25 e27 f25 f27", 11, "start", "700")
 
     # Off-board modules, drawn as boxes with their wires
     def module(x, y, w, h_, title, rows):
@@ -538,7 +523,7 @@ def breadboard():
 
     notes = [
         "Breadboard rules: holes a–e in a column are joined; f–j are joined; the centre gap separates them. Rails run sideways.",
-        "Test one thing at a time in HA: each sensor (wet hand on the sensor face → 'Wet'), LED, button, relay click, then pump.",
+        "Test one thing at a time in HA: each sensor (wet hand on the sensor face → 'Wet'), LED, relay click, then pump.",
         "USB limit: run the pump with the speaker quiet. Pump + amp at full volume together can brown-out a laptop USB port.",
         "Check the divider: with S1 wet, meter the GPIO5 wire to GND — expect about 3.4 V. Never more than 3.6 V.",
     ]
@@ -583,7 +568,6 @@ def s3_hookup():
         ("L", "6"): [("Main board T4 right (C18)", "s2")],
         ("L", "7"): [("J5 LEAK pin 3 (probe OUT)", "o2"), ("R5 100k → any GND screw (pigtail)", "gnd")],
         ("L", "15"): [("LID board T7 LED (J2)", "led")],
-        ("L", "16"): [("LID board T7 BTN (H2)", "btn")],
         ("L", "5V"): [("Main board T2 +5V (C6)", "5v"), ("LID display pin 1 VCC", "5v"),
                       ("R8 10k → GPIO1 (pigtail)", "5v")],
         ("L", "GND", 21): [("Main board T2 GND (C8)", "gnd"), ("LID display pin 2 GND", "gnd")],

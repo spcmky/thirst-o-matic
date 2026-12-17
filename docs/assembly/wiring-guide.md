@@ -20,7 +20,7 @@ Short answer: you solder parts to **two perfboards**, plus a simple **buck carri
 |---|---|---|
 | **U1 ESP32-S3** | Plugs into its own Lonely Binary **screw-terminal breakout** (from the 3-pack). The breakout screws to 4 standoffs in the box. Every wire to the S3 goes under a screw on that breakout, labelled by GPIO number. | **No. Never solder the S3.** |
 | **Main board** (5×7 cm, 24×18 holes) | 4 standoffs in the box, M2.5×6 straight into the plastic | Yes: T1–T6 screw terminals, R1–R4, C3 |
-| **Lid board** (4×6 cm, 20×14 holes) | 2 posts on the lid underside (diagonal corners), M2×8 | Yes: SW1 button, LED1, R6, T7 |
+| **Lid board** (4×6 cm, 20×14 holes) | 2 posts on the lid underside (diagonal corners), M2×8 | Yes: LED1, R6, T7 |
 | K1 relay module | 4 standoffs, M2.5×6 straight into the plastic | No. Wires go to its own terminals |
 | U2 / U3 MP1584 bucks | Stand ~5 mm up on pins on the **buck carrier** (4×6 cm perfboard), side by side, IN ends toward J0. Header pins, or bent resistor legs / solid wire if the pads miss the 0.1" grid. Carrier: 4 standoffs, M2×6. | Yes, to the carrier: each buck gets its own 2-pin green 2.54 mm terminal for IN and for OUT (4 in all). No shared nets on the carrier. |
 | U4 MAX98357A amp | 2 standoffs (its own holes, M2.5) + a rest post under the header edge | No. Wires go to their own pads/terminals |
@@ -43,7 +43,7 @@ Short answer: you solder parts to **two perfboards**, plus a simple **buck carri
 | Where | What |
 |---|---|
 | Box floor | U1 S3 breakout (top-left, see [box-layout.svg](box-layout.svg)), main board, K1 relay, buck carrier (U2, U3), U4, panel connectors J0–J5 on the bottom wall |
-| Lid (underside) | DSP1 touchscreen on 4 posts (**M3×4 only**), lid board on 2 posts (M2×8) with the button and LED, printed button cap |
+| Lid (underside) | DSP1 touchscreen on 4 posts (**M3×4 only**), lid board on 2 posts (M2×8) with the LED |
 
 - Only wires cross from box to lid: **11 display wires (W12)** and **3 lid-board wires (W11)**.
 - Leave a slack loop in both so the lid can open.
@@ -171,18 +171,15 @@ Diagram: [perfboard-lid.svg](../diagrams/perfboard-lid.svg)
 
 | Part | Holes | Notes |
 |---|---|---|
-| SW1 6×6 tact button | B9, B12, D9, D12 | Only **B9** and **D12** are wired. Diagonal corners are always the switched pair, so it works whichever way the button is turned. B12 and D9 are soldered only for strength. Legs may need a slight splay to fit. |
-| LED1 5 mm | Long leg (+) **M10**, short leg / flat side (−) **M11** | Leave the legs long so the dome reaches the lid hole. Button centre and LED centre are 10 holes (25.4 mm) apart in the same column, which matches the lid. |
+| LED1 5 mm | Long leg (+) **M10**, short leg / flat side (−) **M11** | Leave the legs long so the dome reaches the lid hole. The LED centre sits in column 10½, row M, which matches the lid hole. |
 | R6 220 Ω (red-red-brown-gold) | L3, L7 | Either way round |
-| T7 3-pin green 2.54 mm terminal (or 3-pin JST-XH header) | H2 = BTN, I2 = GND, J2 = LED | Openings face left edge |
+| T7 2-pin green 2.54 mm terminal (or 2-pin JST-XH header) | I2 = GND, J2 = LED | Openings face left edge |
 
 ### Copper-side runs
 
 | Net | Run |
 |---|---|
-| BTN | H2 → B2 → B9 |
-| GND | I2 → I15, then D15 → M15 (column 15) |
-| GND | D15 → D12 (button), M15 → M11 (LED −) |
+| GND | I2 → I15 → M15 → M11 (LED −) |
 | LED | J2 → L2 → L3 (to R6) |
 | LED | L7 → M7 → M10 (R6 to LED +) |
 
@@ -190,11 +187,9 @@ Diagram: [perfboard-lid.svg](../diagrams/perfboard-lid.svg)
 
 | Probe A | Probe B | Expect |
 |---|---|---|
-| H2 | B9 | Beep |
-| I2 | D12 and M11 | Beep |
+| I2 | M11 | Beep |
 | J2 | L3 | Beep |
 | L7 | M10 | Beep |
-| H2 | I2 | Beep **only while SW1 is pressed** |
 
 ---
 
@@ -321,7 +316,7 @@ Numbered W1–W12 so they don't get mixed up with sensors S1/S2 or the S3 board.
 | W8 | S3 GPIO4 | Relay IN | |
 | W9 | S3 GPIO38 / 39 / 40 | Amp BCLK / LRC / DIN | Amp SD and GAIN left empty |
 | W10 | Amp green terminal + / − | J4 pin 1 / pin 2 | |
-| W11 | Lid T7 BTN / GND / LED | S3 GPIO16 / GND / GPIO15 | Leave a slack loop |
+| W11 | Lid T7 GND / LED | S3 GND / GPIO15 | Leave a slack loop |
 | W12 | DSP1 header | S3 screws (see [Display header (W12)](#display-header-w12)) | Dupont female on the display, bare end into the S3 screw. Leave a slack loop. |
 
 The slack loops on W11 and W12 let the lid open without pulling on anything.

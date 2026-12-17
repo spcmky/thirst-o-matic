@@ -17,7 +17,7 @@ substitutions:
   pin_vmon: GPIO1           # 5 V logic-rail monitor: 10k/10k divider at the S3 5V pin (ADC1_CH0)
   pin_leak: GPIO7           # J5 leak probe (kit soil probe on 3V3, R5 100k to GND, ADC1_CH6)
   pin_led: GPIO15           # Panel status LED (220R)
-  pin_button: GPIO16        # Panel button to GND
+  # GPIO16 is free: the lid has no physical button (the touchscreen does it all; reset = the S3's RST button)
   # 4.0" ST7796S TFT (SPI, on the S3's native FSPI pins for 80 MHz)
   pin_tft_rst: GPIO8        # LCD_RST
   pin_tft_dc: GPIO9         # LCD_RS (data/command)
@@ -264,48 +264,6 @@ binary_sensor:
       if (v < ${leak_wet_v}) wet = true;
       else if (v > ${leak_dry_v}) wet = false;
       return wet;
-
-  - platform: gpio
-    id: panel_button
-    internal: true
-    pin:
-      number: ${pin_button}
-      inverted: true
-      mode:
-        input: true
-        pullup: true
-    on_multi_click:
-      - timing:
-          - ON for at least 3s
-        then:
-          # Hold: clears a lockout, otherwise marks the bucket as just filled.
-          - if:
-              condition:
-                lambda: return tree::g_ctl.state() == tree::State::Lockout;
-              then:
-                - button.press: clear_lockout
-              else:
-                - button.press: bucket_filled
-      # Double tap: ask Home Assistant for a voice line (homeassistant/packages/tree_voice.yaml).
-      # Listed before the single tap so it wins when the taps are close together.
-      - timing:
-          - ON for at most 1s
-          - OFF for at most 0.4s
-          - ON for at most 1s
-          - OFF for at least 0.4s
-        then:
-          - event.trigger:
-              id: panel_event
-              event_type: double_tap
-      - timing:
-          - ON for at most 1s
-          - OFF for at least 0.4s
-        then:
-          - light.turn_on:
-              id: lcd_backlight
-              brightness: 100%
-          - lambda: |-
-              lv_tabview_set_act(id(tabs), (lv_tabview_get_tab_act(id(tabs)) + 1) % 3, LV_ANIM_ON);
 
   # Published to Home Assistant from the control loop.
   - platform: template
@@ -566,9 +524,8 @@ event:
   - platform: template
     id: panel_event
     name: Panel button
-    icon: mdi:gesture-double-tap
+    icon: mdi:account-voice
     event_types:
-      - double_tap      # physical panel button
       - screen_talk     # "Say something" on the touchscreen
 
 i2s_audio:

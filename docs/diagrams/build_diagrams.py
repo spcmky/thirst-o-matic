@@ -339,7 +339,7 @@ def wiring_schematic():
     s.rect(235, 1040, 50, 20, fill="#cbd5e1", stroke="#334155", sw=1.5, rx=3)
     s.text(260, 1076, "USB-C", 10, "middle", "700", "#64748b", mono=True)
     left = [("5V", "+5V", "5v"), ("3V3", "+3V3", "5v"), ("GND", "GND", "gnd"), ("GPIO4", "PUMP", "sig"), ("GPIO15", "LED", "sig"),
-            ("GPIO16", "BUTTON", "sig"), ("GPIO38", "BCLK", "sig"), ("GPIO39", "LRC", "sig"), ("GPIO40", "DIN", "sig")]
+            ("GPIO38", "BCLK", "sig"), ("GPIO39", "LRC", "sig"), ("GPIO40", "DIN", "sig")]
     for i, (name, net, col) in enumerate(left):
         y = 700 + i * 40
         s.wire([(125, y), (165, y)], col)
@@ -428,7 +428,7 @@ def wiring_schematic():
     ], 11, gap=15)
 
     # ---------------- E: Audio + panel
-    s.block(1120, 540, 500, 600, "Audio, LED, button", "E")
+    s.block(1120, 540, 500, 600, "Audio and status LED", "E")
     ax0 = 1240
     s.rect(ax0, 600, 120, 150, fill="#fdf4ff", stroke="#a21caf")
     s.text(ax0 + 60, 592, "U4 MAX98357A", 12, "middle", "800")
@@ -464,16 +464,6 @@ def wiring_schematic():
     s.gnd(1330, 856)
     s.text(1370, 846, "LED1 status (5 mm, lid)", 12, weight="600")
     s.text(1370, 861, "pulse OK · solid pumping · blink fault", 10.5, color="#64748b")
-    # Button
-    s.netflag(1140, 930, "BUTTON", "right")
-    s.text(1172, 956, "GPIO16", 10, "middle", "600", "#64748b", mono=True)
-    s.wire([(1204, 930), (1240, 930)], "sig")
-    s.button(1240, 930)
-    s.wire([(1300, 930), (1315, 930), (1315, 936)], "gnd")
-    s.gnd(1315, 936)
-    s.text(1370, 920, "SW1 6x6 tact + printed cap", 12, weight="600")
-    s.text(1370, 935, "tap = next screen / wake", 10.5, color="#64748b")
-    s.text(1370, 950, "hold 3 s = clear lockout", 10.5, color="#64748b")
     note(1140, 1010, [
         "• Safety logic runs on the ESP32: max run, no-progress",
         "  lockout, hourly/daily caps. Wi-Fi or HA down never",

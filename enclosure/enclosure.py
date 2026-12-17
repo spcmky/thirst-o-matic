@@ -1,20 +1,19 @@
 """Thirst-O-Matic (Christmas tree watering controller) - parametric enclosures (build123d).
 
 The controller box sits behind the tree. The lid carries the 16x2 LCD, status
-LED and button; every cable enters through the BOTTOM wall on a locking GX12
+status LED; every cable enters through the BOTTOM wall on a locking GX12
 panel connector. Everything is screwed down: no glue.
 
 Parts:
     box             controller base: standoffs, module bays, connectors   (PLA)
-    lid             LCD window, LED + button panel board posts            (PLA)
+    lid             LCD window, status LED, LED board posts               (PLA)
     gasket          optional lid seal                                     (TPU)
-    button_cap      plunger for the 6x6 tact switch                       (PLA)
     speaker_box     sealed box for the Dayton DMA105-8                    (PLA)
     speaker_baffle  front panel the driver screws into                    (PLA)
     speaker_grille  protective grille, held by the driver screws          (PLA)
     tube_clip       holds the pump tube on the tree-stand rim             (PLA)
     probe_hanger    hangs the soil probe in the bucket (capacitive mode)  (PLA)
-    fit_test        hole-fit coupon: GX12, DC jack, inserts, M2/M2.5 pilots, LED, button  (PLA)
+    fit_test        hole-fit coupon: GX12, DC jack, inserts, M2/M2.5 pilots, LED  (PLA)
 
 Sizes marked MEASURE are placeholders: check yours with calipers, edit Params,
 rebuild. use_inserts=True sizes holes for M3 heat-set inserts; False sizes them
@@ -48,7 +47,6 @@ from build123d import (
     Rectangle,
     RectangleRounded,
     Rot,
-    Sphere,
     Sketch,
     Text,
     export_step,
@@ -132,21 +130,14 @@ class Params:
     name_dy: float = -42           # "THIRST-O-MATIC" below the screen
     flake_at: tuple = (158, 106)   # snowflake above the status LED
 
-    # Lid: LED + button on a small perfboard behind the lid
+    # Lid: status LED on a small perfboard behind the lid. No physical button: the touchscreen does
+    # everything, and reset is the S3's own RST button (lid open).
     led_d: float = 5.2
-    led_at: tuple = (158, 73.4)    # 10 perfboard holes (25.4 mm) above the button
-    button_d: float = 12.5         # lid hole for the 12 mm button cap
-    button_flange_d: float = 16    # cap flange under the lid: can't pass the hole
-    button_proud: float = 1.5      # cap top above the lid face
-    button_collar: tuple = (15.5, 0.8)   # recessed ring in the lid face around the cap: (diameter, depth)
-    button_dish: float = 0.6       # depth of the finger bowl on the cap top
-    tact_h: float = 4.25           # 6x6 tact switch, board to stem top (measured 2026-12-16)
-    tact_stem_d: float = 3.46      # round stem (measured 2026-12-16); the cap's 10 mm flange covers it
-    button_at: tuple = (158, 48)
+    led_at: tuple = (158, 73.4)
     # Lid board: 4x6 cm perfboard, 60 x 40 mm, 2 mm corner holes 2.2 mm from the edges (measured 2026-12-16).
-    # Its 20 x 14 hole grid is assumed centred (MEASURE). SW1 sits on row 2 and LED1 on row 12, both in the
-    # middle column (perfboard-lid.svg), so the board's place follows from button_at; two diagonal corner
-    # holes take M2 x 8 into the lid posts.
+    # Its 20 x 14 hole grid is assumed centred (MEASURE). LED1 sits on row 12 in the middle column
+    # (perfboard-lid.svg), so the board's place follows from led_at; two diagonal corner holes take
+    # M2 x 8 into the lid posts.
     lid_board: tuple = ((60, 40), 3.2)
     panel_post_h: float = 8
 
@@ -246,11 +237,11 @@ class Params:
 
     @property
     def lid_board_at(self):
-        """Lid board's lower-left corner (inner coords), placed so SW1 and LED1 meet their lid holes."""
+        """Lid board's lower-left corner (inner coords), placed so LED1 (row 12, middle) meets its lid hole."""
         (l, w), _ = self.lid_board
         row_margin = (w - 13 * 2.54) / 2          # 14 rows, centred
-        bx, by = self.button_at
-        return (bx - l / 2, by - (row_margin + 2 * 2.54))
+        lx, ly = self.led_at
+        return (lx - l / 2, ly - (row_margin + 12 * 2.54))
 
     @property
     def panel_posts(self):
@@ -421,14 +412,10 @@ def make_lid(p: Params) -> Part:
         lid -= Pos(x, y, oh - p.panel_post_h - 1) * Cylinder(p.m2_pilot / 2, p.panel_post_h, align=CBOT)
 
     led = p.inner(*p.led_at)
-    btn = p.inner(*p.button_at)
     lid -= Pos(*led, oh - 1) * Cylinder(p.led_d / 2, p.lid_t + 2, align=CBOT)
-    lid -= Pos(*btn, oh - 1) * Cylinder(p.button_d / 2, p.lid_t + 2, align=CBOT)
-    # Front bevels: clean edges on the window, LED and button
+    # Front bevels: clean edges on the window and LED
     lid -= Pos(wx, wy, top - 0.8) * extrude(Rectangle(ww, wh), amount=0.81, taper=-45)
     lid -= lead_in_cone(*led, top, p.led_d, 0.6)
-    cd, ch = p.button_collar
-    lid -= Pos(*btn, top - ch) * Cylinder(cd / 2, ch + 0.01, align=CBOT)
 
     def face_at(x, y):
         return Plane(origin=(x, y, top), x_dir=(1, 0, 0), z_dir=(0, 0, 1))
@@ -437,28 +424,12 @@ def make_lid(p: Params) -> Part:
     fx, fy = p.inner(*p.flake_at)
     lid -= extrude(Plane.XY.offset(top - 0.6) * (Pos(fx, fy) * snowflake(8)), amount=0.7)
     lid -= engraving("STATUS", 3.4, face_at(led[0], led[1] + 7))
-    lid -= engraving("TAP NEXT / HOLD RESET", 3.0, face_at(btn[0] - 4, btn[1] - p.button_collar[0] / 2 - 5))
     return lid
 
 
 def make_gasket(p: Params) -> Part:
     a, b = p.wall / 2 - p.gasket_w / 2 + 0.15, p.wall / 2 + p.gasket_w / 2 - 0.15
     return gasket_ring(p, a, b, p.gasket_d + 0.6, 0)
-
-
-def make_button_cap(p: Params) -> Part:
-    """Plunger through the lid; flange inside stops it falling out.
-    Flat bottom rests on the tact stem (tact_h above the panel board); the top then stands button_proud
-    above the lid face, with a rounded edge and a shallow finger bowl.
-    No centring socket: the stem only stands ~0.75 mm above the switch body, so a socket would bottom
-    on the body and the switch could never be pressed. Print top up at 0.12 mm layers for a smooth bowl."""
-    shaft_len = p.lid_t + p.button_proud + (p.panel_post_h - p.tact_h)
-    r = p.button_d / 2 - 0.25
-    cap = Cylinder(p.button_flange_d / 2, 1.2, align=CBOT) + Cylinder(r, shaft_len, align=CBOT)
-    cap = fillet(cap.faces().sort_by(Axis.Z)[-1].edges(), 1.2)
-    chord = r - 1.2                              # bowl spans the flat inside the rounded edge
-    R = (chord ** 2 + p.button_dish ** 2) / (2 * p.button_dish)
-    return cap - Pos(0, 0, shaft_len - p.button_dish + R) * Sphere(R)
 
 
 # ---------------------------------------------------------------- speaker
@@ -578,9 +549,9 @@ def make_fit_test(p: Params) -> Part:
     """Small coupon to check hole fits before the big prints.
     Wall (upright, like the box wall): GX12 12.0-12.6 and DC jack 10.8-12.0 teardrops.
     Plate: M3 insert bosses (I) 3.8/4.0/4.2, M3 self-tap bosses (S) 2.4/2.6/2.8,
-    M2 pilots (M2) 1.5/1.6/1.8, M2.5 pilots (M25) 2.0/2.2, LED holes (L) 5.0/5.2/5.4, button hole (B).
-    Pick the best fit and update Params (insert_d, self_tap_d, m2_pilot, m25_pilot, led_d, button_d)."""
-    L, D, T = 240.0, 40.0, 1.6
+    M2 pilots (M2) 1.5/1.6/1.8, M2.5 pilots (M25) 2.0/2.2, LED holes (L) 5.0/5.2/5.4.
+    Pick the best fit and update Params (insert_d, self_tap_d, m2_pilot, m25_pilot, led_d)."""
+    L, D, T = 224.0, 40.0, 1.6
     part = Box(L, D, T, align=MIN)
     part += Pos(0, D - p.wall, 0) * Box(L, p.wall, T + 21, align=MIN)
 
@@ -597,7 +568,7 @@ def make_fit_test(p: Params) -> Part:
 
     plate = [("I", 3.8), ("I", 4.0), ("I", 4.2), ("S", 2.4), ("S", 2.6), ("S", 2.8),
              ("M2", 1.5), ("M2", 1.6), ("M2", 1.8), ("M25", 2.0), ("M25", 2.2),
-             ("L", 5.0), ("L", 5.2), ("L", 5.4), ("B", p.button_d)]
+             ("L", 5.0), ("L", 5.2), ("L", 5.4)]
     for i, (kind, d) in enumerate(plate):
         x = 10 + i * 14.4
         if kind in ("I", "S", "M2", "M25"):
@@ -605,7 +576,7 @@ def make_fit_test(p: Params) -> Part:
             part += Pos(x, 10, T) * Cylinder(4.5, depth, align=CBOT)
             part -= Pos(x, 10, T + 0.6) * Cylinder(d / 2, depth, align=CBOT)
             part -= lead_in_cone(x, 10, T + depth, d, p.lead_in)
-        else:   # lid-thickness pad so the button cap / LED fit is realistic
+        else:   # lid-thickness pad so the LED fit is realistic
             part += Pos(x, 10, 0) * Cylinder(d / 2 + 2.5, p.lid_t, align=CBOT)
             part -= Pos(x, 10, -1) * Cylinder(d / 2, p.lid_t + 2, align=CBOT)
         name = {"M2": "M2 ", "M25": "M2.5 "}.get(kind, kind)
@@ -683,7 +654,6 @@ def main():
         "box": make_box(p),
         "lid": make_lid(p),
         "gasket": make_gasket(p),
-        "button_cap": make_button_cap(p),
         "speaker_box": make_speaker_box(p),
         "speaker_baffle": make_speaker_baffle(p),
         "speaker_grille": make_speaker_grille(p),
