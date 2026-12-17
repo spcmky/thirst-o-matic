@@ -463,7 +463,7 @@ def wiring_schematic():
     s.wire([(1315, 850), (1330, 850), (1330, 856)], "gnd")
     s.gnd(1330, 856)
     s.text(1370, 846, "LED1 status (5 mm, lid)", 12, weight="600")
-    s.text(1370, 861, "pulse OK · solid pumping · blink fault", 10.5, color="#64748b")
+    s.text(1370, 861, "steady OK · flicker pumping · blink empty / fault", 10.5, color="#64748b")
     note(1140, 1010, [
         "• Safety logic runs on the ESP32: max run, no-progress",
         "  lockout, hourly/daily caps. Wi-Fi or HA down never",

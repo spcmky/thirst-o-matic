@@ -611,10 +611,16 @@ touchscreen:
     reset_pin: ${pin_touch_rst}
     # No transform: the FT6336U already reports in the panel's native portrait
     # frame, and LVGL rotates touch points itself to match `rotation: 90`.
+    # Screen sleep: a touch on the dark screen turns the backlight back on (at the slider's
+    # brightness); LVGL resumes on release, so the waking touch never presses anything.
     on_touch:
-      - light.turn_on:
-          id: lcd_backlight
-          brightness: 100%
+      - light.turn_on: lcd_backlight
+    on_release:
+      - if:
+          condition: lvgl.is_paused
+          then:
+            - lvgl.resume:
+            - lvgl.widget.redraw:
 
 lvgl:
   id: ui
@@ -625,9 +631,15 @@ lvgl:
   bg_color: 0x0B1220
   text_color: 0xE2E8F0
   default_font: montserrat_16
-  # Idle dimming is off for now: dimming the backlight (PWM) bounces the
-  # display's ground over bench jumpers and the panel resets to white.
-  # Re-enable once the display has a VCC/GND bulk cap and a second ground.
+  # Screen sleep: backlight fully off (not PWM-dimmed) after 5 min with no touch, and LVGL paused
+  # so a waking touch is ignored. An alert wakes it and keeps it awake (see the 2 Hz refresh).
+  # Bench note: PWM dimming once bounced the display's ground over jumpers and the panel reset to
+  # white; if a wake shows a white screen, the display needs its VCC/GND bulk cap and second ground.
+  on_idle:
+    timeout: 5min
+    then:
+      - light.turn_off: lcd_backlight
+      - lvgl.pause:
   style_definitions:
     - id: card
       bg_color: 0x111827
@@ -1461,12 +1473,13 @@ interval:
             if (t.is_valid()) id(last_watered).publish_state(t.timestamp);
           }
 
-          // Panel LED: solid = pumping, fast blink = lockout, slow blink = reservoir empty, dim heartbeat = OK.
+          // Panel LED, readable across the room while the screen sleeps: steady = on and OK,
+          // flicker = pumping, slow blink = reservoir empty, fast blink = lockout.
           bool led;
           if (c.state() == tree::State::Lockout) led = (now / 250) % 2;
-          else if (c.pump_on()) led = true;
+          else if (c.pump_on()) led = (now % 400) >= 100;
           else if (c.reservoir_empty()) led = (now / 1000) % 2;
-          else led = (now % 3000) < 100;
+          else led = true;
           if (led) id(led_out).turn_on(); else id(led_out).turn_off();
 
 
@@ -1555,12 +1568,20 @@ interval:
           if (alert) {
             lv_label_set_text(id(alert_title), lock ? "LOCKED OUT" : "BUCKET EMPTY");
             lv_label_set_text(id(alert_body), lock ? tree::fault_text(c.fault())
-                                                   : "Refill the bucket. The gauge resets on its own after 60 s, or hold the button.");
+                                                   : "Refill the bucket. The gauge resets on its own after 60 s, or hold the button below.");
             lv_label_set_text(id(alert_btn_lbl), lock ? "Hold to clear" : "Hold: bucket filled");
             lv_obj_set_style_bg_color(id(alert_box), lv_color_hex(lock ? 0x7F1D1D : 0x78350F), LV_PART_MAIN);
             lv_obj_clear_flag(id(alert_box), LV_OBJ_FLAG_HIDDEN);
           } else {
             lv_obj_add_flag(id(alert_box), LV_OBJ_FLAG_HIDDEN);
+          }
+          if (alert) {
+            // Wake a sleeping screen and hold it awake while the alert lasts.
+            if (id(ui).is_paused()) {
+              id(ui).set_paused(false, false);
+              lv_obj_invalidate(lv_scr_act());
+            }
+            lv_disp_trig_activity(nullptr);
           }
           if (alert && !id(alert_active)) {
             auto call = id(lcd_backlight).turn_on();

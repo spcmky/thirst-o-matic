@@ -85,11 +85,11 @@
 - **Volume:** 0-100% sets the Voice media player volume when you let go of the slider. 0 = silent.
 
 - **Alert overlay:** red **LOCKED OUT** shows the fault text (long-press **Hold to clear**). Amber **BUCKET EMPTY** has a long-press button that marks the bucket filled. Either alert forces full brightness.
-- **Dimming:** off for now. The screen stays at full brightness.
-  - Why: PWM dimming of the backlight bounces the display ground over the bench Dupont jumpers, and the panel resets to white.
-  - Idle dimming comes back once the display has a bulk capacitor across VCC/GND and a second ground wire.
-  - The Brightness slider still dims, so avoid low settings until then.
-  - Alerts still force full brightness, and a touch still restores it.
+- **Screen sleep:** after 5 min with no touch, the backlight turns fully off and the UI pauses.
+  - A touch wakes it at the Brightness slider's level. The waking touch doesn't press anything.
+  - An alert wakes the screen at full brightness and keeps it awake while the alert lasts. After that, the normal 5-min sleep applies.
+  - The status LED stays steady while all is OK, so you can tell it's on from across the room.
+  - Bench caveat: PWM dimming once bounced the display ground over the Dupont jumpers and the panel reset to white. If a wake shows a white screen, the display needs a bulk capacitor across VCC/GND and a second ground wire. Avoid low Brightness settings until then.
 - **No physical button:** everything is on the touchscreen. Reset is the S3's own RST button, with the lid open.
 
 **First power-up tuning** (in `esphome/tree-watering.yaml`):
@@ -103,9 +103,9 @@
 
 | State | LED |
 |---|---|
-| OK | Short blink every 3 s |
-| Pumping | Solid |
-| Bucket low | Slow blink (1 s) |
+| On, all OK | Steady on |
+| Pumping | Flicker |
+| Bucket empty | Slow blink (1 s) |
 | Lockout | Fast blink (250 ms) |
 
 ### Bucket gauge
