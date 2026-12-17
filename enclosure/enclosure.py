@@ -135,6 +135,8 @@ class Params:
     led_d: float = 5.2
     led_at: tuple = (158, 73.4)    # 10 perfboard holes (25.4 mm) above the button
     button_d: float = 6.9
+    tact_h: float = 4.25           # 6x6 tact switch, board to stem top (measured 2026-12-16)
+    tact_stem_d: float = 3.46      # round stem (measured 2026-12-16); the cap's 10 mm flange covers it
     button_at: tuple = (158, 48)
     # Lid board: 4x6 cm perfboard, 60 x 40 mm, 2 mm corner holes 2.2 mm from the edges (measured 2026-12-16).
     # Its 20 x 14 hole grid is assumed centred (MEASURE). SW1 sits on row 2 and LED1 on row 12, both in the
@@ -440,8 +442,10 @@ def make_gasket(p: Params) -> Part:
 
 def make_button_cap(p: Params) -> Part:
     """Plunger through the lid; flange inside stops it falling out.
-    Tact stem tip sits ~5 mm above the panel board."""
-    shaft_len = p.lid_t + 1 + (p.panel_post_h - 5)
+    Flat bottom rests on the tact stem (tact_h above the panel board); the top then stands 1 mm proud.
+    No centring socket: the stem only stands ~0.75 mm above the switch body, so a socket would bottom
+    on the body and the switch could never be pressed."""
+    shaft_len = p.lid_t + 1 + (p.panel_post_h - p.tact_h)
     cap = Cylinder(5, 1.2, align=CBOT) + Cylinder(p.button_d / 2 - 0.25, shaft_len, align=CBOT)
     return fillet(cap.faces().sort_by(Axis.Z)[-1].edges(), 0.8)
 

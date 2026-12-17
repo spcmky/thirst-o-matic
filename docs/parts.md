@@ -143,7 +143,6 @@ These sizes are marked `MEASURE` in `enclosure/enclosure.py`. Check each with ca
 | M2 / M2.5 pilot holes | `m2_pilot`, `m25_pilot` | 1.6 / 2.1 mm. Print `fit_test` (M2 1.5 / 1.6 / 1.8, M2.5 2.0 / 2.2) and pick the best. |
 | Stand lip / eye bolt shaft diameter (tube strap) | — (not in the model) | — |
 | Tube path length | — (not in the model) | — |
-| Tact switch height | `panel_post_h` | 8 mm posts. `button_cap` assumes the stem tip is ~5 mm above the board. |
 
 A cheap way to check a fit: print one connector hole or one standoff pair as a test piece before printing the full box.
 
