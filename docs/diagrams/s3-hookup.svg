@@ -321,51 +321,51 @@
 <text x='40' y='1340' font-size='12.5' text-anchor='start' font-weight='700' fill='#b45309' font-family='Helvetica, Arial, sans-serif'>R5, R8, R9 (pigtails): their two screws are too far apart for bare legs. Solder a short wire to the</text>
 <text x='40' y='1358' font-size='12.5' text-anchor='start' font-weight='700' fill='#b45309' font-family='Helvetica, Arial, sans-serif'>far leg, heat-shrink the joint, screw it down. R8 and R9 join at one end; one wire from that joint goes to GPIO1.</text>
 <text x='40' y='1410' font-size='15' text-anchor='start' font-weight='800' fill='#0f172a' font-family='Helvetica, Arial, sans-serif'>How it's mounted: end view, cut across the breakout, to scale</text>
-<text x='40' y='1430' font-size='12' text-anchor='start' font-weight='400' fill='#475569' font-family='Helvetica, Arial, sans-serif'>Floor, standoff and hole inset from enclosure.py; breakout outline still MEASURE. S3 board, headers and terminals are typical DevKit sizes, not measured.</text>
-<rect x='50' y='1620' width='440' height='14' rx='0' fill='#cbd5e1' stroke='#475569' stroke-width='1.5' opacity='1'/>
-<rect x='90.0' y='1584' width='42' height='36' rx='0' fill='#cbd5e1' stroke='#475569' stroke-width='1.5' opacity='1'/>
-<rect x='99.0' y='1584' width='24' height='30' rx='0' fill='#d4a017' stroke='#92400e' stroke-width='1.2' opacity='1'/>
-<rect x='408.0' y='1584' width='42' height='36' rx='0' fill='#cbd5e1' stroke='#475569' stroke-width='1.5' opacity='1'/>
-<rect x='417.0' y='1584' width='24' height='30' rx='0' fill='#d4a017' stroke='#92400e' stroke-width='1.2' opacity='1'/>
-<rect x='90' y='1574' width='360' height='10' rx='0' fill='#1e3a8a' stroke='#0f172a' stroke-width='1.5' opacity='1'/>
-<polyline points='111.0,1574 111.0,1611' fill='none' stroke='#334155' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' opacity='1'/>
-<rect x='91.5' y='1563' width='39.0' height='11' rx='2' fill='#94a3b8' stroke='#334155' stroke-width='1.2' opacity='1'/>
-<polyline points='429.0,1574 429.0,1611' fill='none' stroke='#334155' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' opacity='1'/>
-<rect x='409.5' y='1563' width='39.0' height='11' rx='2' fill='#94a3b8' stroke='#334155' stroke-width='1.2' opacity='1'/>
-<rect x='132' y='1523' width='45.0' height='51' rx='2' fill='#3b82f6' stroke='#0f172a' stroke-width='1.5' opacity='1'/>
-<circle cx='154.5' cy='1531' r='7' fill='#e2e8f0' stroke='#0f172a' stroke-width='1'/>
-<polyline points='150.5,1527 158.5,1535' fill='none' stroke='#0f172a' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round' opacity='1'/>
-<polyline points='40,1544 144,1544' fill='none' stroke='#d1453b' stroke-width='4' stroke-linecap='round' stroke-linejoin='round' opacity='1'/>
-<rect x='363.0' y='1523' width='45.0' height='51' rx='2' fill='#3b82f6' stroke='#0f172a' stroke-width='1.5' opacity='1'/>
-<circle cx='385.5' cy='1531' r='7' fill='#e2e8f0' stroke='#0f172a' stroke-width='1'/>
-<polyline points='381.5,1527 389.5,1535' fill='none' stroke='#0f172a' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round' opacity='1'/>
-<polyline points='396.0,1544 500,1544' fill='none' stroke='#7c3aed' stroke-width='4' stroke-linecap='round' stroke-linejoin='round' opacity='1'/>
-<rect x='193.8' y='1523' width='15.24' height='51' rx='0' fill='#111827' stroke='#0f172a' stroke-width='1' opacity='1'/>
-<rect x='330.96' y='1523' width='15.24' height='51' rx='0' fill='#111827' stroke='#0f172a' stroke-width='1' opacity='1'/>
-<rect x='193.8' y='1513' width='152.39999999999998' height='10' rx='0' fill='#111827' stroke='#64748b' stroke-width='1.2' opacity='1'/>
-<rect x='216.0' y='1494' width='108' height='19' rx='1' fill='#9ca3af' stroke='#475569' stroke-width='1.2' opacity='1'/>
-<polyline points='324.0,1502 560,1480 582,1480' fill='none' stroke='#64748b' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round' opacity='1'/>
-<circle cx='324.0' cy='1502' r='2.5' fill='#0f172a' stroke='none' stroke-width='1'/>
-<text x='590' y='1484' font-size='12.5' text-anchor='start' font-weight='600' fill='#0f172a' font-family='Helvetica, Arial, sans-serif'>ESP32-S3 board: pins push into the headers. Pull straight up to remove.</text>
-<polyline points='346.2,1549 560,1508 582,1508' fill='none' stroke='#64748b' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round' opacity='1'/>
-<circle cx='346.2' cy='1549' r='2.5' fill='#0f172a' stroke='none' stroke-width='1'/>
-<text x='590' y='1512' font-size='12.5' text-anchor='start' font-weight='600' fill='#0f172a' font-family='Helvetica, Arial, sans-serif'>Female headers, part of the breakout</text>
-<polyline points='385.5,1524 560,1536 582,1536' fill='none' stroke='#64748b' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round' opacity='1'/>
-<circle cx='385.5' cy='1524' r='2.5' fill='#0f172a' stroke='none' stroke-width='1'/>
-<text x='590' y='1540' font-size='12.5' text-anchor='start' font-weight='600' fill='#0f172a' font-family='Helvetica, Arial, sans-serif'>Screw terminal: stripped, tinned wire end under the screw</text>
-<polyline points='449,1579 560,1564 582,1564' fill='none' stroke='#64748b' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round' opacity='1'/>
-<circle cx='449' cy='1579' r='2.5' fill='#0f172a' stroke='none' stroke-width='1'/>
-<text x='590' y='1568' font-size='12.5' text-anchor='start' font-weight='600' fill='#0f172a' font-family='Helvetica, Arial, sans-serif'>U1 screw-terminal breakout PCB, 72 × 60 mm</text>
-<polyline points='448.5,1569 560,1592 582,1592' fill='none' stroke='#64748b' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round' opacity='1'/>
-<circle cx='448.5' cy='1569' r='2.5' fill='#0f172a' stroke='none' stroke-width='1'/>
-<text x='590' y='1596' font-size='12.5' text-anchor='start' font-weight='600' fill='#0f172a' font-family='Helvetica, Arial, sans-serif'>M3 × 6 screw, 4 of them, one per corner</text>
-<polyline points='439.0,1604 560,1620 582,1620' fill='none' stroke='#64748b' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round' opacity='1'/>
-<circle cx='439.0' cy='1604' r='2.5' fill='#0f172a' stroke='none' stroke-width='1'/>
-<text x='590' y='1624' font-size='12.5' text-anchor='start' font-weight='600' fill='#0f172a' font-family='Helvetica, Arial, sans-serif'>M3 heat-set insert, in the standoff top</text>
-<polyline points='450.0,1616 560,1648 582,1648' fill='none' stroke='#64748b' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round' opacity='1'/>
-<circle cx='450.0' cy='1616' r='2.5' fill='#0f172a' stroke='none' stroke-width='1'/>
-<text x='590' y='1652' font-size='12.5' text-anchor='start' font-weight='600' fill='#0f172a' font-family='Helvetica, Arial, sans-serif'>Standoff, 6 mm, printed as part of the box</text>
-<polyline points='480,1627 560,1676 582,1676' fill='none' stroke='#64748b' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round' opacity='1'/>
-<circle cx='480' cy='1627' r='2.5' fill='#0f172a' stroke='none' stroke-width='1'/>
-<text x='590' y='1680' font-size='12.5' text-anchor='start' font-weight='600' fill='#0f172a' font-family='Helvetica, Arial, sans-serif'>Box floor, 2.4 mm</text>
+<text x='40' y='1430' font-size='12' text-anchor='start' font-weight='400' fill='#475569' font-family='Helvetica, Arial, sans-serif'>Floor, standoff and breakout (72 × 56 mm, measured) from enclosure.py. S3 board, headers and terminals are typical DevKit sizes, not measured.</text>
+<rect x='50' y='1620' width='416' height='14' rx='0' fill='#cbd5e1' stroke='#475569' stroke-width='1.5' opacity='1'/>
+<rect x='91.8' y='1584' width='42' height='36' rx='0' fill='#cbd5e1' stroke='#475569' stroke-width='1.5' opacity='1'/>
+<rect x='100.8' y='1584' width='24' height='30' rx='0' fill='#d4a017' stroke='#92400e' stroke-width='1.2' opacity='1'/>
+<rect x='382.2' y='1584' width='42' height='36' rx='0' fill='#cbd5e1' stroke='#475569' stroke-width='1.5' opacity='1'/>
+<rect x='391.2' y='1584' width='24' height='30' rx='0' fill='#d4a017' stroke='#92400e' stroke-width='1.2' opacity='1'/>
+<rect x='90' y='1574' width='336' height='10' rx='0' fill='#1e3a8a' stroke='#0f172a' stroke-width='1.5' opacity='1'/>
+<polyline points='112.8,1574 112.8,1611' fill='none' stroke='#334155' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' opacity='1'/>
+<rect x='93.3' y='1563' width='39.0' height='11' rx='2' fill='#94a3b8' stroke='#334155' stroke-width='1.2' opacity='1'/>
+<polyline points='403.2,1574 403.2,1611' fill='none' stroke='#334155' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' opacity='1'/>
+<rect x='383.7' y='1563' width='39.0' height='11' rx='2' fill='#94a3b8' stroke='#334155' stroke-width='1.2' opacity='1'/>
+<rect x='135.0' y='1523' width='45.0' height='51' rx='2' fill='#3b82f6' stroke='#0f172a' stroke-width='1.5' opacity='1'/>
+<circle cx='157.5' cy='1531' r='7' fill='#e2e8f0' stroke='#0f172a' stroke-width='1'/>
+<polyline points='153.5,1527 161.5,1535' fill='none' stroke='#0f172a' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round' opacity='1'/>
+<polyline points='40,1544 147.0,1544' fill='none' stroke='#d1453b' stroke-width='4' stroke-linecap='round' stroke-linejoin='round' opacity='1'/>
+<rect x='336' y='1523' width='45.0' height='51' rx='2' fill='#3b82f6' stroke='#0f172a' stroke-width='1.5' opacity='1'/>
+<circle cx='358.5' cy='1531' r='7' fill='#e2e8f0' stroke='#0f172a' stroke-width='1'/>
+<polyline points='354.5,1527 362.5,1535' fill='none' stroke='#0f172a' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round' opacity='1'/>
+<polyline points='369.0,1544 476,1544' fill='none' stroke='#7c3aed' stroke-width='4' stroke-linecap='round' stroke-linejoin='round' opacity='1'/>
+<rect x='181.8' y='1523' width='15.24' height='51' rx='0' fill='#111827' stroke='#0f172a' stroke-width='1' opacity='1'/>
+<rect x='318.96' y='1523' width='15.24' height='51' rx='0' fill='#111827' stroke='#0f172a' stroke-width='1' opacity='1'/>
+<rect x='181.8' y='1513' width='152.39999999999998' height='10' rx='0' fill='#111827' stroke='#64748b' stroke-width='1.2' opacity='1'/>
+<rect x='204.0' y='1494' width='108' height='19' rx='1' fill='#9ca3af' stroke='#475569' stroke-width='1.2' opacity='1'/>
+<polyline points='312.0,1502 536,1480 558,1480' fill='none' stroke='#64748b' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round' opacity='1'/>
+<circle cx='312.0' cy='1502' r='2.5' fill='#0f172a' stroke='none' stroke-width='1'/>
+<text x='566' y='1484' font-size='12.5' text-anchor='start' font-weight='600' fill='#0f172a' font-family='Helvetica, Arial, sans-serif'>ESP32-S3 board: pins push into the headers. Pull straight up to remove.</text>
+<polyline points='334.2,1549 536,1508 558,1508' fill='none' stroke='#64748b' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round' opacity='1'/>
+<circle cx='334.2' cy='1549' r='2.5' fill='#0f172a' stroke='none' stroke-width='1'/>
+<text x='566' y='1512' font-size='12.5' text-anchor='start' font-weight='600' fill='#0f172a' font-family='Helvetica, Arial, sans-serif'>Female headers, part of the breakout</text>
+<polyline points='358.5,1524 536,1536 558,1536' fill='none' stroke='#64748b' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round' opacity='1'/>
+<circle cx='358.5' cy='1524' r='2.5' fill='#0f172a' stroke='none' stroke-width='1'/>
+<text x='566' y='1540' font-size='12.5' text-anchor='start' font-weight='600' fill='#0f172a' font-family='Helvetica, Arial, sans-serif'>Screw terminal: stripped, tinned wire end under the screw</text>
+<polyline points='425,1579 536,1564 558,1564' fill='none' stroke='#64748b' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round' opacity='1'/>
+<circle cx='425' cy='1579' r='2.5' fill='#0f172a' stroke='none' stroke-width='1'/>
+<text x='566' y='1568' font-size='12.5' text-anchor='start' font-weight='600' fill='#0f172a' font-family='Helvetica, Arial, sans-serif'>U1 screw-terminal breakout PCB, 72 × 56 mm, 4.8 mm holes</text>
+<polyline points='422.7,1569 536,1592 558,1592' fill='none' stroke='#64748b' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round' opacity='1'/>
+<circle cx='422.7' cy='1569' r='2.5' fill='#0f172a' stroke='none' stroke-width='1'/>
+<text x='566' y='1596' font-size='12.5' text-anchor='start' font-weight='600' fill='#0f172a' font-family='Helvetica, Arial, sans-serif'>M3 × 6 screw, 4 of them, one per corner</text>
+<polyline points='413.2,1604 536,1620 558,1620' fill='none' stroke='#64748b' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round' opacity='1'/>
+<circle cx='413.2' cy='1604' r='2.5' fill='#0f172a' stroke='none' stroke-width='1'/>
+<text x='566' y='1624' font-size='12.5' text-anchor='start' font-weight='600' fill='#0f172a' font-family='Helvetica, Arial, sans-serif'>M3 heat-set insert, in the standoff top</text>
+<polyline points='424.2,1616 536,1648 558,1648' fill='none' stroke='#64748b' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round' opacity='1'/>
+<circle cx='424.2' cy='1616' r='2.5' fill='#0f172a' stroke='none' stroke-width='1'/>
+<text x='566' y='1652' font-size='12.5' text-anchor='start' font-weight='600' fill='#0f172a' font-family='Helvetica, Arial, sans-serif'>Standoff, 6 mm, printed as part of the box</text>
+<polyline points='456,1627 536,1676 558,1676' fill='none' stroke='#64748b' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round' opacity='1'/>
+<circle cx='456' cy='1627' r='2.5' fill='#0f172a' stroke='none' stroke-width='1'/>
+<text x='566' y='1680' font-size='12.5' text-anchor='start' font-weight='600' fill='#0f172a' font-family='Helvetica, Arial, sans-serif'>Box floor, 2.4 mm</text>
 </svg>

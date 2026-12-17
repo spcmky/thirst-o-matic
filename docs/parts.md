@@ -131,7 +131,7 @@ These sizes are marked `MEASURE` in `enclosure/enclosure.py`. Check each with ca
 | DSP1 glass + touch panel outline | `lcd_bezel` | W 95 mm (measured); H 62 still a guess |
 | DSP1 PCB front to glass front | `lcd_bezel_h` | 5.3 mm (measured). Header/parts stick out 10 mm behind the PCB. |
 | DSP1 glass offset from PCB centre (away from the header) | `lcd_win_dx` | −0.3 mm (measured: gaps L 6.4, R 7.0) |
-| S3 terminal board outline + hole inset | `esp_board` | 72×60 mm, 3.5 mm |
+| S3 terminal board outline + hole inset | `esp_board` | 72×56 mm, holes 4.8 mm, 1.4 mm from the edges (centres 3.8 mm in): measured Dec 16 |
 | AEDIKO relay outline + hole inset | `relay` | 50×26 mm, 3.0 mm |
 | MP1584 outline (U2, U3) | `modules` | 22.5×17.5 mm |
 | MAX98357A outline (U4) | `modules` | 18.5×19.5 mm |

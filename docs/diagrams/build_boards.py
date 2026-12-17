@@ -687,20 +687,20 @@ def s3_hookup():
 
 
 def mount_stack(s, ox, oy):
-    """End view of U1 in the box, cut across the breakout's 60 mm width, to scale (6 px/mm)."""
+    """End view of U1 in the box, cut across the breakout's 56 mm width, to scale (6 px/mm)."""
     k = 6
     s.text(ox, oy, "How it's mounted: end view, cut across the breakout, to scale", 15, weight="800")
-    s.text(ox, oy + 20, "Floor, standoff and hole inset from enclosure.py; breakout outline still MEASURE. "
+    s.text(ox, oy + 20, "Floor, standoff and breakout (72 × 56 mm, measured) from enclosure.py. "
            "S3 board, headers and terminals are typical DevKit sizes, not measured.", 12, color="#475569")
     x0 = ox + 50                 # breakout left edge
-    bw = 60 * k                  # breakout width
+    bw = 56 * k                  # breakout width
     yf = oy + 210                # floor top
     ys = yf - 6 * k              # standoff top = breakout underside
     yp = ys - round(1.6 * k)     # breakout top
     yh = yp - round(8.5 * k)     # header / terminal top
     yd = yh - round(1.6 * k)     # S3 board top
     ym = yd - round(3.2 * k)     # module can top
-    holes = (x0 + 3.5 * k, x0 + bw - 3.5 * k)
+    holes = (x0 + 3.8 * k, x0 + bw - 3.8 * k)
 
     s.rect(x0 - 40, yf, bw + 80, round(2.4 * k), fill="#cbd5e1", stroke="#475569", sw=1.5)
     for cx in holes:
@@ -712,7 +712,7 @@ def mount_stack(s, ox, oy):
         s.rect(cx - 3.25 * k, yp - round(1.8 * k), 6.5 * k, round(1.8 * k), fill="#94a3b8",
                stroke="#334155", sw=1.2, rx=2)
     # screw terminals along both long edges, wire entering from the outside
-    for tx0, side, net in ((x0 + 7 * k, "L", "5v"), (x0 + bw - 14.5 * k, "R", "s2")):
+    for tx0, side, net in ((x0 + 7.5 * k, "L", "5v"), (x0 + bw - 15 * k, "R", "s2")):
         s.rect(tx0, yh, 7.5 * k, yp - yh, fill="#3b82f6", stroke="#0f172a", sw=1.5, rx=2)
         s.circle(tx0 + 3.75 * k, yh + 8, 7, fill="#e2e8f0", stroke="#0f172a", sw=1)
         s.line([(tx0 + 3.75 * k - 4, yh + 4), (tx0 + 3.75 * k + 4, yh + 12)], "#0f172a", w=1.5)
@@ -732,8 +732,8 @@ def mount_stack(s, ox, oy):
     labels = [
         ((mid + 9 * k, ym + 8), "ESP32-S3 board: pins push into the headers. Pull straight up to remove."),
         ((mid + 12.7 * k, yh + 26), "Female headers, part of the breakout"),
-        ((x0 + bw - 10.75 * k, yh + 1), "Screw terminal: stripped, tinned wire end under the screw"),
-        ((x0 + bw - 1, yp + 5), "U1 screw-terminal breakout PCB, 72 × 60 mm"),
+        ((x0 + bw - 11.25 * k, yh + 1), "Screw terminal: stripped, tinned wire end under the screw"),
+        ((x0 + bw - 1, yp + 5), "U1 screw-terminal breakout PCB, 72 × 56 mm, 4.8 mm holes"),
         ((holes[1] + 3.25 * k, yp - 5), "M3 × 6 screw, 4 of them, one per corner"),
         ((holes[1] + 2 * k - 2, ys + 20), "M3 heat-set insert, in the standoff top"),
         ((holes[1] + 3.5 * k, yf - 4), "Standoff, 6 mm, printed as part of the box"),

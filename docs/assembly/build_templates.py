@@ -19,10 +19,10 @@ from enclosure import Params  # noqa: E402
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 PAGE_W, PAGE_H = 279.4, 215.9            # US Letter landscape, mm
 BX, BY = 12, 40                          # page position of the box's outer corner, mm
-INK, GUESS, HOLE = "#0f172a", "#d97706", "#dc2626"
+INK, GUESS, HOLE, DIM = "#0f172a", "#d97706", "#dc2626", "#2563eb"
 
 # Params fields still marked MEASURE in enclosure.py: drawn in orange
-GUESSED = {"esp_board", "relay", "U2 PUMP", "U3 LOGIC", "U4 AMP", "lcd_pcb", "lcd_holes", "lcd_bezel",
+GUESSED = {"relay", "U2 PUMP", "U3 LOGIC", "U4 AMP", "lcd_pcb", "lcd_holes", "lcd_bezel",
            "panel_posts"}
 
 
@@ -67,6 +67,29 @@ class Page:
         self.add(f"<text x='{px:.2f}' y='{py:.2f}' font-size='{size}' font-weight='{weight}' fill='{color}' "
                  f"text-anchor='{anchor}' font-family='Helvetica, Arial, sans-serif'>{esc(s)}</text>")
 
+    def dim(self, x1, y1, x2, y2, off=0.0, side=1, label=None):
+        """Dimension line in mm between two points on one axis, shifted `off` mm sideways.
+        side=1 puts the number above / left of the line, -1 below / right."""
+        horiz = y1 == y2
+        ax1, ay1, ax2, ay2 = (x1, y1 + off, x2, y2 + off) if horiz else (x1 + off, y1, x2 + off, y2)
+        n = label or f"{round(abs((x2 - x1) if horiz else (y2 - y1)), 1):g}"
+        if off:
+            for (px, py), (qx, qy) in (((x1, y1), (ax1, ay1)), ((x2, y2), (ax2, ay2))):
+                self.add(f"<path d='M{self.X(px):.2f},{self.Y(py):.2f}L{self.X(qx):.2f},{self.Y(qy):.2f}' "
+                         f"stroke='{DIM}' stroke-width='0.15'/>")
+        X1, Y1, X2, Y2 = self.X(ax1), self.Y(ay1), self.X(ax2), self.Y(ay2)
+        t = "v-1.6m0,3.2v-1.6" if horiz else "h-1.6m3.2,0h-1.6"
+        self.add(f"<path d='M{X1:.2f},{Y1:.2f}L{X2:.2f},{Y2:.2f}M{X1:.2f},{Y1:.2f}{t}"
+                 f"M{X2:.2f},{Y2:.2f}{t}' stroke='{DIM}' stroke-width='0.25'/>")
+        mx, my = (X1 + X2) / 2, (Y1 + Y2) / 2
+        if horiz:
+            self.text(mx, my - 0.8 if side == 1 else my + 3.0, n, 2.6, DIM, "700", page=True)
+        else:
+            tx = mx - 0.8 if side == 1 else mx + 2.6
+            self.add(f"<text x='{tx:.2f}' y='{my:.2f}' font-size='2.6' font-weight='700' fill='{DIM}' "
+                     f"text-anchor='middle' transform='rotate(-90 {tx:.2f} {my:.2f})' "
+                     f"font-family='Helvetica, Arial, sans-serif'>{esc(n)}</text>")
+
     def svg(self):
         return (f"<svg xmlns='http://www.w3.org/2000/svg' width='{PAGE_W}mm' height='{PAGE_H}mm' "
                 f"viewBox='0 0 {PAGE_W} {PAGE_H}'>{''.join(self.el)}</svg>")
@@ -82,7 +105,8 @@ def legend(pg: Page, extra):
     lx, ly = BX + pg.p.outer_l + 8, BY + 4
     rows = [(HOLE, "+ = screw hole centre; circle = standoff / post"),
             (INK, "dashed = board outline"),
-            (GUESS, "orange = size still MEASURE: check yours")] + extra
+            (GUESS, "orange = size still MEASURE: check yours"),
+            (DIM, "blue = dimension in mm; hole spacing is centre to centre")] + extra
     for i, (c, t) in enumerate(rows):
         y = ly + i * 9
         pg.add(f"<rect x='{lx}' y='{y - 2.6}' width='3' height='3' fill='{c}'/>")
@@ -108,6 +132,10 @@ def board_with_holes(pg: Page, key, label, board):
         pg.hole(hx, hy, p.standoff_d)
     pg.text(x0 + l / 2, y0 + w / 2 + 1, label, 3.2, col, "800")
     pg.text(x0 + l / 2, y0 + w / 2 - 3, f"{l:g} × {w:g} mm · holes {inset:g} mm in", 2.4, col, "500")
+    pg.text(x0 + l / 2, y0 - 3.2, f"edge {at[0]:g} from left wall · {at[1]:g} from connector wall", 2.2, DIM, "600")
+    top, left = y0 + w - inset, x0 + inset
+    pg.dim(x0 + inset, top, x0 + l - inset, top, side=-1)        # hole spacing, along the top row
+    pg.dim(left, y0 + inset, left, y0 + w - inset, side=-1)     # hole spacing, down the left column
 
 
 def floor_page(p: Params) -> str:
@@ -117,6 +145,8 @@ def floor_page(p: Params) -> str:
             "Orange sizes are guesses: if a board is off, measure it and update enclosure.py before printing."])
     pg.rect(0, 0, p.outer_l, p.outer_w, "#94a3b8", 0.3, rx=p.corner_r)
     pg.rect(p.wall, p.wall, p.inner_l, p.inner_w, INK, 0.5, rx=p.corner_r - p.wall)
+    pg.dim(p.wall, p.outer_w, p.wall + p.inner_l, p.outer_w, off=3)      # inside length
+    pg.dim(0, p.wall, 0, p.wall + p.inner_w, off=-3)                     # inside width
     for x, y in p.boss_xy:
         pg.circle(x, y, p.boss_d, "#64748b", 0.3)
     board_with_holes(pg, "esp_board", "U1 S3 breakout", p.esp_board)
@@ -127,10 +157,12 @@ def floor_page(p: Params) -> str:
         col = GUESS if label in GUESSED else INK
         pg.rect(x0 - 9, y0 - 2, l + 18, w + 4, "#64748b", 0.25, rx=0.5)      # raised pad
         pg.rect(x0, y0, l, w, col, 0.35, "2 1")                               # board pocket
-        for sx, sy in p.clamp_screws((l, w), at):
+        (ax, ay), (bx, _) = p.clamp_screws((l, w), at)
+        for sx, sy in ((ax, ay), (bx, ay)):
             pg.hole(sx, sy, 3.4)
-        pg.text(x0 + l / 2, y0 + w / 2 + 1, label, 2.6, col, "800")
-        pg.text(x0 + l / 2, y0 + w / 2 - 2.6, f"{l:g} × {w:g}", 2.2, col, "500")
+        pg.dim(ax, ay, bx, ay, side=-1)                                       # clamp screw spacing
+        pg.text(x0 + l / 2, y0 + w / 2 + 3, label, 2.6, col, "800")
+        pg.text(x0 + l / 2, y0 + 2.2, f"{l:g} × {w:g}", 2.2, col, "500")
     for x in p.connector_x():
         pg.rect(x - 6, p.wall + 10, 12, 6, "#94a3b8", 0.25)                   # zip-tie anchor
     for (name, d), x in zip(p.connectors, p.connector_x()):
@@ -165,9 +197,12 @@ def lid_page(p: Params) -> str:
     for sx in (-1, 1):
         for sy in (-1, 1):
             pg.hole(lx + sx * hx / 2, ly + sy * hy / 2, p.lcd_post_d, GUESS)
+    pg.dim(lx - hx / 2, ly + hy / 2, lx + hx / 2, ly + hy / 2, side=-1)   # post spacing, top row
+    pg.dim(lx + hx / 2, ly - hy / 2, lx + hx / 2, ly + hy / 2, side=-1)   # post spacing, header side
+    pg.dim(lx - pl / 2, ly - pw / 2, lx + pl / 2, ly - pw / 2, off=-3, side=-1)   # PCB width
     pg.text(wx, wy + 2, "DSP1 display, glass down", 3.2, INK, "800")
     pg.text(wx, wy - 2, f"PCB {pl:g} × {pw:g} · glass {bw:g} × {bh:g} · holes {hx:g} × {hy:g}", 2.4, GUESS, "500")
-    pg.text(lx + pl / 2 - 9, ly, "pin header", 2.4, INK, "700")
+    pg.text(lx + pl / 2 + 2, ly, "pin header", 2.4, INK, "700", anchor="end")
 
     for px, py in p.panel_posts:
         pg.hole(*p.inner(px, py), 6, GUESS)
@@ -178,6 +213,8 @@ def lid_page(p: Params) -> str:
     pg.text(btn[0], btn[1] - p.button_d / 2 - 3.5, "SW1 button", 2.6)
     (ax, ay), (bx, _) = (p.inner(*pp) for pp in p.panel_posts)
     pg.text((ax + bx) / 2, ay - 6.5, "lid board posts", 2.4, GUESS, "700")
+    pg.dim(ax, ay, bx, ay)                                                 # lid board post spacing
+    pg.dim(btn[0], btn[1], led[0], led[1], off=-21, side=-1)               # button to LED, centres
     pg.text(p.outer_l / 2, -5.5, "CONNECTOR WALL SIDE", 2.8, "#475569", "700")
     legend(pg, [("#94a3b8", "grey dashed = lid lip (drops into the box); grey dotted = screen window")])
     return pg.svg()

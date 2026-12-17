@@ -95,7 +95,7 @@ class Params:
     standoff_d: float = 7
 
     # Boards with mounting holes: ((l, w), hole inset, (x, y) inner coords)
-    esp_board: tuple = ((72, 60), 3.5, (4, 59))      # Lonely Binary S3 terminal board (MEASURE); y keeps 2.5 mm off the lid boss
+    esp_board: tuple = ((72, 56), 3.8, (4, 59))      # Lonely Binary S3 terminal board: measured 2026-12-16 (4.8 mm holes, 1.4 mm from edges)
     relay: tuple = ((50, 26), 3.0, (132, 94))        # AEDIKO 1-ch relay (MEASURE); 2.7 mm off the lid boss
     aux_board: tuple = ((70, 50), 2.5, (78, 26))     # 7x5 cm perfboard: dividers, Q1, LCD header
 
