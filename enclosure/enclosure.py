@@ -48,6 +48,7 @@ from build123d import (
     Rectangle,
     RectangleRounded,
     Rot,
+    Sphere,
     Sketch,
     Text,
     export_step,
@@ -134,7 +135,11 @@ class Params:
     # Lid: LED + button on a small perfboard behind the lid
     led_d: float = 5.2
     led_at: tuple = (158, 73.4)    # 10 perfboard holes (25.4 mm) above the button
-    button_d: float = 6.9
+    button_d: float = 12.5         # lid hole for the 12 mm button cap
+    button_flange_d: float = 16    # cap flange under the lid: can't pass the hole
+    button_proud: float = 1.5      # cap top above the lid face
+    button_collar: tuple = (15.5, 0.8)   # recessed ring in the lid face around the cap: (diameter, depth)
+    button_dish: float = 0.6       # depth of the finger bowl on the cap top
     tact_h: float = 4.25           # 6x6 tact switch, board to stem top (measured 2026-12-16)
     tact_stem_d: float = 3.46      # round stem (measured 2026-12-16); the cap's 10 mm flange covers it
     button_at: tuple = (158, 48)
@@ -421,8 +426,9 @@ def make_lid(p: Params) -> Part:
     lid -= Pos(*btn, oh - 1) * Cylinder(p.button_d / 2, p.lid_t + 2, align=CBOT)
     # Front bevels: clean edges on the window, LED and button
     lid -= Pos(wx, wy, top - 0.8) * extrude(Rectangle(ww, wh), amount=0.81, taper=-45)
-    for (x, y), d in ((led, p.led_d), (btn, p.button_d)):
-        lid -= lead_in_cone(x, y, top, d, 0.6)
+    lid -= lead_in_cone(*led, top, p.led_d, 0.6)
+    cd, ch = p.button_collar
+    lid -= Pos(*btn, top - ch) * Cylinder(cd / 2, ch + 0.01, align=CBOT)
 
     def face_at(x, y):
         return Plane(origin=(x, y, top), x_dir=(1, 0, 0), z_dir=(0, 0, 1))
@@ -431,7 +437,7 @@ def make_lid(p: Params) -> Part:
     fx, fy = p.inner(*p.flake_at)
     lid -= extrude(Plane.XY.offset(top - 0.6) * (Pos(fx, fy) * snowflake(8)), amount=0.7)
     lid -= engraving("STATUS", 3.4, face_at(led[0], led[1] + 7))
-    lid -= engraving("TAP NEXT / HOLD RESET", 3.0, face_at(btn[0] - 4, btn[1] - 10))
+    lid -= engraving("TAP NEXT / HOLD RESET", 3.0, face_at(btn[0] - 4, btn[1] - p.button_collar[0] / 2 - 5))
     return lid
 
 
@@ -442,12 +448,17 @@ def make_gasket(p: Params) -> Part:
 
 def make_button_cap(p: Params) -> Part:
     """Plunger through the lid; flange inside stops it falling out.
-    Flat bottom rests on the tact stem (tact_h above the panel board); the top then stands 1 mm proud.
+    Flat bottom rests on the tact stem (tact_h above the panel board); the top then stands button_proud
+    above the lid face, with a rounded edge and a shallow finger bowl.
     No centring socket: the stem only stands ~0.75 mm above the switch body, so a socket would bottom
-    on the body and the switch could never be pressed."""
-    shaft_len = p.lid_t + 1 + (p.panel_post_h - p.tact_h)
-    cap = Cylinder(5, 1.2, align=CBOT) + Cylinder(p.button_d / 2 - 0.25, shaft_len, align=CBOT)
-    return fillet(cap.faces().sort_by(Axis.Z)[-1].edges(), 0.8)
+    on the body and the switch could never be pressed. Print top up at 0.12 mm layers for a smooth bowl."""
+    shaft_len = p.lid_t + p.button_proud + (p.panel_post_h - p.tact_h)
+    r = p.button_d / 2 - 0.25
+    cap = Cylinder(p.button_flange_d / 2, 1.2, align=CBOT) + Cylinder(r, shaft_len, align=CBOT)
+    cap = fillet(cap.faces().sort_by(Axis.Z)[-1].edges(), 1.2)
+    chord = r - 1.2                              # bowl spans the flat inside the rounded edge
+    R = (chord ** 2 + p.button_dish ** 2) / (2 * p.button_dish)
+    return cap - Pos(0, 0, shaft_len - p.button_dish + R) * Sphere(R)
 
 
 # ---------------------------------------------------------------- speaker
@@ -569,7 +580,7 @@ def make_fit_test(p: Params) -> Part:
     Plate: M3 insert bosses (I) 3.8/4.0/4.2, M3 self-tap bosses (S) 2.4/2.6/2.8,
     M2 pilots (M2) 1.5/1.6/1.8, M2.5 pilots (M25) 2.0/2.2, LED holes (L) 5.0/5.2/5.4, button hole (B).
     Pick the best fit and update Params (insert_d, self_tap_d, m2_pilot, m25_pilot, led_d, button_d)."""
-    L, D, T = 224.0, 40.0, 1.6
+    L, D, T = 240.0, 40.0, 1.6
     part = Box(L, D, T, align=MIN)
     part += Pos(0, D - p.wall, 0) * Box(L, p.wall, T + 21, align=MIN)
 

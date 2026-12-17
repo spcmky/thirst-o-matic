@@ -550,7 +550,7 @@ The host tests (`bash test/run.sh`) also run the same model against the controll
 | `box` | Base: standoffs (S3, relay, main board, buck carrier, amp), GX12 holes on the bottom wall, zip-tie anchors, weep hole, mounting ears. Back engraved "THIRST-O-MATIC v3.2". |
 | `lid` | Display window, LED and button, posts for the display and lid board. Engraved "THIRST-O-MATIC". 4.0" touchscreen window with a recess for the glass and posts for the module. Module sizes were measured Dec 15, except PCB height, horizontal hole spacing and glass height (still `MEASURE`). |
 | `gasket` | Optional lid seal (TPU) |
-| `button_cap` | Plunger for the 6x6 tact switch |
+| `button_cap` | 12 mm button with a finger bowl, over the 6x6 tact switch. Print top up at 0.12 mm layers. |
 | `speaker_box` | Sealed box for the Dayton driver, GX12 socket in the back |
 | `speaker_baffle` | Front panel the driver screws into |
 | `speaker_grille` | Guard over the cone, held by the driver screws |

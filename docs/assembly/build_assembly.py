@@ -206,7 +206,7 @@ STEPS = [
     ]),
     ("Print the parts", "enclosure/previews/colorway/family.png", [
         "<b>Grass Green:</b> box, speaker grille.",
-        "<b>Ivory:</b> lid, speaker baffle.  <b>Scarlet:</b> button cap, speaker box.",
+        "<b>Ivory:</b> lid, speaker baffle.  <b>Scarlet:</b> button cap (top up, 0.12 mm layers for a smooth bowl), speaker box.",
         "Bambu A1 · PLA Matte · 0.2 mm layers · 4 walls · 25 % gyroid. Open faces up, no supports.",
         "Optional: lid gasket in TPU. Paint-fill the engraved name and snowflake Scarlet.",
     ]),
