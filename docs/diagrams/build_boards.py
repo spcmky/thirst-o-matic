@@ -365,7 +365,7 @@ def lid_board():
         "    that way it works whichever way the button is turned.",
         "3  LED: long leg (+) in M10, short leg / flat side in M11. Push it up so the dome pokes through the lid hole.",
         "4  R6 220 Ω either way round. T7 is a 3-pin 2.54 mm terminal (green) — or a JST-XH header from your kit.",
-        "5  Mount holes: use the board's own corner holes. Measure them and update the lid's panel_posts (MEASURE).",
+        "5  Mount: 2 mm corner holes, M2 × 8 into the 2 lid posts on diagonal corners (lid_board in enclosure.py).",
     ]
     legend = [("btn", "BTN → GPIO16"), ("led", "LED → GPIO15 (via R6)"), ("gnd", "GND")]
     render_perf(b, "Lid board — 4×6 cm perfboard (20 × 14 holes)",

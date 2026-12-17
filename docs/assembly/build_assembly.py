@@ -62,18 +62,21 @@ def box_layout(p: Params) -> str:
     (l, w), _, (x, y) = p.esp_board
     board(x, y, l, w, "U1  ESP32-S3", "on its terminal breakout · 4× M3×6", "#bfdbfe", holes(p.esp_board))
     (l, w), _, (x, y) = p.aux_board
-    board(x, y, l, w, "MAIN BOARD", "5×7 perfboard · 4× M3×6", "#fde68a", holes(p.aux_board))
+    board(x, y, l, w, "MAIN BOARD", "5×7 perfboard · 4× M2.5×6", "#fde68a")
     (l, w), _, (x, y) = p.relay
-    board(x, y, l, w, "K1  relay", "jumper on H · 4× M3×6", "#e9d5ff", holes(p.relay))
-    for label, (ml, mw), (mx, my) in p.modules:
-        name = {"U2 PUMP": ("U2  buck → 5V_P", "pump rail"), "U3 LOGIC": ("U3  buck → 5V", "logic rail")}[label]
-        a(f"<rect x='{X(mx - 9)}' y='{Y(my + mw + 2)}' width='{(ml + 18) * S}' height='{(mw + 4) * S}' rx='3' "
-          f"fill='#86efac' stroke='#166534' stroke-width='1'/>")
-        board(mx, my, ml, mw, name[0].split("  ")[0], name[1], "#fecaca" if "U2" in label else "#fee2e2")
-        for cx in (mx - 4.5 + p.clamp_overlap, mx + ml + 4.5 - p.clamp_overlap):
-            a(f"<rect x='{X(cx) - 10}' y='{Y(my + mw / 2) - 9}' width='20' height='18' rx='3' fill='#475569' "
-              f"opacity='0.85'/>")
-            a(f"<circle cx='{X(cx)}' cy='{Y(my + mw / 2)}' r='3.5' fill='#e2e8f0'/>")
+    board(x, y, l, w, "K1  relay", "jumper on H · 4× M2.5×6", "#e9d5ff")
+    (l, w), _, (x, y) = p.buck_board
+    a(f"<rect x='{X(x)}' y='{Y(y + w)}' width='{l * S}' height='{w * S}' rx='4' fill='#fde68a' "
+      f"stroke='#0f172a' stroke-width='1.5' opacity='0.92'/>")
+    a(f"<text x='{X(x + l / 2)}' y='{Y(y) - 22}' text-anchor='middle' font-size='11.5' font-weight='700' "
+      f"fill='#334155'>4×6 carrier · 4× M2×6</text>")
+    bl, bw = p.buck_size
+    for label, (mx, my) in p.bucks():
+        name = {"U2 PUMP": ("U2", "5V_P"), "U3 LOGIC": ("U3", "5V")}[label]
+        board(mx, my, bl, bw, name[0], name[1], "#fecaca" if "U2" in label else "#fee2e2")
+    for b in (p.aux_board, p.relay, p.buck_board):
+        for hx, hy in holes(b):
+            a(f"<circle cx='{X(hx)}' cy='{Y(hy)}' r='4' fill='#e2e8f0' stroke='#334155' stroke-width='1.5'/>")
     # U4 amp: own 2 holes on the terminal (+X) edge, rest post under the header edge
     (u4l, u4w), _, (u4x, u4y) = p.amp_board
     board(u4x, u4y, u4l, u4w, "U4", "amp", "#fee2e2")
@@ -118,16 +121,15 @@ def box_layout(p: Params) -> str:
             a(f"<text x='{X(px) + dx}' y='{Y(py) + dy}' font-size='11' font-weight='700' fill='{C[net]}'>"
               f"{esc(label)}</text>")
 
-    u2 = dict((lab, (at, sz)) for lab, sz, at in p.modules)
-    (u2x, u2y), (u2l, u2w) = u2["U2 PUMP"]
-    (u3x, u3y), (u3l, u3w) = u2["U3 LOGIC"]
+    bk = dict(p.bucks())
+    (u2x, u2y), (u3x, u3y) = bk["U2 PUMP"], bk["U3 LOGIC"]
+    (u2l, u2w) = (u3l, u3w) = p.buck_size
     j0 = cpos["12V"]
-    route([(j0, 2), (j0, 12), (186, 12), (186, u2y + u2w / 2), (u2x + u2l, u2y + u2w / 2)], "12v",
-          "12 V via F1 (2 A)", -120, 16)
-    route([(186, u2y + u2w / 2), (186, u3y + u3w / 2), (u3x + u3l, u3y + u3w / 2)], "12v")
-    route([(u3x, u3y + u3w / 2), (bx + bl, u3y + u3w / 2), (bx + bl, by + bw - 8)], "5v", "+5V", 6, -4)
-    route([(u2x, u2y + u2w / 2), (152, u2y + u2w / 2), (152, 92), (p.relay[2][0] + 6, 92),
-           (p.relay[2][0] + 6, p.relay[2][1])], "5vp", "+5V_P (C2 here)", 6, 0)
+    route([(j0, 2), (j0, 16), (u2x + u2l / 2, 16), (u2x + u2l / 2, u2y)], "12v", "12 V via F1 (2 A)", -120, 16)
+    route([(u2x + u2l / 2, 16), (u3x + u3l / 2, 16), (u3x + u3l / 2, u3y)], "12v")
+    route([(u3x + u3l / 2, u3y + u3w), (u3x + u3l / 2, 88), (bx + bl - 6, 88), (bx + bl - 6, by + bw - 8)],
+          "5v", "+5V", -40, -6)
+    route([(u2x + u2l / 2, u2y + u2w), (u2x + u2l / 2, p.relay[2][1])], "5vp", "+5V_P", 6, 50)
     route([(p.relay[2][0] + 3, 90), (77, 90), (77, 18), (cpos["PUMP"] + 6, 18), (cpos["PUMP"] + 6, 2)], "5vp")
     a(f"<text x='{X(cpos['PUMP']) - 8}' y='{Y(18) - 6}' font-size='11' font-weight='700' fill='{C['5vp']}'>"
       f"relay NO → J1 (D1 at J1)</text>")
@@ -156,9 +158,9 @@ def box_layout(p: Params) -> str:
         a(f"<line x1='{lx}' y1='{ly}' x2='{lx + 26}' y2='{ly}' stroke='{C[n]}' stroke-width='6' stroke-linecap='round'/>")
         a(f"<text x='{lx + 32}' y='{ly + 4}' font-size='12' font-weight='600' fill='#0f172a'>{t}</text>")
     a(f"<circle cx='{ox + 10}' cy='{ly + 30}' r='6' fill='#fbbf24' stroke='#92400e' stroke-width='1.5'/>"
-      f"<text x='{ox + 24}' y='{ly + 34}' font-size='12' font-weight='600'>heat-set insert (20 total incl. speaker box)</text>")
-    a(f"<rect x='{ox + 400}' y='{ly + 22}' width='18' height='16' rx='3' fill='#475569'/>"
-      f"<text x='{ox + 426}' y='{ly + 34}' font-size='12' font-weight='600'>module clamp · M3×6 into plastic</text>")
+      f"<text x='{ox + 24}' y='{ly + 34}' font-size='12' font-weight='600'>heat-set insert (12 total incl. speaker box)</text>")
+    a(f"<circle cx='{ox + 410}' cy='{ly + 30}' r='5' fill='#e2e8f0' stroke='#334155' stroke-width='1.5'/>"
+      f"<text x='{ox + 424}' y='{ly + 34}' font-size='12' font-weight='600'>self-tap post · M2 / M2.5 straight into plastic</text>")
     a(f"<text x='{X(L / 2)}' y='{oy - 22}' text-anchor='middle' font-size='13' font-weight='700' fill='#475569'>"
       f"Looking down into the box · connector wall at the bottom · wires are routes, not exact paths</text>")
     svg = (f"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 {w_px:.0f} {h_px:.0f}' width='{w_px:.0f}' "
@@ -172,12 +174,13 @@ def box_layout(p: Params) -> str:
 
 HARDWARE = [
     # (part, size, qty, where)
-    ("Heat-set insert", "M3, for a 4.0 mm hole, ≤ 5.7 mm long (≈4.5 mm OD)", "20",
-     "Box: 4 lid bosses + 12 board standoffs · Speaker box: 4"),
-    ("Screw", "M3 × 6", "20", "Lid → box (4) · S3, relay, main board (12) · module clamps (4)"),
-    ("Screw", "M2.5 × 6", "2", "U4 amp → its 2 standoffs, straight into the plastic (check the amp's hole size)"),
+    ("Heat-set insert", "M3, for a 4.0 mm hole, ≤ 5.7 mm long (≈4.5 mm OD)", "12",
+     "Box: 4 lid bosses + 4 S3 standoffs · Speaker box: 4"),
+    ("Screw", "M3 × 6", "8", "Lid → box (4) · S3 breakout (4, with washers: its holes are 4.8 mm)"),
+    ("Screw", "M2.5 × 6", "10", "Relay (4, 3 mm holes) · main board (4) · U4 amp (2), 2.7 mm holes: straight into the plastic"),
+    ("Screw", "M2 × 6", "4", "Buck carrier (2 mm holes): straight into the plastic"),
     ("Screw", "M3 × 4", "4", "Display PCB → lid posts. Not longer: it would dimple the lid face"),
-    ("Screw", "M3 × 8", "2", "Lid board → lid posts"),
+    ("Screw", "M2 × 8", "2", "Lid board → lid posts (2 mm holes)"),
     ("Screw", "M3 × 10", "4", "Speaker baffle → speaker box"),
     ("Screw", "M3 × 18 (× 20 OK)", "4", "Grille + driver → baffle"),
     ("Screw", "#8 or M4 countersunk", "2", "Mounting ears → wall / shelf (4.5 mm holes)"),
@@ -197,19 +200,19 @@ HARDWARE = [
 
 STEPS = [
     ("Measure and test-print first", "enclosure/previews/colorway/hero.png", [
-        "Print <b>fit_test</b> (5 min of plastic): check GX12, DC jack, insert, LED and button holes.",
+        "Print <b>fit_test</b>: check GX12, DC jack, insert, M2 / M2.5 pilot, LED and button holes.",
         "When the touchscreen arrives, measure it and update the <code>lcd_*</code> sizes (marked MEASURE).",
         "Bench-test everything on the breadboard before soldering anything (step 4).",
     ]),
     ("Print the parts", "enclosure/previews/colorway/family.png", [
-        "<b>Grass Green:</b> box, speaker grille, 4 × module clamp.",
+        "<b>Grass Green:</b> box, speaker grille.",
         "<b>Ivory:</b> lid, speaker baffle.  <b>Scarlet:</b> button cap, speaker box.",
         "Bambu A1 · PLA Matte · 0.2 mm layers · 4 walls · 25 % gyroid. Open faces up, no supports.",
         "Optional: lid gasket in TPU. Paint-fill the engraved name and snowflake Scarlet.",
     ]),
-    ("Heat-set inserts (20)", "enclosure/previews/box-interior.png", [
+    ("Heat-set inserts (12)", "enclosure/previews/box-interior.png", [
         "<b>M3 inserts, ≤ 5.7 mm long</b> for the 4.0 mm holes.",
-        "Box: 4 lid bosses in the corners + 12 board standoffs. Speaker box: 4 corner bosses.",
+        "Box: 4 lid bosses in the corners + the 4 S3 standoffs. Speaker box: 4 corner bosses. Every other standoff takes a screw straight into the plastic.",
         "Iron at ~220 °C with an insert tip. Press straight down until flush; don't twist. Let cool before screwing.",
     ]),
     ("Bench test on the breadboard", "docs/diagrams/breadboard.svg", [
@@ -220,8 +223,9 @@ STEPS = [
         "12 V into each MP1584. Turn the brass screw until the meter reads <b>5.1 V</b> at OUT.",
         "Label them: <b>U2 = pump rail</b>, <b>U3 = logic rail</b>. A buck straight out of the bag can be at 20 V+.",
     ]),
-    ("Solder the two perfboards", "docs/diagrams/perfboard-main.svg", [
+    ("Solder the perfboards", "docs/diagrams/perfboard-main.svg", [
         "Follow <b>wiring-guide.md</b> with <b>perfboard-main.svg</b> and <b>perfboard-lid.svg</b>, hole by hole.",
+        "Buck carrier (4×6): U2 and U3 on pins, IN ends one edge, 4 green 2-pin terminals, C2 across U2's OUT pins. Nothing joins the two bucks.",
         "Beep-test: +5V to GND must <b>not</b> beep.",
     ]),
     ("Panel connectors", "enclosure/previews/box-connectors.png", [
@@ -231,8 +235,9 @@ STEPS = [
         "<b>D1 1N4007 across J1</b>: stripe to pin 1 (+5V_P).",
     ]),
     ("Mount the boards", "docs/assembly/box-layout.svg", [
-        "Map: <b>box-layout.svg</b>. S3, relay and main board: <b>M3 × 6</b> into the inserts.",
-        "U2, U3 drop into their pockets; a clamp at each end, <b>M3 × 6</b> straight into the plastic.",
+        "Map: <b>box-layout.svg</b>. S3: <b>M3 × 6</b> + washer into the inserts.",
+        "Relay and main board: <b>M2.5 × 6</b> straight into the plastic. Buck carrier: <b>M2 × 6</b>. Drive slowly.",
+        "Buck carrier: U2 and U3 on pins ~5 mm up, IN ends toward J0. Own 2-pin terminal per IN and OUT: no shared nets.",
         "U4 amp: header pins up, then <b>2 × M2.5 × 6</b> through its terminal-side holes; the header edge rests on the post.",
         "Main board: T1–T4 face away from the connector wall, T5/T6 face it.",
     ]),
@@ -241,7 +246,7 @@ STEPS = [
         "<b>D2 1N5822</b> across the input right after F1: <b>stripe to +12 V</b>, other leg to GND. A reversed plug blows F1, not the bucks.",
         "U2 OUT → <b>C2 1000 µF</b> (stripe to −) → relay VCC and COM.  U3 OUT → main board T1.",
         "<b>Star ground:</b> each ground runs back to J0 −. Never daisy-chain pump ground through the logic side.",
-        "20–22 AWG for power. Blue 5.08 mm screw terminals; ferrules or tinned ends.",
+        "20–22 AWG for power (22 into the green 2.54 mm terminals on the buck carrier). Ferrules or tinned ends.",
     ]),
     ("Signal wiring", None, [
         "Main board T2 → S3 5V / GND.  T3 → amp VIN / GND.  T4 → <b>GPIO5</b> (left), <b>GPIO6</b> (right). Every wire: <b>wiring-guide.md</b>.",
@@ -253,7 +258,7 @@ STEPS = [
         "Zip-tie each cable to the anchor behind its connector.",
     ]),
     ("Lid", "enclosure/previews/lid-underside.png", [
-        "Button cap into its hole, then the lid board on its 2 posts: <b>M3 × 8</b>. LED dome through its hole.",
+        "Button cap into its hole, then the lid board on its 2 posts: <b>M2 × 8</b>. LED dome through its hole.",
         "Display glass into the 1 mm recess, PCB on 4 posts: <b>M3 × 4 only</b>.",
         "14-pin Dupont to the S3 (pin table in README). Lid board T7 → GPIO16 / GND / GPIO15.",
         "Leave a loop of slack so the lid opens. Close with <b>4 × M3 × 6</b>.",

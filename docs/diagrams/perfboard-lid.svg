@@ -1305,5 +1305,5 @@
 <text x='60' y='578' font-size='12.5' text-anchor='start' font-weight='400' fill='#0f172a' font-family='Helvetica, Arial, sans-serif'>    that way it works whichever way the button is turned.</text>
 <text x='60' y='602' font-size='12.5' text-anchor='start' font-weight='400' fill='#0f172a' font-family='Helvetica, Arial, sans-serif'>3  LED: long leg (+) in M10, short leg / flat side in M11. Push it up so the dome pokes through the lid hole.</text>
 <text x='60' y='626' font-size='12.5' text-anchor='start' font-weight='400' fill='#0f172a' font-family='Helvetica, Arial, sans-serif'>4  R6 220 Ω either way round. T7 is a 3-pin 2.54 mm terminal (green) — or a JST-XH header from your kit.</text>
-<text x='60' y='650' font-size='12.5' text-anchor='start' font-weight='400' fill='#0f172a' font-family='Helvetica, Arial, sans-serif'>5  Mount holes: use the board's own corner holes. Measure them and update the lid's panel_posts (MEASURE).</text>
+<text x='60' y='650' font-size='12.5' text-anchor='start' font-weight='400' fill='#0f172a' font-family='Helvetica, Arial, sans-serif'>5  Mount: 2 mm corner holes, M2 × 8 into the 2 lid posts on diagonal corners (lid_board in enclosure.py).</text>
 </svg>

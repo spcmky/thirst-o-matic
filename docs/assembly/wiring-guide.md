@@ -14,15 +14,15 @@ This guide covers each board, each hole and each wire. It assumes you know what 
 
 ### What goes on which board
 
-Short answer: you solder parts to **only two perfboards**. You don't solder anything to the ESP32-S3.
+Short answer: you solder parts to **two perfboards**, plus a simple **buck carrier** that holds U2 and U3. You don't solder anything to the ESP32-S3.
 
 | Thing | How it's mounted | Soldered to a perfboard? |
 |---|---|---|
 | **U1 ESP32-S3** | Plugs into its own Lonely Binary **screw-terminal breakout** (from the 3-pack). The breakout screws to 4 standoffs in the box. Every wire to the S3 goes under a screw on that breakout, labelled by GPIO number. | **No. Never solder the S3.** |
-| **Main board** (5×7 cm, 24×18 holes) | 4 standoffs in the box | Yes: T1–T6 screw terminals, R1–R4, C3 |
-| **Lid board** (4×6 cm, 20×14 holes) | 2 posts on the lid underside, M3×8 | Yes: SW1 button, LED1, R6, T7 |
-| K1 relay module | 4 standoffs | No. Wires go to its own terminals |
-| U2 / U3 MP1584 bucks | Held by printed clamps | No. Wires go to their own pads/terminals |
+| **Main board** (5×7 cm, 24×18 holes) | 4 standoffs in the box, M2.5×6 straight into the plastic | Yes: T1–T6 screw terminals, R1–R4, C3 |
+| **Lid board** (4×6 cm, 20×14 holes) | 2 posts on the lid underside (diagonal corners), M2×8 | Yes: SW1 button, LED1, R6, T7 |
+| K1 relay module | 4 standoffs, M2.5×6 straight into the plastic | No. Wires go to its own terminals |
+| U2 / U3 MP1584 bucks | Stand ~5 mm up on pins on the **buck carrier** (4×6 cm perfboard), side by side, IN ends toward J0. Header pins, or bent resistor legs / solid wire if the pads miss the 0.1" grid. Carrier: 4 standoffs, M2×6. | Yes, to the carrier: each buck gets its own 2-pin green 2.54 mm terminal for IN and for OUT (4 in all). No shared nets on the carrier. |
 | U4 MAX98357A amp | 2 standoffs (its own holes, M2.5) + a rest post under the header edge | No. Wires go to their own pads/terminals |
 | DSP1 touchscreen | 4 posts in the lid | No. 14-pin header, Dupont leads |
 | R5, R8, R9 | Under S3 breakout screws, with short soldered wire pigtails where the legs won't reach | No |
@@ -32,9 +32,9 @@ Short answer: you solder parts to **only two perfboards**. You don't solder anyt
 
 ### How many boards
 
-**8 boards** in the controller:
+**9 boards** in the controller:
 
-- **2 perfboards you solder:** the main board (5×7 cm) and the lid board (4×6 cm).
+- **3 perfboards you solder:** the main board (5×7 cm), the lid board (4×6 cm) and the buck carrier (4×6 cm).
 - **6 ready-made boards you only wire to:** U1 ESP32-S3 on its screw-terminal breakout, K1 relay, U2 and U3 MP1584 bucks, U4 MAX98357A amp, DSP1 touchscreen.
 - The only soldering on ready-made boards is to the pads on the bucks and the amp.
 
@@ -42,8 +42,8 @@ Short answer: you solder parts to **only two perfboards**. You don't solder anyt
 
 | Where | What |
 |---|---|
-| Box floor | U1 S3 breakout (top-left, see [box-layout.svg](box-layout.svg)), main board, K1 relay, U2, U3, U4, panel connectors J0–J5 on the bottom wall |
-| Lid (underside) | DSP1 touchscreen on 4 posts (**M3×4 only**), lid board on 2 posts (M3×8) with the button and LED, printed button cap |
+| Box floor | U1 S3 breakout (top-left, see [box-layout.svg](box-layout.svg)), main board, K1 relay, buck carrier (U2, U3), U4, panel connectors J0–J5 on the bottom wall |
+| Lid (underside) | DSP1 touchscreen on 4 posts (**M3×4 only**), lid board on 2 posts (M2×8) with the button and LED, printed button cap |
 
 - Only wires cross from box to lid: **11 display wires (W12)** and **3 lid-board wires (W11)**.
 - Leave a slack loop in both so the lid can open.
@@ -217,7 +217,7 @@ The bottom of the diagram shows the stack in an end view. From the floor up:
 | Box floor | 2.4 mm, printed |
 | Standoff | 6 mm post, printed as part of the box, one under each corner |
 | Heat-set insert | M3, pressed into the top of each standoff |
-| Breakout PCB | Screwed down with 4 × M3 × 6 into the inserts |
+| Breakout PCB | Screwed down with 4 × M3 × 6 + washers into the inserts (its holes are 4.8 mm) |
 | Screw terminals | Along both long edges of the breakout. Stripped, tinned wire goes in from the outside. |
 | Female headers | On the breakout, under the S3's two pin rows |
 | ESP32-S3 board | Pushed into the headers. Pull straight up to remove it. |
@@ -275,7 +275,7 @@ Pin 1 first, as printed next to the header. If the order on your module differs,
 
 | Use | Wire |
 |---|---|
-| 12 V and 5 V power | 20 AWG red / black |
+| 12 V and 5 V power | 20 AWG red / black. 22 AWG with tinned ends into the green 2.54 mm terminals on the buck carrier. |
 | Signals | 22–26 AWG |
 | Display header | Dupont female ends, so the lid unplugs |
 
@@ -291,12 +291,14 @@ Set **both** MP1584 bucks to **5.1 V** with nothing connected. Do this before P4
 
 The numbers are just for ticking off.
 
+U2 and U3 sit on the buck carrier. Each buck's IN and OUT have their own 2-pin terminal there, wired only to that buck's pins, so the nets below and the star ground are unchanged. Green 2.54 mm terminals are fine for this current (pump 0.18 A; whole input under 1 A).
+
 | # | From | To | Wire | Note |
 |---|---|---|---|---|
 | P1 | J0 DC jack + pigtail | F1 fuse holder lead | As is | Find the + pigtail with the meter, brick plugged in. Solder + heat shrink. |
 | P2 | F1 other lead | U2 IN+ and U3 IN+ (two red wires) + D2 striped leg | 20 AWG red | One soldered splice, heat-shrunk |
 | P3 | J0 − pigtail | U2 IN− and U3 IN− (two black wires) + D2 plain leg | 20 AWG black | **Star ground** point |
-| P4 | U2 OUT+ pad | C2 + leg, relay VCC (DC+), relay COM screw | 20 AWG red | C2 1000 µF soldered right on U2's OUT pads, stripe to OUT− |
+| P4 | U2 OUT+ terminal (buck carrier) | C2 + leg, relay VCC (DC+), relay COM screw | 20 AWG red | C2 1000 µF soldered on the carrier right across U2's OUT pins, stripe to OUT− |
 | P5 | U2 OUT− pad | C2 − leg, relay GND (DC−), J1 pin 2 | 20 AWG black | Pump ground never goes near the main board |
 | P6 | Relay NO screw | J1 pin 1 | 20 AWG red | |
 | P7 | U3 OUT+ / OUT− | Main board T1 +5V (C2) / GND (C4) | 20 AWG red / black | |

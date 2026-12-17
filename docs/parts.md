@@ -11,7 +11,7 @@ Most of the build is already on hand. The rest was ordered Dec 12, 2026 (most ar
 | Ref | Part | Notes |
 |---|---|---|
 | U1 | ESP32-S3 N16R8, Lonely Binary 3-pack with screw-terminal breakout | Powered from +5V into its 5V pin. **Do not** use the breakout's own barrel jack. |
-| U2, U3 | MP1584EN buck converters (have 6) | 12 V → 5.1 V. U2 = pump rail, U3 = logic rail. |
+| U2, U3 | MP1584EN buck converters (have 6) | 12 V → 5.1 V. U2 = pump rail, U3 = logic rail. 22 × 17.2 mm (measured Dec 16). Stand ~5 mm up on pins on the 4×6 cm buck carrier. |
 | U4 | MAX98357A I2S amp (have 6) | On the logic rail. SD and GAIN left unconnected. |
 | LS1 | Dayton DMA105-8 4" speaker (have 2) | Goes in the printed speaker box |
 | PSU | Facmogu 12 V 3 A brick, 5.5×2.1 mm plug, center positive, UL listed | Plugs into J0 |
@@ -54,12 +54,12 @@ Most of the build is already on hand. The rest was ordered Dec 12, 2026 (most ar
 | C2, C3 | Xuansn 320-pc electrolytic capacitor kit | C2 = 1000 µF 25 V (pump rail), C3 = 470 µF 25 V (logic rail). Both are in the kit (10 pcs each). |
 | D2 | 1N5822 Schottky diode, 3 A (pack) | Reverse-polarity crowbar across the 12 V input after F1. Stripe to +12 V. A reversed plug blows F1 instead of the bucks. |
 | — | 2N2222A NPN transistors (200) | **Not used (spare).** Was the LCD backlight switch (Q1). The touchscreen has its own. |
-| — | Rindion 32-pc double-sided perfboard kit | 5×7 cm main board (dividers). 4×6 cm lid board (LED1, SW1). |
+| — | Rindion 32-pc double-sided perfboard kit | 5×7 cm main board (dividers). 4×6 cm lid board (LED1, SW1). 4×6 cm buck carrier (U2, U3). |
 | — | 22 AWG 3-conductor cable | Sensor runs (J2, J3, J5) |
 | — | 20 AWG 2-conductor cable | Pump (J1) and speaker (J4) runs |
-| — | M3 heat-set inserts | Box, standoffs, speaker box (see counts below) |
-| — | M3 screws | Lid, boards, module clamps, driver |
-| — | M2.5 × 6 screws (2) | U4 amp onto its 2 standoffs, straight into plastic. Check the amp's hole size first: if the holes are 3.2 mm or larger, M3 works. |
+| — | M3 heat-set inserts | Box lid bosses, S3 standoffs, speaker box (see counts below) |
+| — | M3 screws | Lid, S3 breakout, display, speaker |
+| — | M2.5 / M2 screws (buy a small kit) | Straight into plastic. M2.5 × 6 (10): relay, main board, U4 amp. M2 × 6 (4): buck carrier. M2 × 8 (2): lid board. |
 | — | Heat shrink assortment | Every solder joint and cable end |
 
 ## Arrived Dec 15, 2026
@@ -68,7 +68,7 @@ Most of the build is already on hand. The rest was ordered Dec 12, 2026 (most ar
 |---|---|---|
 | DSP1 | Hosyond 4.0" 320x480 TFT, ST7796S (SPI) + FT6336U capacitive touch (I2C 0x38), ~$20.99 | Lid display. Onboard 3.3 V regulator, LVC245 level shifter, backlight transistor, microSD slot (unused). Runs from +5V; backlight ~103 mA. TN panel, best viewed from 12 o'clock (above). |
 | F1 | Inline ATC blade fuse holder + 2 A fuses | 12 V input, right after J0. Keep spare 2 A fuses (D2 blows F1 if the plug is reversed). |
-| — | 68-pc PCB screw terminal kit (2.54 / 5.08 mm) | Blue 5.08 mm terminals for power wiring. |
+| — | 68-pc PCB screw terminal kit (2.54 / 5.08 mm) | Blue 5.08 mm terminals for power wiring. 4 × green 2.54 mm 2-pin on the buck carrier (U2/U3 IN and OUT). |
 | — | Flux pen | GX12 solder cups, perfboard |
 | M1 (new) | 4-pack DC 3–5 V brushless mini submersible pumps + 2× 1 m vinyl tubing, $10.59 | Replaces last year's pump; spares. 0.18 A, lift 40–110 cm, outlet 7.5 mm OD (fits ~6 mm ID tubing). Calibrate 'Pump flow rate' with the tube going over the bucket rim. |
 | LS1 leads | Insulated female quick-disconnects, 2.8 mm + 4.8 mm | Speaker tabs are two sizes (polarity keyed). Crimp onto 18–22 AWG speaker cable. Amp end uses the green screw terminal that ships with each MAX98357A. |
@@ -97,7 +97,7 @@ Inside the box:
 
 - **JST-XH** (crimped) for signal wires
 - **Dupont** to the S3, and to the touchscreen's 14-pin 2.54 mm header (so the lid unplugs)
-- **Blue 5.08 mm screw terminals** for power
+- **Blue 5.08 mm screw terminals** for power. The buck carrier uses green 2.54 mm terminals instead: fine here (pump 0.18 A, whole input under 1 A). Use 22 AWG with tinned ends.
 
 The CQRobot leads are brown = +5V, yellow = OUT, blue = GND.
 
@@ -108,15 +108,16 @@ Counted from `enclosure/enclosure.py` with `use_inserts = True`.
 | Where | Count | Hole type |
 |---|---|---|
 | Box lid bosses | 4 | Heat-set insert |
-| Board standoffs (S3, relay, 5×7 perfboard) | 12 | Heat-set insert |
+| S3 breakout standoffs | 4 | Heat-set insert (M3 × 6 + washer: its holes are 4.8 mm) |
 | Speaker box baffle bosses | 4 | Heat-set insert |
-| Module clamps (U2, U3) | 4 | M3 straight into plastic |
-| U4 amp standoffs | 2 | M2.5 straight into plastic |
+| Relay and 5×7 main board standoffs | 8 | M2.5 × 6 straight into plastic |
+| U4 amp standoffs | 2 | M2.5 × 6 straight into plastic |
+| Buck carrier standoffs | 4 | M2 × 6 straight into plastic |
 | LCD posts (4.0" module) | 4 | M3 straight into plastic |
-| Lid board posts | 2 | M3 straight into plastic |
+| Lid board posts (diagonal corners) | 2 | M2 × 8 straight into plastic |
 | Speaker driver | 4 | M3 straight into plastic |
 
-That is **20 inserts**. Screw lengths are not set in the model; pick them to fit once parts are in hand.
+That is **12 inserts**. Board screws: M3 × 6 (8, lid + S3), M2.5 × 6 (10), M2 × 6 (4), M2 × 8 (2). The relay and perfboard holes are too small for M3. Every size and length is in the hardware table in [assembly.html](assembly/assembly.html).
 
 If you don't want inserts, set `use_inserts = False`. The insert holes then shrink to 2.6 mm pilots for M3 screws driven straight into the PLA.
 
@@ -134,15 +135,12 @@ These sizes are marked `MEASURE` in `enclosure/enclosure.py`. Check each with ca
 | DSP1 PCB front to glass front | `lcd_bezel_h` | 5.3 mm (measured). Header/parts stick out 10 mm behind the PCB. |
 | DSP1 glass offset from PCB centre (away from the header) | `lcd_win_dx` | −0.3 mm (measured: gaps L 6.4, R 7.0) |
 | S3 terminal board outline + hole inset | `esp_board` | 72×56 mm, holes 4.8 mm, 1.4 mm from the edges (centres 3.8 mm in): measured Dec 16 |
-| AEDIKO relay outline + hole inset | `relay` | 50×26 mm, 3.0 mm |
-| MP1584 outline (U2, U3) | `modules` | 22.5×17.5 mm |
-| MAX98357A outline (U4) | `amp_board` | 18.5×19.5 mm outline, hole centres 2.5 mm in from the terminal-edge corners, ~2.5 mm holes (`amp_screw_pilot` sized for M2.5) |
 | DC jack thread | `connectors` ("12V") | 11.2 mm hole |
 | GX12 socket fit | `connectors` | 12.2 mm hole |
 | Dayton basket diameter just under the frame (cutout) | `spk_cutout_d` | 97.5 mm hole for a 96.8 mm basket (frame 104 mm square, holes 90.5 mm square, basket 38 mm deep: measured) |
 | Pump tube outer diameter | `tube_od` | 8 mm |
-| 5×7 perfboard hole spacing | `aux_board` | 70×50 mm, 2.5 mm inset |
-| 4×6 lid board hole spacing | `panel_posts` | 30 mm apart |
+| Lid board 0.1" grid centred on the board | `lid_board` | Assumed centred. Sets where SW1 and LED1 land. |
+| M2 / M2.5 pilot holes | `m2_pilot`, `m25_pilot` | 1.6 / 2.1 mm. Print `fit_test` (M2 1.5 / 1.6 / 1.8, M2.5 2.0 / 2.2) and pick the best. |
 | Stand lip / eye bolt shaft diameter (tube strap) | — (not in the model) | — |
 | Tube path length | — (not in the model) | — |
 | Tact switch height | `panel_post_h` | 8 mm posts. `button_cap` assumes the stem tip is ~5 mm above the board. |

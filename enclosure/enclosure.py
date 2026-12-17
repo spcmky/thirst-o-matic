@@ -9,13 +9,12 @@ Parts:
     lid             LCD window, LED + button panel board posts            (PLA)
     gasket          optional lid seal                                     (TPU)
     button_cap      plunger for the 6x6 tact switch                       (PLA)
-    module_clamp    screw-down clamp for boards without mounting holes    (PLA, print 4)
     speaker_box     sealed box for the Dayton DMA105-8                    (PLA)
     speaker_baffle  front panel the driver screws into                    (PLA)
     speaker_grille  protective grille, held by the driver screws          (PLA)
     tube_clip       holds the pump tube on the tree-stand rim             (PLA)
     probe_hanger    hangs the soil probe in the bucket (capacitive mode)  (PLA)
-    fit_test        hole-fit coupon: GX12, DC jack, inserts, LED, button  (PLA)
+    fit_test        hole-fit coupon: GX12, DC jack, inserts, M2/M2.5 pilots, LED, button  (PLA)
 
 Sizes marked MEASURE are placeholders: check yours with calipers, edit Params,
 rebuild. use_inserts=True sizes holes for M3 heat-set inserts; False sizes them
@@ -88,6 +87,8 @@ class Params:
     insert_d: float = 4.0         # M3 heat-set insert hole
     insert_depth: float = 6
     self_tap_d: float = 2.6       # M3 screw straight into PLA
+    m2_pilot: float = 1.6         # M2 screw straight into PLA (pick from fit_test: 1.5 / 1.6 / 1.8)
+    m25_pilot: float = 2.1        # M2.5 screw straight into PLA (fit_test: 2.0 / 2.2)
     screw_clear: float = 3.4
     screw_head_d: float = 6.5
     screw_head_h: float = 1.8
@@ -96,23 +97,17 @@ class Params:
 
     # Boards with mounting holes: ((l, w), hole inset, (x, y) inner coords)
     esp_board: tuple = ((72, 56), 3.8, (4, 59))      # Lonely Binary S3 terminal board: measured 2026-12-16 (4.8 mm holes, 1.4 mm from edges)
-    relay: tuple = ((50, 26), 3.0, (132, 94))        # AEDIKO 1-ch relay (MEASURE); 2.7 mm off the lid boss
-    aux_board: tuple = ((70, 50), 2.5, (78, 26))     # 7x5 cm perfboard: dividers, Q1, LCD header
+    # Relay and perfboards take M2.5 / M2 screws straight into the standoff (their holes are too small for M3)
+    relay: tuple = ((50, 26), 2.8, (132, 94))        # AEDIKO 1-ch relay: measured 2026-12-16 (3 mm holes, 1.3 mm from edges): M2.5
+    aux_board: tuple = ((70, 50), 2.55, (78, 26))    # 7x5 cm perfboard: 2.7 mm holes 1.2 mm from edges (measured 2026-12-16): M2.5
+    buck_board: tuple = ((40, 60), 3.2, (149.5, 24)) # 4x6 cm perfboard carrying U2 + U3 on pins: 2 mm holes 2.2 mm from edges (measured 2026-12-16): M2
+    buck_size: tuple = (17.2, 22)                     # MP1584 module (x, y on the carrier), measured 2026-12-16; IN end faces the connector wall
 
-    # Boards without holes, held by module_clamp plates: (label, (l, w), (x, y))
-    modules: list = field(default_factory=lambda: [
-        ("U2 PUMP", (22.5, 17.5), (158.5, 30)),      # MP1584 (MEASURE)
-        ("U3 LOGIC", (22.5, 17.5), (158.5, 62)),     # MP1584 (MEASURE)
-    ])
     # U4 MAX98357A amp: screwed down by its own 2 holes on the speaker-terminal edge (+X). A plain rest post
     # under the header edge (-X, towards the S3) stops the board flexing when the Dupont plug goes on.
-    amp_board: tuple = ((18.5, 19.5), (2.5, 2.5), (92, 100))   # (l, w), hole inset from the +X corners, (x, y) (MEASURE)
-    amp_screw_pilot: float = 2.1   # M2.5 screw straight into PLA; board holes ~2.5 mm (MEASURE)
+    amp_board: tuple = ((17.75, 18.75), (2.65, 2.45), (92, 100))   # (l, w), hole centre inset from the +X corners, (x, y): measured 2026-12-16 (2.7 mm holes, 1.3 / 1.1 mm from the edges): M2.5
     amp_standoff_d: float = 5.5
     amp_rest_d: float = 4.0
-    bay_pad_h: float = 3.0
-    pcb_t: float = 1.6
-    clamp_overlap: float = 1.5
 
     # Bottom-wall connectors, left to right: (label, hole diameter)
     # GX12 panel socket 12 mm; panel DC jack ~11 mm (MEASURE yours)
@@ -141,7 +136,11 @@ class Params:
     led_at: tuple = (158, 73.4)    # 10 perfboard holes (25.4 mm) above the button
     button_d: float = 6.9
     button_at: tuple = (158, 48)
-    panel_posts: tuple = ((143, 61), (173, 61))   # match your perfboard holes (MEASURE)
+    # Lid board: 4x6 cm perfboard, 60 x 40 mm, 2 mm corner holes 2.2 mm from the edges (measured 2026-12-16).
+    # Its 20 x 14 hole grid is assumed centred (MEASURE). SW1 sits on row 2 and LED1 on row 12, both in the
+    # middle column (perfboard-lid.svg), so the board's place follows from button_at; two diagonal corner
+    # holes take M2 x 8 into the lid posts.
+    lid_board: tuple = ((60, 40), 3.2)
     panel_post_h: float = 8
 
     # Mounting ears
@@ -203,6 +202,11 @@ class Params:
     def inner(self, x, y):
         return (self.wall + x, self.wall + y)
 
+    def holed_boards(self, insert_hole):
+        """(board, screw hole, standoff diameter): S3 on M3 inserts, the rest M2.5 / M2 self-tapped."""
+        return ((self.esp_board, insert_hole, self.standoff_d), (self.relay, self.m25_pilot, 6.0),
+                (self.aux_board, self.m25_pilot, 6.0), (self.buck_board, self.m2_pilot, 5.5))
+
     def board_holes(self, board):
         (l, w), i, (x, y) = board
         x0, y0 = self.inner(x, y)
@@ -225,12 +229,28 @@ class Params:
         x0, y0 = self.inner(*at)
         return (x0 + 5, y0 + w / 2)
 
-    def clamp_screws(self, size, at):
-        """Two clamp screws per module, centred on the short ends."""
-        (l, w), (x, y) = size, at
-        x0, y0 = self.inner(x, y)
-        off = 4.5
-        return [(x0 - off + self.clamp_overlap, y0 + w / 2), (x0 + l + off - self.clamp_overlap, y0 + w / 2)]
+    def bucks(self):
+        """U3 (logic, nearer the main board) and U2 (pump) side by side, centred on the carrier (inner coords)."""
+        (l, w), _, (x, y) = self.buck_board
+        bl, bw = self.buck_size
+        gap = (l - 2 * bl) / 3
+        y0 = y + (w - bw) / 2
+        return [("U3 LOGIC", (x + gap, y0)), ("U2 PUMP", (x + 2 * gap + bl, y0))]
+
+    @property
+    def lid_board_at(self):
+        """Lid board's lower-left corner (inner coords), placed so SW1 and LED1 meet their lid holes."""
+        (l, w), _ = self.lid_board
+        row_margin = (w - 13 * 2.54) / 2          # 14 rows, centred
+        bx, by = self.button_at
+        return (bx - l / 2, by - (row_margin + 2 * 2.54))
+
+    @property
+    def panel_posts(self):
+        """Two diagonal corner holes of the lid board (inner coords)."""
+        (l, w), i = self.lid_board
+        x0, y0 = self.lid_board_at
+        return ((x0 + i, y0 + i), (x0 + l - i, y0 + w - i))
 
 
 # ---------------------------------------------------------------- helpers
@@ -293,30 +313,22 @@ def make_box(p: Params) -> Part:
         cuts.append(Pos(x, y, oh - hole_depth) * Cylinder(hole_d / 2, hole_depth + 1, align=CBOT))
         cuts.append(lead_in_cone(x, y, oh, hole_d, p.lead_in))
 
-    # Standoffs for boards with holes
-    for board in (p.esp_board, p.relay, p.aux_board):
+    # Standoffs for boards with holes: S3 on M3 inserts, the rest self-tapped M2.5 / M2
+    for board, d, post_d in p.holed_boards(hole_d):
         for x, y in p.board_holes(board):
-            add, cut = standoff(x, y, p.floor_t, p.standoff_h, p.standoff_d, hole_d)
+            add, cut = standoff(x, y, p.floor_t, p.standoff_h, post_d, d)
             box += add
             cuts.append(cut)
-            cuts.append(lead_in_cone(x, y, p.floor_t + p.standoff_h, hole_d, p.lead_in))
+            cuts.append(lead_in_cone(x, y, p.floor_t + p.standoff_h, d, p.lead_in))
 
     # U4 amp: 2 self-tap standoffs on the terminal edge, plain rest post under the header edge
     for x, y in p.amp_holes():
-        add, cut = standoff(x, y, p.floor_t, p.standoff_h, p.amp_standoff_d, p.amp_screw_pilot)
+        add, cut = standoff(x, y, p.floor_t, p.standoff_h, p.amp_standoff_d, p.m25_pilot)
         box += add
         cuts.append(cut)
-        cuts.append(lead_in_cone(x, y, p.floor_t + p.standoff_h, p.amp_screw_pilot, p.lead_in))
+        cuts.append(lead_in_cone(x, y, p.floor_t + p.standoff_h, p.m25_pilot, p.lead_in))
     rx, ry = p.amp_rest()
     box += Pos(rx, ry, 0) * Cylinder(p.amp_rest_d / 2, p.floor_t + p.standoff_h, align=CBOT)
-
-    # Module bays: raised pad with a PCB-deep pocket, clamp screws at each end
-    for label, (l, w), at in p.modules:
-        x0, y0 = p.inner(*at)
-        box += Pos(x0 - 9, y0 - 2, 0) * Box(l + 18, w + 4, p.floor_t + p.bay_pad_h, align=MIN)
-        cuts.append(Pos(x0 - 0.2, y0 - 0.2, p.floor_t + p.bay_pad_h - p.pcb_t) * Box(l + 0.4, w + 0.4, 5, align=MIN))
-        for sx, sy in p.clamp_screws((l, w), at):
-            cuts.append(Pos(sx, sy, p.floor_t + p.bay_pad_h - 5) * Cylinder(p.self_tap_d / 2, 6, align=CBOT))
 
     # Zip-tie anchors behind each connector (tunnel along X)
     for x in p.connector_x():
@@ -345,10 +357,7 @@ def make_box(p: Params) -> Part:
         box -= engraving(label, 4, Plane(origin=(x, 0, cz + d / 2 + 6), x_dir=(1, 0, 0), z_dir=(0, -1, 0)))
     box -= Pos(p.wall + 12, p.wall / 2, p.floor_t + p.weep_hole_d / 2 + 0.4) * Rot(90, 0, 0) * Cylinder(p.weep_hole_d / 2, p.wall + 2)
 
-    # Module labels on the floor, back label
-    for label, (l, w), at in p.modules:
-        x0, y0 = p.inner(*at)
-        box -= engraving(label, 3, Plane(origin=(x0 + l / 2, y0 + w + 5, p.floor_t), x_dir=(1, 0, 0), z_dir=(0, 0, 1)), 0.4)
+    # Floor labels, back label
     (al, aw), _, aat = p.amp_board
     ax0, ay0 = p.inner(*aat)
     box -= engraving("U4 AMP", 3, Plane(origin=(ax0 + al / 2, ay0 - 5, p.floor_t), x_dir=(1, 0, 0), z_dir=(0, 0, 1)), 0.4)
@@ -402,7 +411,7 @@ def make_lid(p: Params) -> Part:
         lid -= Pos(x, y, oh - post_h - 1) * Cylinder(p.self_tap_d / 2, post_h, align=CBOT)
     for px, py in p.panel_posts:
         x, y = p.inner(px, py)
-        lid -= Pos(x, y, oh - p.panel_post_h - 1) * Cylinder(p.self_tap_d / 2, p.panel_post_h, align=CBOT)
+        lid -= Pos(x, y, oh - p.panel_post_h - 1) * Cylinder(p.m2_pilot / 2, p.panel_post_h, align=CBOT)
 
     led = p.inner(*p.led_at)
     btn = p.inner(*p.button_at)
@@ -435,13 +444,6 @@ def make_button_cap(p: Params) -> Part:
     shaft_len = p.lid_t + 1 + (p.panel_post_h - 5)
     cap = Cylinder(5, 1.2, align=CBOT) + Cylinder(p.button_d / 2 - 0.25, shaft_len, align=CBOT)
     return fillet(cap.faces().sort_by(Axis.Z)[-1].edges(), 0.8)
-
-
-def make_module_clamp(p: Params) -> Part:
-    """Small plate: one M3 screw, overlaps the module PCB edge by clamp_overlap."""
-    plate = Box(10, 9, 2.2, align=CBOT)
-    plate -= Cylinder(p.screw_clear / 2, 3, align=CBOT)
-    return fillet(plate.edges().filter_by(Axis.Z), 1.5)
 
 
 # ---------------------------------------------------------------- speaker
@@ -558,11 +560,12 @@ def make_tube_anchor(p: Params) -> Part:
 
 
 def make_fit_test(p: Params) -> Part:
-    """Small coupon to check hole fits before the big prints (~10 g).
+    """Small coupon to check hole fits before the big prints.
     Wall (upright, like the box wall): GX12 12.0-12.6 and DC jack 10.8-12.0 teardrops.
-    Plate: M3 insert bosses (I) 3.8/4.0/4.2, self-tap bosses (S) 2.4/2.6/2.8,
-    LED holes (L) 5.0/5.2/5.4, button hole (B). Pick the best fit and update Params."""
-    L, D, T = 150.0, 40.0, 1.6
+    Plate: M3 insert bosses (I) 3.8/4.0/4.2, M3 self-tap bosses (S) 2.4/2.6/2.8,
+    M2 pilots (M2) 1.5/1.6/1.8, M2.5 pilots (M25) 2.0/2.2, LED holes (L) 5.0/5.2/5.4, button hole (B).
+    Pick the best fit and update Params (insert_d, self_tap_d, m2_pilot, m25_pilot, led_d, button_d)."""
+    L, D, T = 224.0, 40.0, 1.6
     part = Box(L, D, T, align=MIN)
     part += Pos(0, D - p.wall, 0) * Box(L, p.wall, T + 21, align=MIN)
 
@@ -578,10 +581,11 @@ def make_fit_test(p: Params) -> Part:
     part -= engraving("DC JACK", 3.5, top(111, 24), 0.6)
 
     plate = [("I", 3.8), ("I", 4.0), ("I", 4.2), ("S", 2.4), ("S", 2.6), ("S", 2.8),
+             ("M2", 1.5), ("M2", 1.6), ("M2", 1.8), ("M25", 2.0), ("M25", 2.2),
              ("L", 5.0), ("L", 5.2), ("L", 5.4), ("B", p.button_d)]
     for i, (kind, d) in enumerate(plate):
         x = 10 + i * 14.4
-        if kind in "IS":
+        if kind in ("I", "S", "M2", "M25"):
             depth = p.insert_depth if kind == "I" else p.insert_depth + 2
             part += Pos(x, 10, T) * Cylinder(4.5, depth, align=CBOT)
             part -= Pos(x, 10, T + 0.6) * Cylinder(d / 2, depth, align=CBOT)
@@ -589,7 +593,8 @@ def make_fit_test(p: Params) -> Part:
         else:   # lid-thickness pad so the button cap / LED fit is realistic
             part += Pos(x, 10, 0) * Cylinder(d / 2 + 2.5, p.lid_t, align=CBOT)
             part -= Pos(x, 10, -1) * Cylinder(d / 2, p.lid_t + 2, align=CBOT)
-        part -= engraving(f"{kind}{d:.1f}", 2.6, top(x, 18), 0.6)
+        name = {"M2": "M2 ", "M25": "M2.5 "}.get(kind, kind)
+        part -= engraving(f"{name}{d:.1f}", 2.6, top(x, 18), 0.6)
     return part
 
 
@@ -664,7 +669,6 @@ def main():
         "lid": make_lid(p),
         "gasket": make_gasket(p),
         "button_cap": make_button_cap(p),
-        "module_clamp": make_module_clamp(p),
         "speaker_box": make_speaker_box(p),
         "speaker_baffle": make_speaker_baffle(p),
         "speaker_grille": make_speaker_grille(p),
