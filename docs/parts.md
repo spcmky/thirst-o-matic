@@ -2,7 +2,7 @@
 
 Reference designators (U1, K1, S1, ...) match [the wiring schematic](diagrams/wiring-schematic.svg). If this page and the schematic disagree, the schematic wins.
 
-Most of the build is already on hand. The rest was ordered Dec 12, 2026 (most arrived Dec 14–15). The GX12 kit was ordered Dec 15, due Dec 17.
+Most of the build is already on hand. The rest was ordered Dec 12, 2026 (most arrived Dec 14–15). The GX12 kit arrived Dec 17.
 
 ## Already owned
 
@@ -11,7 +11,7 @@ Most of the build is already on hand. The rest was ordered Dec 12, 2026 (most ar
 | Ref | Part | Notes |
 |---|---|---|
 | U1 | ESP32-S3 N16R8, Lonely Binary 3-pack with screw-terminal breakout | Powered from +5V into its 5V pin. **Do not** use the breakout's own barrel jack. |
-| U2, U3 | MP1584EN buck converters (have 6) | 12 V → 5.1 V. U2 = pump rail, U3 = logic rail. 22 × 17.2 mm (measured Dec 16). Stand ~5 mm up on pins on the 4×6 cm buck carrier. |
+| U2, U3 | MP1584EN buck converters (have 6) | 12 V → 5.1 V. U2 = pump rail, U3 = logic rail. 22 × 17.2 mm (measured Dec 16). Stand ~2.5 mm up on header pieces on the 4×6 cm buck carrier: [bench sheet](buck-carrier/buck-carrier.pdf). |
 | U4 | MAX98357A I2S amp (have 6) | On the logic rail. SD and GAIN left unconnected. |
 | LS1 | Dayton DMA105-8 4" speaker (have 2) | Goes in the printed speaker box |
 | PSU | Facmogu 12 V 3 A brick, 5.5×2.1 mm plug, center positive, UL listed | Plugs into J0 |
@@ -59,9 +59,11 @@ Most of the build is already on hand. The rest was ordered Dec 12, 2026 (most ar
 | — | Rindion 32-pc double-sided perfboard kit | 5×7 cm main board (dividers). 4×6 cm lid board (LED1). 4×6 cm buck carrier (U2, U3). |
 | — | 22 AWG 3-conductor cable | Sensor runs (J2, J3, J5) |
 | — | 20 AWG 2-conductor cable | Pump (J1) and speaker (J4) runs |
-| — | M3 heat-set inserts | Box lid bosses, S3 standoffs, speaker box (see counts below) |
-| — | M3 screws | Lid, S3 breakout, display, speaker |
-| — | M2.5 / M2 screws (buy a small kit) | Straight into plastic. M2.5 × 6 (10): relay, main board, U4 amp. M2 × 6 (4): buck carrier. M2 × 8 (2): lid board. |
+| — | M3 × 4 × 5 heat-set inserts (4 mm long, 5 mm OD), from the insert kit on hand | 16: lid bosses, S3 standoffs, speaker box, speaker baffle (see counts below) |
+| — | M2 × 4 × 3.2 heat-set inserts (4 mm long, 3.2 mm OD), from the same insert kit (60 on hand) | 20: relay, main board, U4 amp, buck carrier, display, lid board |
+| — | M3 screws, from the M2/M3/M4/M5 socket-head kit on hand | M3 × 6 (8): lid, S3 breakout. M3 × 8 (4): speaker baffle. M3 × 16 (4): speaker grille + driver. |
+| — | M2 screws, from the same socket-head kit | M2 × 6 (18): relay, main board, U4 amp, buck carrier, display. M2 × 8 (2): lid board. |
+| — | M2 flat washers (8), from the same socket-head kit | Relay (4) and display (4): their holes are 3 mm |
 | — | Heat shrink assortment | Every solder joint and cable end |
 
 ## Arrived Dec 15, 2026
@@ -75,11 +77,16 @@ Most of the build is already on hand. The rest was ordered Dec 12, 2026 (most ar
 | M1 (new) | 4-pack DC 3–5 V brushless mini submersible pumps + 2× 1 m vinyl tubing, $10.59 | Replaces last year's pump; spares. 0.18 A, lift 40–110 cm, outlet 7.5 mm OD (fits ~6 mm ID tubing). Calibrate 'Pump flow rate' with the tube going over the bucket rim. |
 | LS1 leads | Insulated female quick-disconnects, 2.8 mm + 4.8 mm | Speaker tabs are two sizes (polarity keyed). Crimp onto 18–22 AWG speaker cable. Amp end uses the green screw terminal that ships with each MAX98357A. |
 
+## Arrived Dec 17, 2026
+
+| Ref | Part | Used for |
+|---|---|---|
+| J1–J5 | GX12 (M12 thread) aviation connector kit with 2-pin and 3-pin pairs. Each pair is a panel-mount female socket + a male cable plug. Need at least 3× 2-pin pairs and 3× 3-pin pairs. | Panel connectors: 2-pin J1 (pump), J4 (speaker, plus a 2nd pair for the speaker box end); 3-pin J2, J3, J5. Not GX16: the box holes are sized for 12 mm threads. Pin counts in the kit are not confirmed yet. |
+
 ## Still on order
 
 | Ref | Part | Used for |
 |---|---|---|
-| J1–J5 | GX12 (M12 thread) aviation connector kit with 2-pin and 3-pin pairs. Each pair is a panel-mount female socket + a male cable plug. Need at least 3× 2-pin pairs and 3× 3-pin pairs. A common "2–6 pin, 5 pairs each" kit covers it. | Panel connectors: 2-pin J1 (pump), J4 (speaker, plus a 2nd pair for the speaker box end); 3-pin J2, J3, J5. Not GX16: the box holes are sized for 12 mm threads. Ordered Dec 15, due Thu Dec 17. |
 | S2 | CQRobot non-contact level sensor #2 (ASIN B07ZMHJ6NN) | Bucket empty/water (on/off only), stuck to the outside of the bucket. Drives the REFILL BUCKET alert and the bucket gauge's empty and refill detection. |
 
 ## Connectors at a glance
@@ -105,23 +112,30 @@ The CQRobot leads are brown = +5V, yellow = OUT, blue = GND.
 
 ## Screw and insert counts
 
-Counted from `enclosure/enclosure.py` with `use_inserts = True`.
+Counted from `enclosure/enclosure.py` with `use_inserts = True`. Every screw goes into a heat-set insert.
 
-| Where | Count | Hole type |
+| Where | Count | Insert and screw |
 |---|---|---|
-| Box lid bosses | 4 | Heat-set insert |
-| S3 breakout standoffs | 4 | Heat-set insert (M3 × 6 + washer: its holes are 4.8 mm) |
-| Speaker box baffle bosses | 4 | Heat-set insert |
-| Relay and 5×7 main board standoffs | 8 | M2.5 × 6 straight into plastic |
-| U4 amp standoffs | 2 | M2.5 × 6 straight into plastic |
-| Buck carrier standoffs | 4 | M2 × 6 straight into plastic |
-| LCD posts (4.0" module) | 4 | M3 straight into plastic |
-| Lid board posts (diagonal corners) | 2 | M2 × 8 straight into plastic |
-| Speaker driver | 4 | M3 straight into plastic |
+| Box lid bosses | 4 | M3 insert, M3 × 6 |
+| S3 breakout standoffs | 4 | M3 insert, M3 × 6 + M3 washer (its holes are 4.8 mm) |
+| Speaker box corners (hold the baffle) | 4 | M3 insert, M3 × 8 |
+| Relay standoffs | 4 | M2 insert, M2 × 6 + M2 washer (its holes are 3 mm) |
+| 5×7 main board standoffs | 4 | M2 insert, M2 × 6 |
+| U4 amp standoffs | 2 | M2 insert, M2 × 6 |
+| Buck carrier standoffs | 4 | M2 insert, M2 × 6 |
+| Display posts (4.0" module) | 4 | M2 insert, M2 × 6 + M2 washer (its holes are 3 mm). Holes are 5.5 mm deep: a longer screw bottoms out before it clamps. An M3 insert is too wide beside the glass. |
+| Lid board posts (diagonal corners) | 2 | M2 insert, M2 × 8 |
+| Speaker baffle (holds grille + driver) | 4 | M3 insert pressed in from the **back** of the baffle, M3 × 16. Heads sit in 3.5 mm deep grille recesses. |
 
-That is **12 inserts**. Board screws: M3 × 6 (8, lid + S3), M2.5 × 6 (10), M2 × 6 (4), M2 × 8 (2). The relay and perfboard holes are too small for M3. Every size and length is in the hardware table in [assembly.html](assembly/assembly.html).
+Totals (every size and length is also in the hardware table in [assembly.html](assembly/assembly.html)):
 
-If you don't want inserts, set `use_inserts = False`. The insert holes then shrink to 2.6 mm pilots for M3 screws driven straight into the PLA.
+- **Inserts:** 16 × M3 (M3 × 4 × 5), 20 × M2 (M2 × 4 × 3.2)
+- **Screws:** M3 × 6 (8), M3 × 8 (4), M3 × 16 (4), M2 × 6 (18), M2 × 8 (2)
+- **Washers:** M2 (8: relay, display), M3 (4: S3 breakout)
+
+**Posts:** standoffs and lid posts flare out 1.8 mm at the foot (`base_r`), so they resist snapping off. Standoffs closer than 14.5 mm are joined by a 3 mm high wall. That leaves 3 mm under each board in the box, so trim solder leads to under 3 mm.
+
+If you don't want inserts, set `use_inserts = False`. The holes then shrink to pilots for screws driven straight into the PLA: 3.0 mm for M3, 1.9 mm for M2. The display then takes M3 × 6 instead of M2 × 6.
 
 ## Measure before printing
 
@@ -131,16 +145,20 @@ These are marked `MEASURE` in `enclosure/enclosure.py`, or still need a fit chec
 
 | What to measure | `Params` field(s) | Current value |
 |---|---|---|
-| DC jack thread | `connectors` ("12V") | 11.2 mm hole |
-| GX12 socket fit | `connectors` | 12.2 mm hole |
+| Connector hole fit (GX12 and DC jack) | `gx12_hole`, `dc_hole` | 12.2 / 12.0 mm. Print `fit_test` (GX12 12.0 / 12.2 / 12.4 / 12.6, DC jack 11.8 / 12.0 / 12.2 / 12.4, each 1.2 mm narrower across the flats) and pick the best. |
 | Pump tube outer diameter | `tube_od` | 8 mm |
 | Lid board 0.1" grid centred on the board | `lid_board` | Assumed centred. Sets where LED1 lands. |
-| M2 / M2.5 pilot holes | `m2_pilot`, `m25_pilot` | 1.6 / 2.1 mm. Print `fit_test` (M2 1.5 / 1.6 / 1.8, M2.5 2.0 / 2.2) and pick the best. |
+| M2 heat-set insert hole | `m2_insert_d` | 2.9 mm. **Not tested yet.** `fit_test_screws`: 2.8 / 2.9 / 3.0 / 3.1. |
 | Stand lip thickness at the anchor hole | `stand_lip_t` | 3.0 mm. Only used by the optional `tube_anchor`. |
 | Eye bolt shaft diameter (tube strap) | — (not in the model) | — |
 | Tube path length | — (not in the model) | — |
 
-A cheap way to check a fit: print one connector hole or one standoff pair as a test piece before printing the full box.
+Print both coupons before the box or lid, then set the best sizes in `Params`:
+
+- **`fit_test`:** GX12, DC jack and LED holes (LED 5.0 / 5.2 / 5.4). No results recorded yet.
+- **`fit_test_screws`:** M2 inserts only. Melt one into each size and pick the best. The posts match the thinnest real ones, so a post that cracks here would crack in the real part.
+  - **M2 BOARD:** amp standoff shape.
+  - **M2 SCREEN:** display post shape. Its flat side leaves a 0.95 mm wall at 2.9 mm.
 
 ### Already measured (for reference)
 
@@ -155,6 +173,11 @@ The lid has a 4.0" window, a 1 mm glass recess, and four posts for DSP1. DSP1 wa
 | DSP1 glass offset from PCB centre (away from the header) | `lcd_win_dx` | −0.3 mm (measured: gaps L 6.4, R 7.0) |
 | S3 terminal board outline + hole inset | `esp_board` | 72×56 mm, holes 4.8 mm, 1.4 mm from the edges (centres 3.8 mm in): measured Dec 16 |
 | Dayton basket diameter just under the frame (cutout) | `spk_cutout_d` | 97.5 mm hole for a 96.8 mm basket (frame 104 mm square, holes 90.5 mm square, basket 38 mm deep: measured) |
+| GX12 socket | `gx12_hole` | 12.2 mm hole, 11.0 mm across flats, for an 11.7 mm thread, 10.7 mm across its two flats (thread 9 mm long, flange 15 mm, nut 16.78 mm corner to corner, 13.6 mm from back of flange to solder cup tips: measured Dec 17) |
+| DC jack thread | `dc_hole` | 12.0 mm hole, 10.8 mm across flats, for an 11.5 mm thread, 10.5 mm across its two flats (measured Dec 17) |
+| M3 heat-set insert hole | `insert_d` | 4.6 mm. M3 × 4 × 5 inserts melted into 4.2 / 4.4 / 4.6 / 4.8; 4.6 looked best (Dec 17, PLA Matte). |
+| M2 screw straight into plastic | `m2_pilot` | 1.9 mm. The screw held (Dec 17, PLA Matte). Only used with `use_inserts = False`. |
+| M3 screw straight into plastic | `self_tap_d` | 3.0 mm, tested in a thin 4 mm post (Dec 17, PLA Matte). Not tried in the new 7 mm display post. Only used with `use_inserts = False`. |
 
 ## Build tips
 

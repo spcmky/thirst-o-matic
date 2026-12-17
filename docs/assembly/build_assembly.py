@@ -63,9 +63,9 @@ def box_layout(p: Params) -> str:
     (l, w), _, (x, y) = p.esp_board
     board(x, y, l, w, "U1  ESP32-S3", "on its terminal breakout · 4× M3×6", "#bfdbfe", holes(p.esp_board))
     (l, w), _, (x, y) = p.aux_board
-    board(x, y, l, w, "MAIN BOARD", "5×7 perfboard · 4× M2.5×6", "#fde68a")
+    board(x, y, l, w, "MAIN BOARD", "5×7 perfboard · 4× M2×6", "#fde68a")
     (l, w), _, (x, y) = p.relay
-    board(x, y, l, w, "K1  relay", "jumper on H · 4× M2.5×6", "#e9d5ff")
+    board(x, y, l, w, "K1  relay", "jumper on H · 4× M2×6", "#e9d5ff")
     (l, w), _, (x, y) = p.buck_board
     a(f"<rect x='{X(x)}' y='{Y(y + w)}' width='{l * S}' height='{w * S}' rx='4' fill='#fde68a' "
       f"stroke='#0f172a' stroke-width='1.5' opacity='0.92'/>")
@@ -97,7 +97,8 @@ def box_layout(p: Params) -> str:
              "12V": "J0 12V"}
     conn_inner = [x - p.wall for x in p.connector_x()]
     cpos = {}
-    for (label, d), cx in zip(p.connectors, conn_inner):
+    for (label, hole), cx in zip(p.connectors, conn_inner):
+        d = getattr(p, hole)[0]
         cpos[label] = cx
         a(f"<circle cx='{X(cx)}' cy='{Y(-p.wall / 2)}' r='{d / 2 * S}' fill='#1e293b' stroke='#0f172a'/>")
         a(f"<circle cx='{X(cx)}' cy='{Y(-p.wall / 2)}' r='{d / 2 * S - 7}' fill='#64748b'/>")
@@ -159,9 +160,9 @@ def box_layout(p: Params) -> str:
         a(f"<line x1='{lx}' y1='{ly}' x2='{lx + 26}' y2='{ly}' stroke='{C[n]}' stroke-width='6' stroke-linecap='round'/>")
         a(f"<text x='{lx + 32}' y='{ly + 4}' font-size='12' font-weight='600' fill='#0f172a'>{t}</text>")
     a(f"<circle cx='{ox + 10}' cy='{ly + 30}' r='6' fill='#fbbf24' stroke='#92400e' stroke-width='1.5'/>"
-      f"<text x='{ox + 24}' y='{ly + 34}' font-size='12' font-weight='600'>heat-set insert (12 total incl. speaker box)</text>")
+      f"<text x='{ox + 24}' y='{ly + 34}' font-size='12' font-weight='600'>M3 insert (16 total incl. speaker box)</text>")
     a(f"<circle cx='{ox + 410}' cy='{ly + 30}' r='5' fill='#e2e8f0' stroke='#334155' stroke-width='1.5'/>"
-      f"<text x='{ox + 424}' y='{ly + 34}' font-size='12' font-weight='600'>self-tap post · M2 / M2.5 straight into plastic</text>")
+      f"<text x='{ox + 424}' y='{ly + 34}' font-size='12' font-weight='600'>M2 insert (20 total incl. lid)</text>")
     a(f"<text x='{X(L / 2)}' y='{oy - 22}' text-anchor='middle' font-size='13' font-weight='700' fill='#475569'>"
       f"Looking down into the box · connector wall at the bottom · wires are routes, not exact paths</text>")
     svg = (f"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 {w_px:.0f} {h_px:.0f}' width='{w_px:.0f}' "
@@ -175,15 +176,16 @@ def box_layout(p: Params) -> str:
 
 HARDWARE = [
     # (part, size, qty, where)
-    ("Heat-set insert", "M3, for a 4.0 mm hole, ≤ 5.7 mm long (≈4.5 mm OD)", "12",
-     "Box: 4 lid bosses + 4 S3 standoffs · Speaker box: 4"),
+    ("Heat-set insert", "M3 × 4 × 5 (4 mm long, 5 mm OD)", "16",
+     "Box: 4 lid bosses + 4 S3 standoffs · Speaker box: 4 · Speaker baffle: 4, from the back"),
+    ("Heat-set insert", "M2 × 4 × 3.2 (4 mm long, 3.2 mm OD)", "20",
+     "Box: relay 4, main board 4, U4 amp 2, buck carrier 4 · Lid: display 4, lid board 2"),
     ("Screw", "M3 × 6", "8", "Lid → box (4) · S3 breakout (4, with washers: its holes are 4.8 mm)"),
-    ("Screw", "M2.5 × 6", "10", "Relay (4, 3 mm holes) · main board (4) · U4 amp (2), 2.7 mm holes: straight into the plastic"),
-    ("Screw", "M2 × 6", "4", "Buck carrier (2 mm holes): straight into the plastic"),
-    ("Screw", "M3 × 4", "4", "Display PCB → lid posts. Not longer: it would dimple the lid face"),
+    ("Screw", "M2 × 6", "14", "Relay (4, with M2 washers: its holes are 3 mm) · main board (4) · U4 amp (2) · buck carrier (4)"),
+    ("Screw", "M2 × 6", "4", "Display PCB → lid posts, with M2 washers (its holes are 3 mm). Not longer: it bottoms out before it clamps"),
     ("Screw", "M2 × 8", "2", "Lid board → lid posts (2 mm holes)"),
-    ("Screw", "M3 × 10", "4", "Speaker baffle → speaker box"),
-    ("Screw", "M3 × 18 (× 20 OK)", "4", "Grille + driver → baffle"),
+    ("Screw", "M3 × 8", "4", "Speaker baffle → speaker box"),
+    ("Screw", "M3 × 16", "4", "Grille + driver → baffle. Heads sit in the grille recesses"),
     ("Screw", "#8 or M4 countersunk", "2", "Mounting ears → wall / shelf (4.5 mm holes)"),
     ("Panel connector", "GX12 2-pin / 3-pin (nut included)", "2 + 3", "J1 PUMP, J4 SPKR / J2 STAND, J3 BUCKET, J5 LEAK"),
     ("Resistor", "100k (brown-black-yellow)", "1", "R5: S3 GPIO7 → GND, so an unplugged leak probe reads 'leak'"),
@@ -201,7 +203,7 @@ HARDWARE = [
 
 STEPS = [
     ("Measure and test-print first", "enclosure/previews/colorway/hero.png", [
-        "Print <b>fit_test</b>: check GX12, DC jack, insert, M2 / M2.5 pilot and LED holes.",
+        "Print <b>fit_test</b> (GX12, DC jack, LED) and <b>fit_test_screws</b> (M2 inserts). Set the best sizes in Params.",
         "Print <b>paper-template.pdf</b> at 100 % and lay every board and the display on it.",
         "Bench-test everything on the breadboard before soldering anything (step 4).",
     ]),
@@ -211,9 +213,10 @@ STEPS = [
         "Bambu A1 · PLA Matte · 0.2 mm layers · 4 walls · 25 % gyroid. Open faces up, no supports.",
         "Optional: lid gasket in TPU. Paint-fill the engraved name and snowflake Scarlet.",
     ]),
-    ("Heat-set inserts (12)", "enclosure/previews/box-interior.png", [
-        "<b>M3 inserts, ≤ 5.7 mm long</b> for the 4.0 mm holes.",
-        "Box: 4 lid bosses in the corners + the 4 S3 standoffs. Speaker box: 4 corner bosses. Every other standoff takes a screw straight into the plastic.",
+    ("Heat-set inserts (16 × M3, 20 × M2)", "enclosure/previews/box-interior.png", [
+        "<b>M3 × 4 × 5</b> and <b>M2 × 4 × 3.2</b>: the 4 mm long ones. Longer ones leave no room for melted plastic.",
+        "<b>M3:</b> 4 lid bosses, 4 S3 standoffs, 4 speaker box corners, and the 4 wide holes in the <b>back</b> of the speaker baffle.",
+        "<b>M2:</b> every other standoff in the box, the 4 display posts and the 2 lid board posts. The flat side of a display post is thin: go gently there and keep the glass side free of bulges.",
         "Iron at ~220 °C with an insert tip. Press straight down until flush; don't twist. Let cool before screwing.",
     ]),
     ("Bench test on the breadboard", "docs/diagrams/breadboard.svg", [
@@ -237,9 +240,9 @@ STEPS = [
     ]),
     ("Mount the boards", "docs/assembly/box-layout.svg", [
         "Map: <b>box-layout.svg</b>. S3: <b>M3 × 6</b> + washer into the inserts.",
-        "Relay and main board: <b>M2.5 × 6</b> straight into the plastic. Buck carrier: <b>M2 × 6</b>. Drive slowly.",
-        "Buck carrier: U2 and U3 on pins ~5 mm up, IN ends toward J0. Own 2-pin terminal per IN and OUT: no shared nets.",
-        "U4 amp: header pins up, then <b>2 × M2.5 × 6</b> through its terminal-side holes; the header edge rests on the post.",
+        "Relay, main board and buck carrier: <b>M2 × 6</b> into the M2 inserts, with M2 washers on the relay.",
+        "Buck carrier: U2 and U3 ~2.5 mm up on header pieces, IN ends toward J0. Own 2-pin terminal per IN and OUT: no shared nets.",
+        "U4 amp: header pins up, then <b>2 × M2 × 6</b> through its terminal-side holes; the header edge rests on the post.",
         "Main board: T1–T4 face away from the connector wall, T5/T6 face it.",
     ]),
     ("Power wiring", "docs/diagrams/wiring-schematic.svg", [
@@ -260,15 +263,15 @@ STEPS = [
     ]),
     ("Lid", "enclosure/previews/lid-underside.png", [
         "Lid board on its 2 posts: <b>M2 × 8</b>, LED dome through its hole.",
-        "Display glass into the 1 mm recess, PCB on 4 posts: <b>M3 × 4 only</b>.",
+        "Display glass into the 1 mm recess, PCB on 4 posts: <b>M2 × 6 + M2 washers</b>, no longer.",
         "14-pin Dupont to the S3 (pin table in README). Lid board T7 → GND / GPIO15.",
         "Leave a loop of slack so the lid opens. Close with <b>4 × M3 × 6</b>.",
     ]),
     ("Speaker box", "enclosure/previews/speaker.png", [
         "GX12 2-pin socket in the back wall. Leads inside: red to the <b>4.8 mm</b> (+) tab, black to the 2.8 mm tab.",
-        "Baffle onto the box: <b>4 × M3 × 10</b> into the inserts.",
-        "Driver into the 97.5 mm hole, foam gasket down. Grille on top: <b>4 × M3 × 18</b> through grille + frame into the baffle.",
-        "Snug, not tight: the baffle threads are plain PLA.",
+        "Baffle onto the box: <b>4 × M3 × 8</b> into the inserts.",
+        "Driver into the 97.5 mm hole, foam gasket down. Grille on top: <b>4 × M3 × 16</b> through grille + frame into the baffle's inserts.",
+        "Snug, not tight: the inserts sit in PLA.",
     ]),
     ("First power-up", None, [
         "Nothing on J1–J5. Plug in 12 V. Meter <b>5.1 V</b> at main board T1 and at the relay. HA <b>5V rail</b> should agree (±0.1 V).",
@@ -321,8 +324,8 @@ code{{background:#f1f5f9;padding:0 4px;border-radius:3px}}
 <header><h1>THIRST-O-MATIC</h1><p>Assembly guide · rev 3.2 · controller box + speaker box</p></header>
 <h3>Hardware — exact sizes</h3>
 <table><tr><th>Part</th><th>Size</th><th>Qty</th><th>Where</th></tr>{rows}</table>
-<div class='warn'><b>Screw lengths matter.</b> Inserts are 6 mm deep: M3 × 8 in an insert hole bottoms out before it clamps.
-Display posts only take M3 × 4. When in doubt, go shorter.</div>
+<div class='warn'><b>Screw lengths matter.</b> M3 insert holes are 6 mm deep: M3 × 8 in a lid or S3 insert bottoms out before it clamps (the speaker baffle is thicker, so it takes M3 × 8).
+Display posts only take M2 × 6 with a washer. When in doubt, go shorter.</div>
 <h3>Inside the box</h3>
 <div class='map'><img src='{layout_svg}'/></div>
 <h3>Steps</h3>

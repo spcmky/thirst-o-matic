@@ -19,12 +19,12 @@ Short answer: you solder parts to **two perfboards**, plus a simple **buck carri
 | Thing | How it's mounted | Soldered to a perfboard? |
 |---|---|---|
 | **U1 ESP32-S3** | Plugs into its own Lonely Binary **screw-terminal breakout** (from the 3-pack). The breakout screws to 4 standoffs in the box. Every wire to the S3 goes under a screw on that breakout, labelled by GPIO number. | **No. Never solder the S3.** |
-| **Main board** (5×7 cm, 24×18 holes) | 4 standoffs in the box, M2.5×6 straight into the plastic | Yes: T1–T6 screw terminals, R1–R4, C3 |
-| **Lid board** (4×6 cm, 20×14 holes) | 2 posts on the lid underside (diagonal corners), M2×8 | Yes: LED1, R6, T7 |
-| K1 relay module | 4 standoffs, M2.5×6 straight into the plastic | No. Wires go to its own terminals |
-| U2 / U3 MP1584 bucks | Stand ~5 mm up on pins on the **buck carrier** (4×6 cm perfboard), side by side, IN ends toward J0. Header pins, or bent resistor legs / solid wire if the pads miss the 0.1" grid. Carrier: 4 standoffs, M2×6. | Yes, to the carrier: each buck gets its own 2-pin green 2.54 mm terminal for IN and for OUT (4 in all). No shared nets on the carrier. |
-| U4 MAX98357A amp | 2 standoffs (its own holes, M2.5) + a rest post under the header edge | No. Wires go to their own pads/terminals |
-| DSP1 touchscreen | 4 posts in the lid | No. 14-pin header, Dupont leads |
+| **Main board** (5×7 cm, 24×18 holes) | 4 standoffs in the box, M2×6 into M2 inserts | Yes: T1–T6 screw terminals, R1–R4, C3 |
+| **Lid board** (4×6 cm, 20×14 holes) | 2 posts on the lid underside (diagonal corners), M2×8 into M2 inserts | Yes: LED1, R6, T7 |
+| K1 relay module | 4 standoffs, M2×6 + M2 washers (its holes are 3 mm) into M2 inserts | No. Wires go to its own terminals |
+| U2 / U3 MP1584 bucks | Stand ~2.5 mm up on the **buck carrier** (4×6 cm perfboard), side by side, IN ends toward J0. Four 2-pin 2.54 mm header pieces per buck, plastic flat on the board; the pads fit the 0.1" grid (dry fitted Dec 17). Step by step: [buck carrier bench sheet](../buck-carrier/buck-carrier.pdf). Carrier: 4 standoffs, M2×6 into M2 inserts. | Yes, to the carrier: each buck gets its own 2-pin green 2.54 mm terminal for IN and for OUT (4 in all). No shared nets on the carrier. |
+| U4 MAX98357A amp | 2 standoffs (its own holes, M2×6 into M2 inserts) + a rest post under the header edge | No. Wires go to their own pads/terminals |
+| DSP1 touchscreen | 4 posts in the lid, M2×6 + M2 washers (its holes are 3 mm) into M2 inserts | No. 14-pin header, Dupont leads |
 | R5, R8, R9 | Under S3 breakout screws, with short soldered wire pigtails where the legs won't reach | No |
 | D1 | Soldered across the J1 GX12 solder cups | No |
 | C2 | Soldered on the buck carrier (4×6 cm perfboard), right across U2's OUT pins, stripe to OUT− | Yes, to the carrier |
@@ -43,7 +43,7 @@ Short answer: you solder parts to **two perfboards**, plus a simple **buck carri
 | Where | What |
 |---|---|
 | Box floor | U1 S3 breakout (top-left, see [box-layout.svg](box-layout.svg)), main board, K1 relay, buck carrier (U2, U3), U4, panel connectors J0–J5 on the bottom wall |
-| Lid (underside) | DSP1 touchscreen on 4 posts (**M3×4 only**), lid board on 2 posts (M2×8) with the LED |
+| Lid (underside) | DSP1 touchscreen on 4 posts (**M2×6 + washer only**), lid board on 2 posts (M2×8) with the LED |
 
 - Only wires cross from box to lid: **11 display wires (W12)** and **2 lid-board wires (W11)**.
 - Leave a slack loop in both so the lid can open.
@@ -80,7 +80,7 @@ The Rindion boards have pads on **both sides**, so you choose which side is whic
 2. Check the part sits flat against the board.
 3. Flip the board. Bend each leg over flat in the direction of the run it starts (see the copper-run tables).
 4. Touch the iron to both the pad and the leg. Feed in solder until it flows around the leg, then pull the solder away and then the iron.
-5. Trim the leftover leg. Keep the offcuts, since they make good short bare-wire runs.
+5. Trim the leftover leg to under 3 mm. The box leaves only 3 mm under each board. Keep the offcuts, since they make good short bare-wire runs.
 
 ---
 

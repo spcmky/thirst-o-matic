@@ -13,15 +13,16 @@ Parts:
     speaker_grille  protective grille, held by the driver screws          (PLA)
     tube_clip       holds the pump tube on the tree-stand rim             (PLA)
     probe_hanger    hangs the soil probe in the bucket (capacitive mode)  (PLA)
-    fit_test        hole-fit coupon: GX12, DC jack, inserts, M2/M2.5 pilots, LED  (PLA)
+    fit_test        hole-fit coupon: GX12, DC jack, LED                   (PLA)
+    fit_test_screws hole-fit coupon: M2 inserts, board and display posts  (PLA)
 
 Sizes marked MEASURE are placeholders: check yours with calipers, edit Params,
-rebuild. use_inserts=True sizes holes for M3 heat-set inserts; False sizes them
-for M3 screws threaded straight into the plastic.
+rebuild. use_inserts=True sizes every hole for heat-set inserts (M3 x 4 x 5 and
+M2 x 4 x 3.2); False sizes them for screws threaded straight into the plastic.
 
 Run:  ./build.sh   -> out/*.stl, out/*.3mf, out/*.step, previews/*.png
 
-Print: Bambu A1, 0.4 mm nozzle, 0.2 mm layers, 4 walls, 25% gyroid, black PLA.
+Print: Bambu A1, 0.4 mm nozzle, 0.2 mm layers, 4 walls, 25% gyroid, PLA Matte. Full settings: README, "Print settings".
 """
 
 from __future__ import annotations
@@ -40,6 +41,7 @@ from build123d import (
     Compound,
     Cone,
     Cylinder,
+    FontStyle,
     Mesher,
     Part,
     Plane,
@@ -83,36 +85,46 @@ class Params:
     # Screws
     use_inserts: bool = True
     boss_d: float = 9
-    insert_d: float = 4.0         # M3 heat-set insert hole
+    insert_d: float = 4.6         # M3 x 4 x 5 heat-set insert, melted in: coupon 2026-12-17, PLA Matte
     insert_depth: float = 6
-    self_tap_d: float = 2.6       # M3 screw straight into PLA
-    m2_pilot: float = 1.6         # M2 screw straight into PLA (pick from fit_test: 1.5 / 1.6 / 1.8)
-    m25_pilot: float = 2.1        # M2.5 screw straight into PLA (fit_test: 2.0 / 2.2)
+    m2_insert_d: float = 2.9      # M2 x 4 x 3.2 heat-set insert hole: not melted in yet, confirm with fit_test_screws
+    self_tap_d: float = 3.0       # use_inserts=False only. M3 screw straight into PLA: coupon 2026-12-17, PLA Matte (in the old, thinner 4 mm post)
+    m2_pilot: float = 1.9         # use_inserts=False only. M2 screw straight into PLA: coupon 2026-12-17, PLA Matte
     screw_clear: float = 3.4
     screw_head_d: float = 6.5
     screw_head_h: float = 1.8
     standoff_h: float = 6
     standoff_d: float = 7
+    base_r: float = 1.8           # posts flare out by this much at the foot
+    base_h: float = 3             # height of the flare and of the webs: leaves 3 mm under the boards for solder joints
+    web_t: float = 2.4            # wall joining neighbouring standoffs
+    web_max: float = 14.5         # standoffs closer than this (centre to centre) get a web
 
     # Boards with mounting holes: ((l, w), hole inset, (x, y) inner coords)
     esp_board: tuple = ((72, 56), 3.8, (4, 59))      # Lonely Binary S3 terminal board: measured 2026-12-16 (4.8 mm holes, 1.4 mm from edges)
-    # Relay and perfboards take M2.5 / M2 screws straight into the standoff (their holes are too small for M3)
-    relay: tuple = ((50, 26), 2.8, (132, 94))        # AEDIKO 1-ch relay: measured 2026-12-16 (3 mm holes, 1.3 mm from edges): M2.5
-    aux_board: tuple = ((70, 50), 2.55, (78, 26))    # 7x5 cm perfboard: 2.7 mm holes 1.2 mm from edges (measured 2026-12-16): M2.5
-    buck_board: tuple = ((40, 60), 3.2, (149.5, 24)) # 4x6 cm perfboard carrying U2 + U3 on pins: 2 mm holes 2.2 mm from edges (measured 2026-12-16): M2
+    # Relay, perfboards and amp take M2 x 6 into M2 inserts. Relay: add M2 washers (3 mm holes)
+    relay: tuple = ((50, 26), 2.8, (132, 94))        # AEDIKO 1-ch relay: measured 2026-12-16 (3 mm holes, 1.3 mm from edges)
+    aux_board: tuple = ((70, 50), 2.55, (78, 26))    # 7x5 cm perfboard: 2.7 mm holes 1.2 mm from edges (measured 2026-12-16)
+    buck_board: tuple = ((40, 60), 3.2, (149.5, 24)) # 4x6 cm perfboard carrying U2 + U3 on pins: 2 mm holes 2.2 mm from edges (measured 2026-12-16)
     buck_size: tuple = (17.2, 22)                     # MP1584 module (x, y on the carrier), measured 2026-12-16; IN end faces the connector wall
 
     # U4 MAX98357A amp: screwed down by its own 2 holes on the speaker-terminal edge (+X). A plain rest post
     # under the header edge (-X, towards the S3) stops the board flexing when the Dupont plug goes on.
-    amp_board: tuple = ((17.75, 18.75), (2.65, 2.45), (92, 100))   # (l, w), hole centre inset from the +X corners, (x, y): measured 2026-12-16 (2.7 mm holes, 1.3 / 1.1 mm from the edges): M2.5
+    amp_board: tuple = ((17.75, 18.75), (2.65, 2.45), (92, 100))   # (l, w), hole centre inset from the +X corners, (x, y): measured 2026-12-16 (2.7 mm holes, 1.3 / 1.1 mm from the edges)
     amp_standoff_d: float = 5.5
     amp_rest_d: float = 4.0
 
-    # Bottom-wall connectors, left to right: (label, hole diameter)
-    # GX12 panel socket 12 mm; panel DC jack ~11 mm (MEASURE yours)
+    # Panel connector holes: (diameter, width across the flats). Both threads have two flats, and the hole
+    # matches them so the connector can't twist. Holes are thread + 0.5 mm, flats + 0.3 mm.
+    # Measured 2026-12-17: GX12 thread 11.7 mm, 10.7 mm across flats, 9 mm long, flange 15 mm, 13.6 mm
+    # from flange to cup tips; DC jack thread 11.5 mm, 10.5 mm across flats.
+    gx12_hole: tuple = (12.2, 11.0)
+    dc_hole: tuple = (12.0, 10.8)
+    # Bottom-wall connectors, left to right: (label, Params field with the hole size)
     connectors: list = field(default_factory=lambda: [
-        ("PUMP", 12.2), ("LEAK", 12.2), ("STAND", 12.2), ("BUCKET", 12.2), ("SPKR", 12.2), ("12V", 11.2)])
-    conn_pitch: float = 30        # 6 connectors; GX12 nuts are ~16 mm across
+        ("PUMP", "gx12_hole"), ("LEAK", "gx12_hole"), ("STAND", "gx12_hole"), ("BUCKET", "gx12_hole"),
+        ("SPKR", "gx12_hole"), ("12V", "dc_hole")])
+    conn_pitch: float = 30        # 6 connectors; GX12 nuts are 16.8 mm corner to corner (measured 2026-12-17)
     conn_h: float = 30            # hole centre above the floor
     weep_hole_d: float = 2.2
 
@@ -121,7 +133,8 @@ class Params:
     lcd_at: tuple = (64, 78)       # PCB centre, inner coords
     lcd_pcb: tuple = (108, 60.1)   # PCB outline: W measured 2026-12-15, H 2026-12-16
     lcd_holes: tuple = (101, 54.6) # M3 hole spacing, centres: Y measured 2026-12-15 (3 mm holes), X 2026-12-16
-    lcd_post_d: float = 4.0        # slim posts: holes sit right beside the glass
+    lcd_post_d: float = 7.0        # 2 mm walls, with a flat where the glass passes 2.7 mm from the hole
+    lcd_screw_depth: float = 5.5   # M2 x 6 + washer (3 mm PCB holes) reaches 4.1, the insert 4; the hole runs 1.2 mm into the 3.5 mm lid
     lcd_bezel: tuple = (95, 60.1)  # glass + touch outline in a 1 mm recess: W measured 2026-12-15; H = PCB height (2026-12-16)
     lcd_window: tuple = (84.5, 56.7)  # 83.5 x 55.7 active area + 0.5 mm each side
     lcd_bezel_h: float = 5.3       # PCB front to glass front (measured 2026-12-15)
@@ -137,7 +150,7 @@ class Params:
     # Lid board: 4x6 cm perfboard, 60 x 40 mm, 2 mm corner holes 2.2 mm from the edges (measured 2026-12-16).
     # Its 20 x 14 hole grid is assumed centred (MEASURE). LED1 sits on row 12 in the middle column
     # (perfboard-lid.svg), so the board's place follows from led_at; two diagonal corner holes take
-    # M2 x 8 into the lid posts.
+    # M2 x 8 into inserts in the lid posts.
     lid_board: tuple = ((60, 40), 3.2)
     panel_post_h: float = 8
 
@@ -156,10 +169,12 @@ class Params:
     spk_basket_h: float = 38        # behind the deck; total height 50
     spk_magnet_d: float = 35        # back of the basket (clearance check only)
     spk_front_clear: float = 6      # frame top to underside of grille bars: ~2 mm surround + 4 mm travel
+    spk_grille_head_h: float = 3.5  # recess for the M3 x 16 heads: the tips reach 6-7 mm, right through the baffle's inserts
     spk_cutout_d: float = 97.5      # basket 96.8 (104 - 2 x 3.6) + clearance
     spk_outer: tuple = (140, 140, 120)  # W, H, D including baffle
     spk_wall: float = 3.0
     spk_baffle_t: float = 6
+    spk_insert_depth: float = 4.6   # 4 mm insert pressed in from the back, against a 1.4 mm ledge
 
     # ---- Accessories
     tube_od: float = 8            # kit vinyl tube (MEASURE)
@@ -193,6 +208,15 @@ class Params:
         return (self.insert_d, self.insert_depth) if self.use_inserts else (self.self_tap_d, self.insert_depth + 2)
 
     @property
+    def m2_hole(self):
+        return self.m2_insert_d if self.use_inserts else self.m2_pilot
+
+    @property
+    def lcd_hole(self):
+        """Display posts: an M3 insert is too wide beside the glass, so M2 inserts or M3 self-tapped."""
+        return self.m2_insert_d if self.use_inserts else self.self_tap_d
+
+    @property
     def boss_xy(self):
         c = self.wall + self.boss_d / 2 - 0.5
         return [(c, c), (self.outer_l - c, c), (c, self.outer_w - c), (self.outer_l - c, self.outer_w - c)]
@@ -201,9 +225,9 @@ class Params:
         return (self.wall + x, self.wall + y)
 
     def holed_boards(self, insert_hole):
-        """(board, screw hole, standoff diameter): S3 on M3 inserts, the rest M2.5 / M2 self-tapped."""
-        return ((self.esp_board, insert_hole, self.standoff_d), (self.relay, self.m25_pilot, 6.0),
-                (self.aux_board, self.m25_pilot, 6.0), (self.buck_board, self.m2_pilot, 5.5))
+        """(board, screw hole, standoff diameter): S3 on M3 screws, the rest on M2."""
+        return ((self.esp_board, insert_hole, self.standoff_d), (self.relay, self.m2_hole, 6.0),
+                (self.aux_board, self.m2_hole, 6.0), (self.buck_board, self.m2_hole, 5.5))
 
     def board_holes(self, board):
         (l, w), i, (x, y) = board
@@ -258,9 +282,13 @@ def rounded_block(l, w, h, r, at=(0, 0, 0)) -> Part:
     return Pos(*at) * b
 
 
-def teardrop_y(d: float, length: float) -> Part:
-    """Hole along Y, 45-degree point toward +Z (prints without support)."""
+def teardrop_y(d: float, flats: float, length: float) -> Part:
+    """Hole along Y, 45-degree point toward +Z (prints without support). The point is cut flat 0.5 mm
+    above the circle so a connector flange covers it; the short flat top bridges.
+    Flats are on the left and right, where they print as plain vertical walls."""
     sk = Circle(d / 2) + Rot(0, 0, 45) * Rectangle(d / 2, d / 2, align=(Align.MIN, Align.MIN))
+    sk -= Pos(0, d / 2 + 0.5) * Rectangle(d, d, align=(Align.CENTER, Align.MIN))
+    sk &= Rectangle(flats, 2 * d)
     return extrude(Plane.XZ.offset(-length / 2) * sk, amount=length)
 
 
@@ -291,6 +319,19 @@ def gasket_ring(p: Params, a: float, b: float, h: float, z: float) -> Part:
     return Pos(cx, cy, z) * extrude(outer - inner, amount=h)
 
 
+def flare(p: Params, d: float, h: float) -> Part:
+    """Cone that widens the foot of a post of diameter d, from z=0 up to h."""
+    return Cone(d / 2 + p.base_r, d / 2, h, align=CBOT)
+
+
+def lcd_post(p: Params, sx: int, h: float) -> Part:
+    """Display post hanging from the lid (foot at z=h), left (sx=-1) or right (+1) of the glass, cut flat along the bezel recess."""
+    flat = p.lcd_holes[0] / 2 - ((p.lcd_bezel[0] + 0.6) / 2 + sx * p.lcd_win_dx)   # hole centre to recess edge
+    post = Cylinder(p.lcd_post_d / 2, h, align=CBOT) + Pos(0, 0, h) * Rot(180, 0, 0) * flare(p, p.lcd_post_d, 2.5)
+    size = 2 * p.lcd_post_d
+    return post - Pos(-sx * (flat + size / 2), 0, -1) * Box(size, size, h + 2, align=CBOT)
+
+
 def standoff(x, y, base_z, h, d, hole_d) -> tuple[Part, Part]:
     return (Pos(x, y, 0) * Cylinder(d / 2, base_z + h, align=CBOT),
             Pos(x, y, base_z) * Cylinder(hole_d / 2, h + 1, align=CBOT))
@@ -311,22 +352,34 @@ def make_box(p: Params) -> Part:
         cuts.append(Pos(x, y, oh - hole_depth) * Cylinder(hole_d / 2, hole_depth + 1, align=CBOT))
         cuts.append(lead_in_cone(x, y, oh, hole_d, p.lead_in))
 
-    # Standoffs for boards with holes: S3 on M3 inserts, the rest self-tapped M2.5 / M2
+    # Standoffs for boards with holes: S3 on M3, the rest on M2
+    posts = []
     for board, d, post_d in p.holed_boards(hole_d):
         for x, y in p.board_holes(board):
             add, cut = standoff(x, y, p.floor_t, p.standoff_h, post_d, d)
-            box += add
+            box += add + Pos(x, y, p.floor_t) * flare(p, post_d, p.base_h)
+            posts.append((x, y))
             cuts.append(cut)
             cuts.append(lead_in_cone(x, y, p.floor_t + p.standoff_h, d, p.lead_in))
 
-    # U4 amp: 2 self-tap standoffs on the terminal edge, plain rest post under the header edge
+    # U4 amp: 2 standoffs on the terminal edge, plain rest post under the header edge
     for x, y in p.amp_holes():
-        add, cut = standoff(x, y, p.floor_t, p.standoff_h, p.amp_standoff_d, p.m25_pilot)
-        box += add
+        add, cut = standoff(x, y, p.floor_t, p.standoff_h, p.amp_standoff_d, p.m2_hole)
+        box += add + Pos(x, y, p.floor_t) * flare(p, p.amp_standoff_d, p.base_h)
+        posts.append((x, y))
         cuts.append(cut)
-        cuts.append(lead_in_cone(x, y, p.floor_t + p.standoff_h, p.m25_pilot, p.lead_in))
+        cuts.append(lead_in_cone(x, y, p.floor_t + p.standoff_h, p.m2_hole, p.lead_in))
     rx, ry = p.amp_rest()
     box += Pos(rx, ry, 0) * Cylinder(p.amp_rest_d / 2, p.floor_t + p.standoff_h, align=CBOT)
+    box += Pos(rx, ry, p.floor_t) * flare(p, p.amp_rest_d, p.base_h)
+
+    # Low walls joining standoffs that stand close together
+    for i, (xa, ya) in enumerate(posts):
+        for xb, yb in posts[i + 1:]:
+            gap = math.hypot(xb - xa, yb - ya)
+            if gap < p.web_max:
+                angle = math.degrees(math.atan2(yb - ya, xb - xa))
+                box += Pos((xa + xb) / 2, (ya + yb) / 2, 0) * Rot(0, 0, angle) * Box(gap, p.web_t, p.floor_t + p.base_h, align=CBOT)
 
     # Zip-tie anchors behind each connector (tunnel along X)
     for x in p.connector_x():
@@ -350,8 +403,9 @@ def make_box(p: Params) -> Part:
 
     # Connector holes + labels on the bottom (Y=0) wall, weep hole
     cz = p.floor_t + p.conn_h
-    for x, (label, d) in zip(p.connector_x(), p.connectors):
-        box -= Pos(x, p.wall / 2, cz) * teardrop_y(d, p.wall + 2)
+    for x, (label, hole) in zip(p.connector_x(), p.connectors):
+        d, flats = getattr(p, hole)
+        box -= Pos(x, p.wall / 2, cz) * teardrop_y(d, flats, p.wall + 2)
         box -= engraving(label, 4, Plane(origin=(x, 0, cz + d / 2 + 6), x_dir=(1, 0, 0), z_dir=(0, -1, 0)))
     box -= Pos(p.wall + 12, p.wall / 2, p.floor_t + p.weep_hole_d / 2 + 0.4) * Rot(90, 0, 0) * Cylinder(p.weep_hole_d / 2, p.wall + 2)
 
@@ -386,10 +440,11 @@ def make_lid(p: Params) -> Part:
     hx, hy = p.lcd_holes
     lcd_posts = [(lx + sx * hx / 2, ly + sy * hy / 2) for sx in (-1, 1) for sy in (-1, 1)]
     for x, y in lcd_posts:
-        lid += Pos(x, y, oh - post_h) * Cylinder(p.lcd_post_d / 2, post_h + 0.01, align=CBOT)
+        lid += Pos(x, y, oh - post_h) * lcd_post(p, 1 if x > lx else -1, post_h + 0.01)
     for px, py in p.panel_posts:
         x, y = p.inner(px, py)
         lid += Pos(x, y, oh - p.panel_post_h) * Cylinder(3, p.panel_post_h + 0.01, align=CBOT)
+        lid += Pos(x, y, oh) * Rot(180, 0, 0) * flare(p, 6, p.base_h)
 
     for x, y in p.boss_xy:
         lid -= Pos(x, y, oh - p.lip_h - 1) * Cylinder(p.boss_d / 2 + p.fit, p.lip_h + 1, align=CBOT)
@@ -406,10 +461,10 @@ def make_lid(p: Params) -> Part:
     ww, wh = p.lcd_window
     lid -= Pos(wx, wy, oh - 1) * Box(ww, wh, p.lid_t + 2, align=CBOT)
     for x, y in lcd_posts:
-        lid -= Pos(x, y, oh - post_h - 1) * Cylinder(p.self_tap_d / 2, post_h, align=CBOT)
+        lid -= Pos(x, y, oh - post_h - 1) * Cylinder(p.lcd_hole / 2, p.lcd_screw_depth + 1, align=CBOT)
     for px, py in p.panel_posts:
         x, y = p.inner(px, py)
-        lid -= Pos(x, y, oh - p.panel_post_h - 1) * Cylinder(p.m2_pilot / 2, p.panel_post_h, align=CBOT)
+        lid -= Pos(x, y, oh - p.panel_post_h - 1) * Cylinder(p.m2_hole / 2, p.panel_post_h, align=CBOT)
 
     led = p.inner(*p.led_at)
     lid -= Pos(*led, oh - 1) * Cylinder(p.led_d / 2, p.lid_t + 2, align=CBOT)
@@ -453,7 +508,8 @@ def make_speaker_box(p: Params) -> Part:
         for y in (t + 5, H - t - 5):
             box += Pos(x, y, 0) * Cylinder(5, depth, align=CBOT)
             box -= Pos(x, y, depth - hole_depth) * Cylinder(hole_d / 2, hole_depth + 1, align=CBOT)
-    box -= Pos(W / 2, H * 0.25, -1) * Cylinder(12.2 / 2, t + 2, align=CBOT)
+    gx_d, gx_flats = p.gx12_hole
+    box -= Pos(W / 2, H * 0.25, -1) * extrude(Circle(gx_d / 2) & Rectangle(gx_flats, gx_d), amount=t + 2)
     for fx in (18, W - 18):
         for fz in (18, depth - 18):
             box += Pos(fx, 0.01, fz) * Rot(90, 0, 0) * Cylinder(6, 1.5, align=CBOT)
@@ -468,7 +524,10 @@ def make_speaker_baffle(p: Params) -> Part:
     baffle = Pos(0, 0, z0) * rounded_block(W, H, p.spk_baffle_t, 8)
     baffle -= Pos(W / 2, H / 2, z0 - 1) * Cylinder(p.spk_cutout_d / 2, p.spk_baffle_t + 2, align=CBOT)
     for x, y in spk_screw_xy(p):
-        baffle -= Pos(x, y, z0 - 1) * Cylinder(p.self_tap_d / 2, p.spk_baffle_t + 2, align=CBOT)
+        through = p.screw_clear if p.use_inserts else p.self_tap_d
+        baffle -= Pos(x, y, z0 - 1) * Cylinder(through / 2, p.spk_baffle_t + 2, align=CBOT)
+        if p.use_inserts:
+            baffle -= Pos(x, y, z0 - 1) * Cylinder(p.insert_d / 2, p.spk_insert_depth + 1, align=CBOT)
     assert p.spk_outer[2] - p.spk_baffle_t - p.spk_wall > p.spk_basket_h + 5, "box too shallow for the basket"
     for x in (t + 5, W - t - 5):
         for y in (t + 5, H - t - 5):
@@ -491,6 +550,7 @@ def make_speaker_grille(p: Params) -> Part:
     g = g & plate
     for x, y in spk_screw_xy(p):
         g -= Pos(x, y, D - 1) * Cylinder(p.screw_clear / 2, h + 2, align=CBOT)
+        g -= Pos(x, y, D + h - p.spk_grille_head_h) * Cylinder(p.screw_head_d / 2, p.spk_grille_head_h + 1, align=CBOT)
     return g
 
 
@@ -545,42 +605,55 @@ def make_tube_anchor(p: Params) -> Part:
     return head + pin
 
 
+def raised_label(text: str, x: float, y: float, z: float, size: float = 6) -> Part:
+    """Bold raised text on a plate whose top is at z. Small engraved text closes up on the printer."""
+    return Pos(x, y, z - 0.2) * extrude(Text(text, size, font_style=FontStyle.BOLD), amount=0.8)
+
+
 def make_fit_test(p: Params) -> Part:
-    """Small coupon to check hole fits before the big prints.
-    Wall (upright, like the box wall): GX12 12.0-12.6 and DC jack 10.8-12.0 teardrops.
-    Plate: M3 insert bosses (I) 3.8/4.0/4.2, M3 self-tap bosses (S) 2.4/2.6/2.8,
-    M2 pilots (M2) 1.5/1.6/1.8, M2.5 pilots (M25) 2.0/2.2, LED holes (L) 5.0/5.2/5.4.
-    Pick the best fit and update Params (insert_d, self_tap_d, m2_pilot, m25_pilot, led_d)."""
-    L, D, T = 224.0, 40.0, 1.6
+    """Coupon for the push-through parts. Wall (upright, like the box wall): GX12 12.0-12.6 and
+    DC jack 11.8-12.4, each 1.2 mm narrower across the flats (same as gx12_hole and dc_hole).
+    Front pads: LED 5.0/5.2/5.4 at lid thickness.
+    Pick the best fit and update Params (gx12_hole, dc_hole, led_d)."""
+    L, D, T = 150.0, 42.0, 1.6
     part = Box(L, D, T, align=MIN)
     part += Pos(0, D - p.wall, 0) * Box(L, p.wall, T + 21, align=MIN)
-
-    def top(x, y):
-        return Plane(origin=(x, y, T), x_dir=(1, 0, 0), z_dir=(0, 0, 1))
-
-    wall_holes = [12.0, 12.2, 12.4, 12.6, 10.8, 11.2, 11.6, 12.0]
-    for i, d in enumerate(wall_holes):
+    for i, d in enumerate([12.0, 12.2, 12.4, 12.6, 11.8, 12.0, 12.2, 12.4]):
         x = 12 + i * 18
-        part -= Pos(x, D - p.wall / 2, T + 12) * teardrop_y(d, p.wall + 2)
-        part -= engraving(f"{d:.1f}", 3, top(x, 30), 0.6)
-    part -= engraving("GX12", 3.5, top(39, 24), 0.6)
-    part -= engraving("DC JACK", 3.5, top(111, 24), 0.6)
+        part -= Pos(x, D - p.wall / 2, T + 12) * teardrop_y(d, d - 1.2, p.wall + 2)
+        part += raised_label(f"{d:.1f}", x, 33, T)
+    part += raised_label("GX12", 39, 24, T)
+    part += raised_label("DC JACK", 111, 24, T)
+    part += raised_label("LED", 14, 9, T)
+    for i, d in enumerate([5.0, 5.2, 5.4]):
+        x = 38 + i * 38
+        part += Pos(x, 9, 0) * Cylinder(d / 2 + 2.5, p.lid_t, align=CBOT)
+        part -= Pos(x, 9, -1) * Cylinder(d / 2, p.lid_t + 2, align=CBOT)
+        part += raised_label(f"{d:.1f}", x + 13, 9, T)
+    return part
 
-    plate = [("I", 3.8), ("I", 4.0), ("I", 4.2), ("S", 2.4), ("S", 2.6), ("S", 2.8),
-             ("M2", 1.5), ("M2", 1.6), ("M2", 1.8), ("M25", 2.0), ("M25", 2.2),
-             ("L", 5.0), ("L", 5.2), ("L", 5.4)]
-    for i, (kind, d) in enumerate(plate):
-        x = 10 + i * 14.4
-        if kind in ("I", "S", "M2", "M25"):
-            depth = p.insert_depth if kind == "I" else p.insert_depth + 2
-            part += Pos(x, 10, T) * Cylinder(4.5, depth, align=CBOT)
-            part -= Pos(x, 10, T + 0.6) * Cylinder(d / 2, depth, align=CBOT)
-            part -= lead_in_cone(x, 10, T + depth, d, p.lead_in)
-        else:   # lid-thickness pad so the LED fit is realistic
-            part += Pos(x, 10, 0) * Cylinder(d / 2 + 2.5, p.lid_t, align=CBOT)
-            part -= Pos(x, 10, -1) * Cylinder(d / 2, p.lid_t + 2, align=CBOT)
-        name = {"M2": "M2 ", "M25": "M2.5 "}.get(kind, kind)
-        part -= engraving(f"{name}{d:.1f}", 2.6, top(x, 18), 0.6)
+
+def make_fit_test_screws(p: Params) -> Part:
+    """Coupon for the M2 x 4 x 3.2 inserts, in the thinnest real posts (amp standoff, left display post),
+    so a post that bulges or cracks here would do the same in the box or lid.
+    Pick the best fit and update Params (m2_insert_d)."""
+    T, pitch, gap = 1.6, 13.0, 6.0
+    lcd_post_h = p.lcd_bezel_h - 1.0
+    holes = (2.8, 2.9, 3.0, 3.1)
+    board = Cylinder(p.amp_standoff_d / 2, p.standoff_h, align=CBOT) + flare(p, p.amp_standoff_d, p.base_h)
+    screen = Pos(0, 0, lcd_post_h) * Rot(180, 0, 0) * lcd_post(p, -1, lcd_post_h)
+    groups = [("M2 BOARD", board, p.standoff_h, p.standoff_h), ("M2 SCREEN", screen, lcd_post_h, p.lcd_screw_depth)]
+    width = len(holes) * pitch
+    L = len(groups) * width + (len(groups) - 1) * gap + 4
+    part = Box(L, 35, T, align=MIN)
+    for g, (name, post, post_h, depth) in enumerate(groups):
+        x0 = 2 + g * (width + gap)
+        part += raised_label(name, x0 + width / 2, 6, T)
+        for i, d in enumerate(holes):
+            x, y, top = x0 + (i + 0.5) * pitch, 27, T + post_h
+            part += Pos(x, y, T) * post
+            part -= Pos(x, y, top - depth) * Cylinder(d / 2, depth + 1, align=CBOT)
+            part += raised_label(f"{d:.1f}", x, 16, T)
     return part
 
 
@@ -590,7 +663,8 @@ def print_orientation(p: Params, parts: dict) -> dict:
     out["lid"] = Pos(0, p.outer_w, p.outer_h + p.lid_t) * Rot(180, 0, 0) * parts["lid"]
     W, H, D = p.spk_outer
     out["speaker_baffle"] = Pos(0, H, D) * Rot(180, 0, 0) * parts["speaker_baffle"]
-    out["speaker_grille"] = Pos(0, 0, -D) * parts["speaker_grille"]
+    # Face down: bars-up, each bar would bridge ~95 mm of air
+    out["speaker_grille"] = Pos(0, H, D + p.spk_front_clear + 2.4) * Rot(180, 0, 0) * parts["speaker_grille"]
     out["probe_hanger"] = Rot(-90, 0, 0) * parts["probe_hanger"]
     return out
 
@@ -661,6 +735,7 @@ def main():
         "probe_hanger": make_probe_hanger(p),
         "tube_anchor": make_tube_anchor(p),
         "fit_test": make_fit_test(p),
+        "fit_test_screws": make_fit_test_screws(p),
     }
     for name, shp in parts.items():
         assert shp.is_valid, f"{name} is not a valid solid"

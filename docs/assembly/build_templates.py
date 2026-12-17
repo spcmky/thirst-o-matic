@@ -156,8 +156,8 @@ def floor_page(p: Params) -> str:
     pg.dim(0, p.wall, 0, p.wall + p.inner_w, off=-3)                     # inside width
     for x, y in p.boss_xy:
         pg.circle(x, y, p.boss_d, "#64748b", 0.3)
-    screws = {id(p.esp_board): "M3 into inserts", id(p.relay): "M2.5 self-tap",
-              id(p.aux_board): "M2.5 self-tap", id(p.buck_board): "M2 self-tap"}
+    screws = {id(p.esp_board): "M3 into inserts", id(p.relay): "M2 + washer",
+              id(p.aux_board): "M2 into inserts", id(p.buck_board): "M2 into inserts"}
     names = {id(p.esp_board): ("esp_board", "U1 S3 breakout"), id(p.relay): ("relay", "K1 relay"),
              id(p.aux_board): ("aux_board", "Main perfboard"), id(p.buck_board): ("buck_board", "")}
     for board, _, post_d in p.holed_boards(p.insert_d):
@@ -185,8 +185,9 @@ def floor_page(p: Params) -> str:
     pg.text(ax0 + al / 2, ay0 - 6.4, f"edge {aat[0]:g} from left wall · {aat[1]:g} from connector wall", 2.2, DIM, "600")
     for x in p.connector_x():
         pg.rect(x - 6, p.wall + 10, 12, 6, "#94a3b8", 0.25)                   # zip-tie anchor
-    for (name, d), x in zip(p.connectors, p.connector_x()):
-        pg.add(f"<path d='M{pg.X(x) - d / 2:.2f},{pg.Y(0) + 1.5:.2f}h{d}' stroke='{INK}' stroke-width='0.8'/>")
+    for (name, hole), x in zip(p.connectors, p.connector_x()):
+        width = getattr(p, hole)[1]                                            # across the flats
+        pg.add(f"<path d='M{pg.X(x) - width / 2:.2f},{pg.Y(0) + 1.5:.2f}h{width}' stroke='{INK}' stroke-width='0.8'/>")
         pg.text(x, -5.5, name, 2.6)
     pg.text(p.outer_l / 2, -10.5, "CONNECTOR WALL (bottom of the box, cables enter here)", 2.8, "#475569", "700")
     legend(pg, [("#64748b", "grey = lid boss, zip-tie anchor; grey circle under U4 = rest post, no screw"),
@@ -217,7 +218,7 @@ def lid_page(p: Params) -> str:
     hx, hy = p.lcd_holes
     for sx in (-1, 1):
         for sy in (-1, 1):
-            pg.hole(lx + sx * hx / 2, ly + sy * hy / 2, p.lcd_post_d)
+            pg.hole(lx + sx * hx / 2, ly + sy * hy / 2, p.lcd_hole)
     pg.dim(lx - hx / 2, ly + hy / 2, lx + hx / 2, ly + hy / 2, side=-1)   # post spacing, top row
     pg.dim(lx + hx / 2, ly - hy / 2, lx + hx / 2, ly + hy / 2, side=-1)   # post spacing, header side
     pg.dim(lx - pl / 2, ly - pw / 2, lx + pl / 2, ly - pw / 2, off=-3, side=-1)   # PCB width

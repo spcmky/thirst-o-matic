@@ -639,8 +639,11 @@ The host tests (`bash test/run.sh`) also run the same model against the controll
 
 - **Controller box:** 195 × 135 × 58 mm body, 223 mm wide across the mounting ears. Lid adds 3.5 mm.
 - **Speaker box:** 140 × 140 × 120 mm.
-- **Printer:** Bambu A1, Bambu PLA Matte, 0.4 mm nozzle, 0.2 mm layers, 4 walls, 25% gyroid.
-- **Screws:** M3 heat-set inserts for the lid, S3 breakout and speaker box (`use_inserts = True`). Set it to `False` to drive M3 screws straight into the plastic. The relay, main board, amp and buck carrier take M2.5 / M2 screws straight into plastic standoffs (their holes are too small for M3).
+- **Printer:** Bambu Lab A1. See [Print settings](#print-settings).
+- **Screws:** every screw goes into a heat-set insert (`use_inserts = True`). Counts and lengths: [parts list](docs/parts.md#screw-and-insert-counts).
+  - **M3 inserts (16):** lid, S3 breakout, speaker box, speaker baffle.
+  - **M2 inserts (20):** relay, main board, amp, buck carrier, display, lid board. Add M2 washers on the relay and display (their holes are 3 mm).
+  - Set `use_inserts = False` to drive screws straight into the plastic instead.
 
 **Colourway** (renders in `enclosure/previews/colorway/`, from `enclosure/colorway.py`):
 
@@ -667,7 +670,44 @@ The host tests (`bash test/run.sh`) also run the same model against the controll
 | `tube_anchor` | Optional backup: push pin for a 1/4" hole in the stand lip, with velcro strap slots |
 | `probe_hanger` | Hangs the soil probe in the bucket (capacitive mode only) |
 
-Previews:
+### Print settings
+
+For all final parts, in Bambu Studio:
+
+| Setting | Value |
+|---|---|
+| Printer | Bambu Lab A1, 0.4 mm nozzle |
+| Plate | Textured PEI |
+| Filament profile | Bambu PLA Matte, profile defaults (220 °C nozzle, 65 °C bed) |
+| Process preset | 0.20mm Standard @BBL A1, plus the three changes below |
+| Wall loops | **4** (preset default is 2) |
+| Infill density | **25%** |
+| Infill pattern | **Gyroid** |
+| Supports | Off |
+| Orientation | Keep each part the way it opens |
+| Print dialog | Auto bed leveling on, flow dynamics calibration on, timelapse off |
+
+- **Check the preset and wall loops before every slice.** A 3MF from `enclosure/out` loads the shape only, not these settings. Bambu Studio keeps whatever preset you used last.
+- **Don't use 0.12mm High Quality.** It is much slower, and hole fits may differ from the coupon.
+- **Print the coupons first** (`fit_test`, `fit_test_screws`), with the same settings and filament as the final parts. `fit_test_screws` is for the M2 inserts: melt one into each size. Set the winning hole sizes in `Params` and rebuild before you print the box, lid or speaker parts.
+- **`speaker_grille` prints face down**, bars on the plate. The other way up, its bars would bridge about 95 mm of air.
+- **`gasket` is optional and needs TPU**, so these settings don't apply to it.
+
+Slicer estimates from Dec 17, 2026, one part per plate. Times include about 6 min of prep. Hole-size changes will barely move them.
+
+| Part | Time | Filament | Colour |
+|---|---|---|---|
+| `box` | 4 h 25 min | 198 g | Grass Green |
+| `lid` | 2 h 1 min | 69 g | Ivory |
+| `speaker_box` | 6 h 6 min | 305 g | Scarlet |
+| `speaker_baffle` | 1 h 31 min | 50 g | Ivory |
+| `speaker_grille` | 1 h 5 min | 33 g | Grass Green |
+| **Five main parts** | **about 15 h** | **655 g** | |
+| `tube_clip` | 20 min | 3 g | — |
+| `tube_anchor` (optional) | 15 min | 3 g | — |
+| `probe_hanger` (capacitive mode only) | 28 min | 17 g | — |
+
+### Previews
 
 | | |
 |---|---|
