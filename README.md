@@ -551,7 +551,7 @@ The host tests (`bash test/run.sh`) also run the same model against the controll
 | `lid` | Display window, LED and button, posts for the display and lid board. Engraved "THIRST-O-MATIC". 4.0" touchscreen window with a recess for the glass and posts for the module. Module sizes were measured Dec 15, except PCB height, horizontal hole spacing and glass height (still `MEASURE`). |
 | `gasket` | Optional lid seal (TPU) |
 | `button_cap` | Plunger for the 6x6 tact switch |
-| `module_clamp` | Holds boards with no mounting holes (MP1584s, amp). Print 6. |
+| `module_clamp` | Holds boards with no mounting holes (MP1584s). Print 4. |
 | `speaker_box` | Sealed box for the Dayton driver, GX12 socket in the back |
 | `speaker_baffle` | Front panel the driver screws into |
 | `speaker_grille` | Guard over the cone, held by the driver screws |

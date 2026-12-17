@@ -22,7 +22,7 @@ BX, BY = 12, 40                          # page position of the box's outer corn
 INK, GUESS, HOLE, DIM = "#0f172a", "#d97706", "#dc2626", "#2563eb"
 
 # Params fields still marked MEASURE in enclosure.py: drawn in orange
-GUESSED = {"relay", "U2 PUMP", "U3 LOGIC", "U4 AMP", "lcd_pcb", "lcd_holes", "lcd_bezel",
+GUESSED = {"relay", "U2 PUMP", "U3 LOGIC", "amp_board", "lcd_pcb", "lcd_holes", "lcd_bezel",
            "panel_posts"}
 
 
@@ -163,13 +163,25 @@ def floor_page(p: Params) -> str:
         pg.dim(ax, ay, bx, ay, side=-1)                                       # clamp screw spacing
         pg.text(x0 + l / 2, y0 + w / 2 + 3, label, 2.6, col, "800")
         pg.text(x0 + l / 2, y0 + 2.2, f"{l:g} × {w:g}", 2.2, col, "500")
+    (al, aw), (ix, iy), aat = p.amp_board
+    ax0, ay0 = p.inner(*aat)
+    col = GUESS if "amp_board" in GUESSED else INK
+    pg.rect(ax0, ay0, al, aw, col, 0.35, "2 1")
+    (h1x, h1y), (_, h2y) = p.amp_holes()
+    for hx, hy in p.amp_holes():
+        pg.hole(hx, hy, p.amp_standoff_d)
+    pg.circle(*p.amp_rest(), p.amp_rest_d, "#64748b", 0.3)
+    pg.dim(h1x, h1y, h1x, h2y, side=1)                                         # amp hole spacing
+    pg.text(ax0 + 5, ay0 + aw - 4, "header", 2.0, col, "600")
+    pg.text(ax0 + al / 2, ay0 - 3.2, f"U4 AMP {al:g} × {aw:g}", 2.4, col, "800")
+    pg.text(ax0 + al / 2, ay0 - 6.4, f"edge {aat[0]:g} from left wall · {aat[1]:g} from connector wall", 2.2, DIM, "600")
     for x in p.connector_x():
         pg.rect(x - 6, p.wall + 10, 12, 6, "#94a3b8", 0.25)                   # zip-tie anchor
     for (name, d), x in zip(p.connectors, p.connector_x()):
         pg.add(f"<path d='M{pg.X(x) - d / 2:.2f},{pg.Y(0) + 1.5:.2f}h{d}' stroke='{INK}' stroke-width='0.8'/>")
         pg.text(x, -5.5, name, 2.6)
     pg.text(p.outer_l / 2, -10.5, "CONNECTOR WALL (bottom of the box, cables enter here)", 2.8, "#475569", "700")
-    legend(pg, [("#64748b", "grey = lid boss, module pad, zip-tie anchor")])
+    legend(pg, [("#64748b", "grey = lid boss, module pad, zip-tie anchor; grey circle under U4 = rest post, no screw")])
     return pg.svg()
 
 

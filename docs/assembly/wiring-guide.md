@@ -22,7 +22,8 @@ Short answer: you solder parts to **only two perfboards**. You don't solder anyt
 | **Main board** (5×7 cm, 24×18 holes) | 4 standoffs in the box | Yes: T1–T6 screw terminals, R1–R4, C3 |
 | **Lid board** (4×6 cm, 20×14 holes) | 2 posts on the lid underside, M3×8 | Yes: SW1 button, LED1, R6, T7 |
 | K1 relay module | 4 standoffs | No. Wires go to its own terminals |
-| U2 / U3 MP1584 bucks, U4 MAX98357A amp | Held by printed clamps | No. Wires go to their own pads/terminals |
+| U2 / U3 MP1584 bucks | Held by printed clamps | No. Wires go to their own pads/terminals |
+| U4 MAX98357A amp | 2 standoffs (its own holes, M2.5) + a rest post under the header edge | No. Wires go to their own pads/terminals |
 | DSP1 touchscreen | 4 posts in the lid | No. 14-pin header, Dupont leads |
 | R5, R8, R9 | Under S3 breakout screws, with short soldered wire pigtails where the legs won't reach | No |
 | D1 | Soldered across the J1 GX12 solder cups | No |

@@ -9,7 +9,7 @@ Parts:
     lid             LCD window, LED + button panel board posts            (PLA)
     gasket          optional lid seal                                     (TPU)
     button_cap      plunger for the 6x6 tact switch                       (PLA)
-    module_clamp    screw-down clamp for boards without mounting holes    (PLA, print 6)
+    module_clamp    screw-down clamp for boards without mounting holes    (PLA, print 4)
     speaker_box     sealed box for the Dayton DMA105-8                    (PLA)
     speaker_baffle  front panel the driver screws into                    (PLA)
     speaker_grille  protective grille, held by the driver screws          (PLA)
@@ -103,8 +103,13 @@ class Params:
     modules: list = field(default_factory=lambda: [
         ("U2 PUMP", (22.5, 17.5), (158.5, 30)),      # MP1584 (MEASURE)
         ("U3 LOGIC", (22.5, 17.5), (158.5, 62)),     # MP1584 (MEASURE)
-        ("U4 AMP", (18.5, 19.5), (92, 100)),         # MAX98357A (MEASURE)
     ])
+    # U4 MAX98357A amp: screwed down by its own 2 holes on the speaker-terminal edge (+X). A plain rest post
+    # under the header edge (-X, towards the S3) stops the board flexing when the Dupont plug goes on.
+    amp_board: tuple = ((18.5, 19.5), (2.5, 2.5), (92, 100))   # (l, w), hole inset from the +X corners, (x, y) (MEASURE)
+    amp_screw_pilot: float = 2.1   # M2.5 screw straight into PLA; board holes ~2.5 mm (MEASURE)
+    amp_standoff_d: float = 5.5
+    amp_rest_d: float = 4.0
     bay_pad_h: float = 3.0
     pcb_t: float = 1.6
     clamp_overlap: float = 1.5
@@ -208,6 +213,18 @@ class Params:
         x0 = self.outer_l / 2 - (n - 1) * self.conn_pitch / 2
         return [x0 + i * self.conn_pitch for i in range(n)]
 
+    def amp_holes(self):
+        """The amp's two screw holes, both on its speaker-terminal (+X) edge."""
+        (l, w), (ix, iy), at = self.amp_board
+        x0, y0 = self.inner(*at)
+        return [(x0 + l - ix, y0 + iy), (x0 + l - ix, y0 + w - iy)]
+
+    def amp_rest(self):
+        """Rest post under the header edge, inboard of the header's solder joints."""
+        (l, w), _, at = self.amp_board
+        x0, y0 = self.inner(*at)
+        return (x0 + 5, y0 + w / 2)
+
     def clamp_screws(self, size, at):
         """Two clamp screws per module, centred on the short ends."""
         (l, w), (x, y) = size, at
@@ -284,6 +301,15 @@ def make_box(p: Params) -> Part:
             cuts.append(cut)
             cuts.append(lead_in_cone(x, y, p.floor_t + p.standoff_h, hole_d, p.lead_in))
 
+    # U4 amp: 2 self-tap standoffs on the terminal edge, plain rest post under the header edge
+    for x, y in p.amp_holes():
+        add, cut = standoff(x, y, p.floor_t, p.standoff_h, p.amp_standoff_d, p.amp_screw_pilot)
+        box += add
+        cuts.append(cut)
+        cuts.append(lead_in_cone(x, y, p.floor_t + p.standoff_h, p.amp_screw_pilot, p.lead_in))
+    rx, ry = p.amp_rest()
+    box += Pos(rx, ry, 0) * Cylinder(p.amp_rest_d / 2, p.floor_t + p.standoff_h, align=CBOT)
+
     # Module bays: raised pad with a PCB-deep pocket, clamp screws at each end
     for label, (l, w), at in p.modules:
         x0, y0 = p.inner(*at)
@@ -323,6 +349,9 @@ def make_box(p: Params) -> Part:
     for label, (l, w), at in p.modules:
         x0, y0 = p.inner(*at)
         box -= engraving(label, 3, Plane(origin=(x0 + l / 2, y0 + w + 5, p.floor_t), x_dir=(1, 0, 0), z_dir=(0, 0, 1)), 0.4)
+    (al, aw), _, aat = p.amp_board
+    ax0, ay0 = p.inner(*aat)
+    box -= engraving("U4 AMP", 3, Plane(origin=(ax0 + al / 2, ay0 - 5, p.floor_t), x_dir=(1, 0, 0), z_dir=(0, 0, 1)), 0.4)
     back = Plane(origin=(ol / 2, ow / 2, 0), x_dir=(-1, 0, 0), z_dir=(0, 0, -1))
     box -= engraving("THIRST-O-MATIC v3.2", 7, back)
     return box

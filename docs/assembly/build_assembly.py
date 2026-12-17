@@ -66,8 +66,7 @@ def box_layout(p: Params) -> str:
     (l, w), _, (x, y) = p.relay
     board(x, y, l, w, "K1  relay", "jumper on H · 4× M3×6", "#e9d5ff", holes(p.relay))
     for label, (ml, mw), (mx, my) in p.modules:
-        name = {"U2 PUMP": ("U2  buck → 5V_P", "pump rail"), "U3 LOGIC": ("U3  buck → 5V", "logic rail"),
-                "U4 AMP": ("U4  amp", "MAX98357A")}[label]
+        name = {"U2 PUMP": ("U2  buck → 5V_P", "pump rail"), "U3 LOGIC": ("U3  buck → 5V", "logic rail")}[label]
         a(f"<rect x='{X(mx - 9)}' y='{Y(my + mw + 2)}' width='{(ml + 18) * S}' height='{(mw + 4) * S}' rx='3' "
           f"fill='#86efac' stroke='#166534' stroke-width='1'/>")
         board(mx, my, ml, mw, name[0].split("  ")[0], name[1], "#fecaca" if "U2" in label else "#fee2e2")
@@ -75,6 +74,13 @@ def box_layout(p: Params) -> str:
             a(f"<rect x='{X(cx) - 10}' y='{Y(my + mw / 2) - 9}' width='20' height='18' rx='3' fill='#475569' "
               f"opacity='0.85'/>")
             a(f"<circle cx='{X(cx)}' cy='{Y(my + mw / 2)}' r='3.5' fill='#e2e8f0'/>")
+    # U4 amp: own 2 holes on the terminal (+X) edge, rest post under the header edge
+    (u4l, u4w), _, (u4x, u4y) = p.amp_board
+    board(u4x, u4y, u4l, u4w, "U4", "amp", "#fee2e2")
+    for hx, hy in p.amp_holes():
+        a(f"<circle cx='{X(hx - p.wall)}' cy='{Y(hy - p.wall)}' r='4' fill='#e2e8f0' stroke='#334155' stroke-width='1.5'/>")
+    rx, ry = p.amp_rest()
+    a(f"<circle cx='{X(rx - p.wall)}' cy='{Y(ry - p.wall)}' r='{p.amp_rest_d / 2 * S}' fill='#cbd5e1' stroke='#475569'/>")
     # perfboard terminal hints (board's row A faces away from the connector wall)
     (bl, bw), _, (bx, by) = p.aux_board
     a(f"<text x='{X(bx + 4)}' y='{Y(by + bw) + 16}' font-size='11' font-weight='700' fill='#92400e'>"
@@ -115,7 +121,6 @@ def box_layout(p: Params) -> str:
     u2 = dict((lab, (at, sz)) for lab, sz, at in p.modules)
     (u2x, u2y), (u2l, u2w) = u2["U2 PUMP"]
     (u3x, u3y), (u3l, u3w) = u2["U3 LOGIC"]
-    (u4x, u4y), (u4l, u4w) = u2["U4 AMP"]
     j0 = cpos["12V"]
     route([(j0, 2), (j0, 12), (186, 12), (186, u2y + u2w / 2), (u2x + u2l, u2y + u2w / 2)], "12v",
           "12 V via F1 (2 A)", -120, 16)
@@ -169,7 +174,8 @@ HARDWARE = [
     # (part, size, qty, where)
     ("Heat-set insert", "M3, for a 4.0 mm hole, ≤ 5.7 mm long (≈4.5 mm OD)", "20",
      "Box: 4 lid bosses + 12 board standoffs · Speaker box: 4"),
-    ("Screw", "M3 × 6", "22", "Lid → box (4) · S3, relay, main board (12) · module clamps (6)"),
+    ("Screw", "M3 × 6", "20", "Lid → box (4) · S3, relay, main board (12) · module clamps (4)"),
+    ("Screw", "M2.5 × 6", "2", "U4 amp → its 2 standoffs, straight into the plastic (check the amp's hole size)"),
     ("Screw", "M3 × 4", "4", "Display PCB → lid posts. Not longer: it would dimple the lid face"),
     ("Screw", "M3 × 8", "2", "Lid board → lid posts"),
     ("Screw", "M3 × 10", "4", "Speaker baffle → speaker box"),
@@ -196,7 +202,7 @@ STEPS = [
         "Bench-test everything on the breadboard before soldering anything (step 4).",
     ]),
     ("Print the parts", "enclosure/previews/colorway/family.png", [
-        "<b>Grass Green:</b> box, speaker grille, 6 × module clamp.",
+        "<b>Grass Green:</b> box, speaker grille, 4 × module clamp.",
         "<b>Ivory:</b> lid, speaker baffle.  <b>Scarlet:</b> button cap, speaker box.",
         "Bambu A1 · PLA Matte · 0.2 mm layers · 4 walls · 25 % gyroid. Open faces up, no supports.",
         "Optional: lid gasket in TPU. Paint-fill the engraved name and snowflake Scarlet.",
@@ -226,7 +232,8 @@ STEPS = [
     ]),
     ("Mount the boards", "docs/assembly/box-layout.svg", [
         "Map: <b>box-layout.svg</b>. S3, relay and main board: <b>M3 × 6</b> into the inserts.",
-        "U2, U3, U4 drop into their pockets; a clamp at each end, <b>M3 × 6</b> straight into the plastic.",
+        "U2, U3 drop into their pockets; a clamp at each end, <b>M3 × 6</b> straight into the plastic.",
+        "U4 amp: header pins up, then <b>2 × M2.5 × 6</b> through its terminal-side holes; the header edge rests on the post.",
         "Main board: T1–T4 face away from the connector wall, T5/T6 face it.",
     ]),
     ("Power wiring", "docs/diagrams/wiring-schematic.svg", [

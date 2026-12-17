@@ -59,6 +59,7 @@ Most of the build is already on hand. The rest was ordered Dec 12, 2026 (most ar
 | — | 20 AWG 2-conductor cable | Pump (J1) and speaker (J4) runs |
 | — | M3 heat-set inserts | Box, standoffs, speaker box (see counts below) |
 | — | M3 screws | Lid, boards, module clamps, driver |
+| — | M2.5 × 6 screws (2) | U4 amp onto its 2 standoffs, straight into plastic. Check the amp's hole size first: if the holes are 3.2 mm or larger, M3 works. |
 | — | Heat shrink assortment | Every solder joint and cable end |
 
 ## Arrived Dec 15, 2026
@@ -109,7 +110,8 @@ Counted from `enclosure/enclosure.py` with `use_inserts = True`.
 | Box lid bosses | 4 | Heat-set insert |
 | Board standoffs (S3, relay, 5×7 perfboard) | 12 | Heat-set insert |
 | Speaker box baffle bosses | 4 | Heat-set insert |
-| Module clamps (U2, U3, U4) | 6 | M3 straight into plastic |
+| Module clamps (U2, U3) | 4 | M3 straight into plastic |
+| U4 amp standoffs | 2 | M2.5 straight into plastic |
 | LCD posts (4.0" module) | 4 | M3 straight into plastic |
 | Lid board posts | 2 | M3 straight into plastic |
 | Speaker driver | 4 | M3 straight into plastic |
@@ -134,7 +136,7 @@ These sizes are marked `MEASURE` in `enclosure/enclosure.py`. Check each with ca
 | S3 terminal board outline + hole inset | `esp_board` | 72×56 mm, holes 4.8 mm, 1.4 mm from the edges (centres 3.8 mm in): measured Dec 16 |
 | AEDIKO relay outline + hole inset | `relay` | 50×26 mm, 3.0 mm |
 | MP1584 outline (U2, U3) | `modules` | 22.5×17.5 mm |
-| MAX98357A outline (U4) | `modules` | 18.5×19.5 mm |
+| MAX98357A outline (U4) | `amp_board` | 18.5×19.5 mm outline, hole centres 2.5 mm in from the terminal-edge corners, ~2.5 mm holes (`amp_screw_pilot` sized for M2.5) |
 | DC jack thread | `connectors` ("12V") | 11.2 mm hole |
 | GX12 socket fit | `connectors` | 12.2 mm hole |
 | Dayton basket diameter just under the frame (cutout) | `spk_cutout_d` | 97.5 mm hole for a 96.8 mm basket (frame 104 mm square, holes 90.5 mm square, basket 38 mm deep: measured) |
