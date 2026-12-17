@@ -127,34 +127,27 @@
 
 #### Display wiring tests
 
-Use these to find wiring that can handle dimming or a faster SPI clock. Both settings can be changed for a single flash, with no file edits. Run this from `esphome/`:
+**Follow the printable worksheet: [VCC at the left end](docs/screen-tests/screen-tests-vcc-left.pdf) or [VCC at the right end](docs/screen-tests/screen-tests-vcc-right.pdf).** To tell which: lay the display screen up with its pins towards you and find VCC. It has a wiring picture, a checklist, and a results table for each step.
 
-```bash
-esphome -s tft_data_rate 40MHz -s backlight_dimming yes run tree-watering-sim.yaml --device <ip>
-```
-
-Change one wiring thing at a time, in this order. **Power off while rewiring.**
+The tests find wiring that lets the screen dim without garbling or going white. You add one fix at a time and test after each.
 
 | Step | Wiring |
 |---|---|
-| A | As wired now (baseline) |
-| B | Add a second ground wire from the display's GND to a different S3 GND pin |
-| C | Add 0.1 µF across the display's VCC/GND, at the header |
-| D | Add 470 µF 25 V there too (long leg to VCC) |
-| E | Make the SCK and MOSI wires as short as possible, each beside a ground wire |
+| A | Plug the display's 14-pin header into a breadboard (row e, columns 5 to 18), with the same 11 wires. The header has only one GND pin, and a jumper plug holds one wire, so the breadboard makes room for the extra parts. |
+| B | Add a second ground wire from the GND column to another S3 GND pin |
+| C | Add 0.1 µF (marked 104) across VCC and GND |
+| D | Add 470 µF 25 V across VCC and GND, long leg to VCC |
+| E | Use the shortest SCK, MOSI, and first GND wires you have, twisted together |
 
-At each step, flash and test these three:
+Both settings can be changed for a single flash, with no file edits. From `esphome/`:
 
-| Test | `tft_data_rate` | `backlight_dimming` |
-|---|---|---|
-| 1 | `20MHz` | `yes` |
-| 2 | `40MHz` | `no` |
-| 3 | `40MHz` | `yes` |
+```bash
+esphome -s tft_data_rate 20MHz -s backlight_dimming yes run tree-watering-sim.yaml --device <ip>
+```
 
-- **Pass:** drag Brightness and Volume for a minute and switch tabs, with no garbling or white screen. In test 2 the Brightness slider is hidden, so drag Volume only.
-- **White screen:** press RST.
-- **To keep a setting that passes,** change it at the top of `esphome/tree-watering.yaml`.
-- **When you're done,** flash `tree-watering.yaml` again. The sim build never runs the pump, and [switching builds resets saved data](#flash-it).
+- **Test 1 (20 MHz, dimming on)** is the one that matters. Tests 2 and 3 try 40 MHz and are a bonus.
+- **When you're done:** put the bench board back on the sim build with default settings (no `-s` options). The board at the tree gets `tree-watering.yaml`.
+- **To change the worksheet,** edit `build_worksheet.py`, then run `python3 docs/screen-tests/build_worksheet.py` (needs Google Chrome).
 
 ### Bucket gauge
 
@@ -698,6 +691,7 @@ Previews:
 | `enclosure/` | build123d model, colourway renders, build script, previews |
 | `docs/parts.md` | Bill of materials, measurements, build tips |
 | `docs/diagrams/` | Diagram generator and SVG output |
+| `docs/screen-tests/` | Display wiring test worksheet (PDF) and its generator |
 | `docs/home-assistant/dashboard.yaml` | HA dashboard (built-in cards) |
 | `homeassistant/packages/tree_alerts.yaml` | HA package: alerts in HA and on your phone |
 | `homeassistant/packages/tree_voice.yaml` | HA package: talking tree |
