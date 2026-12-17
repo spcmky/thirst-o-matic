@@ -120,10 +120,10 @@ class Params:
     # Lid: 4.0" ST7796S + FT6336U module, landscape, pin header to the right (+X).
     # Measured 2026-12-15 except PCB height, X hole spacing and glass height (still MEASURE).
     lcd_at: tuple = (64, 78)       # PCB centre, inner coords
-    lcd_pcb: tuple = (108, 62)     # PCB outline: W 108 measured 2026-12-15; H still MEASURE
-    lcd_holes: tuple = (101, 54.6) # M3 hole spacing: Y measured 2026-12-15 (3 mm holes); X still MEASURE
+    lcd_pcb: tuple = (108, 60.1)   # PCB outline: W measured 2026-12-15, H 2026-12-16
+    lcd_holes: tuple = (101, 54.6) # M3 hole spacing, centres: Y measured 2026-12-15 (3 mm holes), X 2026-12-16
     lcd_post_d: float = 4.0        # slim posts: holes sit right beside the glass
-    lcd_bezel: tuple = (95, 62)    # glass + touch outline in a 1 mm recess: W measured 2026-12-15; H still MEASURE
+    lcd_bezel: tuple = (95, 60.1)  # glass + touch outline in a 1 mm recess: W measured 2026-12-15; H = PCB height (2026-12-16)
     lcd_window: tuple = (84.5, 56.7)  # 83.5 x 55.7 active area + 0.5 mm each side
     lcd_bezel_h: float = 5.3       # PCB front to glass front (measured 2026-12-15)
     lcd_win_dx: float = -0.3       # glass offset from PCB centre, away from the header: gaps L 6.4 / R 7.0 (measured)

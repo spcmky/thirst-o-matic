@@ -123,15 +123,15 @@ If you don't want inserts, set `use_inserts = False`. The insert holes then shri
 
 ## Measure before printing
 
-**Lid display sizes are mostly measured.** The lid has a 4.0" window, a 1 mm glass recess, and four posts for DSP1. DSP1 was measured Dec 15. Still guesses: PCB height (`lcd_pcb`), horizontal hole spacing (`lcd_holes`) and glass height (`lcd_bezel`). Measure those before printing the lid.
+**Lid display sizes are measured.** The lid has a 4.0" window, a 1 mm glass recess, and four posts for DSP1. DSP1 was measured Dec 15 and 16.
 
 These sizes are marked `MEASURE` in `enclosure/enclosure.py`. Check each with calipers, edit `Params`, and rebuild. A wrong number here means a part that doesn't fit, and a reprint of a large box.
 
 | What to measure | `Params` field(s) | Current value |
 |---|---|---|
-| DSP1 PCB outline | `lcd_pcb` | W 108 mm (measured); H 62 still a guess |
-| DSP1 M3 hole spacing | `lcd_holes` | Y 54.6 mm (measured, 3 mm holes); X 101 still a guess |
-| DSP1 glass + touch panel outline | `lcd_bezel` | W 95 mm (measured); H 62 still a guess |
+| DSP1 PCB outline | `lcd_pcb` | 108 × 60.1 mm (measured) |
+| DSP1 M3 hole spacing | `lcd_holes` | 101 × 54.6 mm centre to centre (measured, 3 mm holes) |
+| DSP1 glass + touch panel outline | `lcd_bezel` | 95 × 60.1 mm (measured; height same as the PCB) |
 | DSP1 PCB front to glass front | `lcd_bezel_h` | 5.3 mm (measured). Header/parts stick out 10 mm behind the PCB. |
 | DSP1 glass offset from PCB centre (away from the header) | `lcd_win_dx` | −0.3 mm (measured: gaps L 6.4, R 7.0) |
 | S3 terminal board outline + hole inset | `esp_board` | 72×56 mm, holes 4.8 mm, 1.4 mm from the edges (centres 3.8 mm in): measured Dec 16 |

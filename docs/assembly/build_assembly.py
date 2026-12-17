@@ -201,7 +201,7 @@ HARDWARE = [
 STEPS = [
     ("Measure and test-print first", "enclosure/previews/colorway/hero.png", [
         "Print <b>fit_test</b>: check GX12, DC jack, insert, M2 / M2.5 pilot, LED and button holes.",
-        "When the touchscreen arrives, measure it and update the <code>lcd_*</code> sizes (marked MEASURE).",
+        "Print <b>paper-template.pdf</b> at 100 % and lay every board and the display on it.",
         "Bench-test everything on the breadboard before soldering anything (step 4).",
     ]),
     ("Print the parts", "enclosure/previews/colorway/family.png", [

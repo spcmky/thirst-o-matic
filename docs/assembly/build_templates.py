@@ -22,7 +22,7 @@ BX, BY = 12, 40                          # page position of the box's outer corn
 INK, GUESS, HOLE, DIM = "#0f172a", "#d97706", "#dc2626", "#2563eb"
 
 # Params fields still marked MEASURE in enclosure.py: drawn in orange
-GUESSED = {"lcd_pcb", "lcd_holes", "lcd_bezel"}
+GUESSED: set = set()
 
 
 def esc(s):
@@ -104,7 +104,7 @@ def legend(pg: Page, extra):
     lx, ly = BX + pg.p.outer_l + 8, BY + 4
     rows = [(HOLE, "+ = screw hole centre; circle = standoff / post"),
             (INK, "dashed = board outline"),
-            (GUESS, "orange = size still MEASURE: check yours"),
+            *([(GUESS, "orange = size still MEASURE: check yours")] if GUESSED else []),
             (DIM, "blue = dimension in mm; hole spacing is centre to centre")] + extra
     for i, (c, t) in enumerate(rows):
         y = ly + i * 9
@@ -149,7 +149,7 @@ def floor_page(p: Params) -> str:
     pg = Page(p, mirror=False)
     header(pg, "Box floor: 1:1 template, looking down into the box",
            ["Lay each board face up on its outline. Every hole should sit on a red +.",
-            "Orange sizes are guesses: if a board is off, measure it and update enclosure.py before printing."])
+            "All sizes are measured. If a board is off, re-measure it and update enclosure.py before printing."])
     pg.rect(0, 0, p.outer_l, p.outer_w, "#94a3b8", 0.3, rx=p.corner_r)
     pg.rect(p.wall, p.wall, p.inner_l, p.inner_w, INK, 0.5, rx=p.corner_r - p.wall)
     pg.dim(p.wall, p.outer_w, p.wall + p.inner_l, p.outer_w, off=3)      # inside length
@@ -208,21 +208,21 @@ def lid_page(p: Params) -> str:
 
     lx, ly = p.inner(*p.lcd_at)
     pl, pw = p.lcd_pcb
-    pg.rect(lx - pl / 2, ly - pw / 2, pl, pw, GUESS, 0.35, "2 1")
+    pg.rect(lx - pl / 2, ly - pw / 2, pl, pw, INK, 0.35, "2 1")
     bw, bh = p.lcd_bezel
     wx, wy = lx + p.lcd_win_dx, ly + p.lcd_win_dy
-    pg.rect(wx - bw / 2, wy - bh / 2, bw, bh, GUESS, 0.3)
+    pg.rect(wx - bw / 2, wy - bh / 2, bw, bh, INK, 0.3)
     ww, wh = p.lcd_window
     pg.rect(wx - ww / 2, wy - wh / 2, ww, wh, "#94a3b8", 0.25, "1 1")
     hx, hy = p.lcd_holes
     for sx in (-1, 1):
         for sy in (-1, 1):
-            pg.hole(lx + sx * hx / 2, ly + sy * hy / 2, p.lcd_post_d, GUESS)
+            pg.hole(lx + sx * hx / 2, ly + sy * hy / 2, p.lcd_post_d)
     pg.dim(lx - hx / 2, ly + hy / 2, lx + hx / 2, ly + hy / 2, side=-1)   # post spacing, top row
     pg.dim(lx + hx / 2, ly - hy / 2, lx + hx / 2, ly + hy / 2, side=-1)   # post spacing, header side
     pg.dim(lx - pl / 2, ly - pw / 2, lx + pl / 2, ly - pw / 2, off=-3, side=-1)   # PCB width
     pg.text(wx, wy + 2, "DSP1 display, glass down", 3.2, INK, "800")
-    pg.text(wx, wy - 2, f"PCB {pl:g} × {pw:g} · glass {bw:g} × {bh:g} · holes {hx:g} × {hy:g}", 2.4, GUESS, "500")
+    pg.text(wx, wy - 2, f"PCB {pl:g} × {pw:g} · glass {bw:g} × {bh:g} · holes {hx:g} × {hy:g}", 2.4, INK, "500")
     pg.text(lx + pl / 2 + 2, ly + 12, "pin header", 2.4, INK, "700", anchor="end")
 
     (ll, lw), li = p.lid_board
