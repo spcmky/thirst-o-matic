@@ -42,7 +42,7 @@
 - Both bucks are set to **5.1 V**.
 - **Star ground:** grounds join only at J0. Pump current never flows through the logic ground wires.
 - **D1 (1N4007)** across the pump soaks up the voltage spike when the motor turns off.
-- **D2 (1N5822)** sits across the 12 V input, right after F1. Normally it does nothing. If a reversed (centre-negative) supply is plugged in, D2 shorts it and blows F1 before the bucks see reverse voltage. Keep spare 2 A fuses.
+- **D2 (1N5822)** sits across the 12 V input, right after F1. Normally it does nothing. If a reversed (centre-negative) supply is plugged in, D2 holds the input under about 1 V, which protects the bucks. F1 is meant to blow, but may not: a 12 V 3 A supply can go into current limit, or take a long time to blow a 2 A fuse. If nothing powers up, unplug at once, check the plug polarity, then check F1 and D2 before trying again. Keep spare 2 A fuses.
 - Label the power supply and the J0 jack **"12V ONLY"**. It's a cheap guard against plugging in the wrong brick.
 - The S3 is fed from +5V into its 5V pin. **Do not** power it through its breakout board's own barrel jack.
 
@@ -65,31 +65,46 @@
 - **Hosyond 4.0" 320x480 TFT** (DSP1): ST7796S display driver on SPI, FT6336U capacitive touch on I2C (0x38).
 - The module has its own 3.3 V regulator, LVC245 level shifter, and backlight transistor. No contrast pot, transistor, or level-shifter chip is needed.
 - **Power:** +5V logic rail. The backlight draws ~103 mA.
-- **Backlight:** PWM-dimmed on GPIO14. It shows up in HA as a dimmable light.
+- **Backlight:** GPIO14, only fully on or off by default. In HA it's a light, and any brightness above 0 is fully on.
+- **Dimming is off by default** (`backlight_dimming: "no"`). PWM dimming disturbs the display's ground over jumper wires, so redraws garble or the panel goes white.
+  - Before you set it to `"yes"`, add 100–470 µF and 0.1 µF across the display's VCC/GND header pins, plus a second ground wire. See [Display wiring tests](#display-wiring-tests).
 - **TN panel:** best viewing angle is 12 o'clock (from above), which suits a box sitting low behind the tree.
 - The microSD slot is not used.
 - **Firmware:** ESPHome LVGL, landscape 480x320. Needs PSRAM (octal), which is enabled in the config. The UI refreshes every 500 ms.
-- **SPI clock:** 20 MHz. At 40 or 80 MHz the signal corrupts over ~20 cm Dupont leads and the panel fades to white.
+- **SPI clock:** 20 MHz (`tft_data_rate`). At 40 or 80 MHz the signal corrupts over ~20 cm Dupont leads and the panel fades to white.
 
 **Screens:**
 
-- **Boot splash:** "THIRST-O-MATIC" for 4 s, then three tabs along the bottom.
+- **Boot splash:** "THIRST-O-MATIC" for 4 s, then four tabs along the bottom.
 
-| Tab | Shows |
-|---|---|
-| **Water** | Tall bucket gauge bar (blue > 25%, amber ≤ 25%, red ≤ 10%), big %, litres left (`EMPTY - refill me!` when S2 reads empty). Tree stand card (green FULL / amber LOW). Controller state (`Watering...` while pumping). `Today: N mL in N runs`. 7-day drinking bar graph (six past days + today, auto-scaled, peak shown). |
-| **Controls** | Bucket filled, Prime pump, Auto watering switch (synced with HA), Clear lockout (long-press), Brightness slider, Volume slider (synced with HA) |
-| **Status** | Tree day, season total (L), daily average (L/day), Wi-Fi state and dBm, uptime, firmware v3.2 |
+| Tab | Shows | Controls |
+|---|---|---|
+| **Home** | Bucket bar (blue > 25%, amber ≤ 25%, red ≤ 10%), %, litres left, and about how many days are left. Tree stand card (green FULL / amber LOW). One line saying what it's doing, or why it isn't pumping. Last watered and today's mL. | **Hold: bucket filled**, **Say something!** |
+| **History** | Daily bars for 7 or 30 days (today is on the right), tree day, season total, daily average, and the last six events | **30 days** / **7 days** |
+| **Settings** | Current pump flow rate | Auto watering, bucket size, screen sleep time, volume, brightness (hidden unless dimming is on), **Calibrate pump**, **Hold: new tree** |
+| **Service** | Stand, bucket, and leak readings, 5 V rail, Wi-Fi, HA link, IP address, uptime. Pump limits and how much of each is used. | **Prime pump (3 s)**, **Hold: restart** |
 
+- **Hold buttons** need a long press, so a stray tap does nothing.
 - **Tabs:** change only by tapping the tab buttons. Swiping does not change tabs, and pages don't scroll, so sliders drag cleanly.
+- **Synced with HA:** auto watering, bucket size, screen sleep, volume, and brightness (with dimming on). Change them in either place.
+- **Pump limits are view-only here, on purpose.** They protect the floor, so a stray tap must not loosen them. Change them in the **Settings** view of the [HA dashboard](#5-home-assistant-dashboard).
+- **Events are kept in RAM only.** A reboot clears the list on the History tab. HA keeps the long log (see [Diagnostics](#diagnostics-event-log)).
 - **Volume:** 0-100% sets the Voice media player volume when you let go of the slider. 0 = silent.
+- **Alert overlay:** sits on top of every tab during a lockout or when the bucket is empty. A new alert wakes the screen at the brightness you set.
 
-- **Alert overlay:** red **LOCKED OUT** shows the fault text (long-press **Hold to clear**). Amber **BUCKET EMPTY** has a long-press button that marks the bucket filled. Either alert forces full brightness.
-- **Screen sleep:** after 5 min with no touch, the backlight turns fully off and the UI pauses.
-  - A touch wakes it at the Brightness slider's level. The waking touch doesn't press anything.
-  - An alert wakes the screen at full brightness and keeps it awake while the alert lasts. After that, the normal 5-min sleep applies.
+| Alert | Shows | Hold the button to |
+|---|---|---|
+| **LOCKED OUT** (red) | The reason | Clear the lockout |
+| **BUCKET EMPTY** (amber) | A reminder to refill | Mark the bucket filled |
+
+- **Details** on an alert opens the Service tab and hides the alert for 2 minutes. Nothing is cleared.
+- **Screen sleep:** after 5 min with no touch (the default), the backlight turns fully off and the UI pauses.
+  - Change the time on the Settings tab (1, 2, 5, 10, 30, or 60 min, or never) or with **Screen sleep** in HA (0–60 min, 0 = never).
+  - A touch wakes it at the brightness you set (fully on without dimming). The waking touch doesn't press anything.
+  - An alert wakes the screen the same way and keeps it awake while the alert lasts. After that, the normal sleep time applies.
+  - A reboot while the screen is asleep boots with the backlight on, at the remembered brightness.
   - The status LED stays steady while all is OK, so you can tell it's on from across the room.
-  - Bench caveat: PWM dimming once bounced the display ground over the Dupont jumpers and the panel reset to white. If a wake shows a white screen, the display needs a bulk capacitor across VCC/GND and a second ground wire. Avoid low Brightness settings until then.
+  - If a wake shows a white screen, press RST, then see [Display wiring tests](#display-wiring-tests).
 - **No physical button:** everything is on the touchscreen. Reset is the S3's own RST button, with the lid open.
 
 **First power-up tuning** (in `esphome/tree-watering.yaml`):
@@ -99,6 +114,8 @@
 - Touches land in the wrong place → adjust the touchscreen `transform`. Default is none: the FT6336U reports in the panel's native portrait frame, and LVGL rotates touch points for `rotation: 90`.
 - On-screen text shows boxes → use plain ASCII. The built-in Montserrat fonts only have ASCII plus LVGL symbols, so characters like a middle dot render as boxes.
 
+- Redraws garble, or the screen goes white → see [Display wiring tests](#display-wiring-tests).
+
 - **Status LED** (5 mm, 220 Ω):
 
 | State | LED |
@@ -107,6 +124,37 @@
 | Pumping | Flicker |
 | Bucket empty | Slow blink (1 s) |
 | Lockout | Fast blink (250 ms) |
+
+#### Display wiring tests
+
+Use these to find wiring that can handle dimming or a faster SPI clock. Both settings can be changed for a single flash, with no file edits. Run this from `esphome/`:
+
+```bash
+esphome -s tft_data_rate 40MHz -s backlight_dimming yes run tree-watering-sim.yaml --device <ip>
+```
+
+Change one wiring thing at a time, in this order. **Power off while rewiring.**
+
+| Step | Wiring |
+|---|---|
+| A | As wired now (baseline) |
+| B | Add a second ground wire from the display's GND to a different S3 GND pin |
+| C | Add 0.1 µF across the display's VCC/GND, at the header |
+| D | Add 470 µF 25 V there too (long leg to VCC) |
+| E | Make the SCK and MOSI wires as short as possible, each beside a ground wire |
+
+At each step, flash and test these three:
+
+| Test | `tft_data_rate` | `backlight_dimming` |
+|---|---|---|
+| 1 | `20MHz` | `yes` |
+| 2 | `40MHz` | `no` |
+| 3 | `40MHz` | `yes` |
+
+- **Pass:** drag Brightness and Volume for a minute and switch tabs, with no garbling or white screen. In test 2 the Brightness slider is hidden, so drag Volume only.
+- **White screen:** press RST.
+- **To keep a setting that passes,** change it at the top of `esphome/tree-watering.yaml`.
+- **When you're done,** flash `tree-watering.yaml` again. The sim build never runs the pump, and [switching builds resets saved data](#flash-it).
 
 ### Bucket gauge
 
@@ -118,7 +166,7 @@ The bucket CQRobot is on/off only, so the level is an **estimate**: pump run tim
 - **Display rules:** 0% when S2 reads empty. Never below 1% while S2 still sees water.
 - Gauge state survives a reboot.
 
-**Calibration tip:** set **Pump flow rate** once by timing the pump into a measuring cup (see [Pump check](#pump-check-and-calibration)). Set **Bucket usable volume** roughly (the water above the bucket sensor). It corrects itself after the first fill-to-empty cycle.
+**Calibration tip:** set **Pump flow rate** once with **Calibrate pump** on the touchscreen (see [Calibrate the flow rate](#calibrate-the-flow-rate)). Set **Bucket usable volume** roughly (the water above the bucket sensor). It corrects itself after the first fill-to-empty cycle.
 
 ### Tree drinking history
 
@@ -128,7 +176,7 @@ With the [siphon broken](#siphon-breaks-required), water only moves when the pum
 - **Midnight roll:** at midnight (HA time) today's water moves into the history and the daily counters reset.
 - **Season:** a running total and day count since the last **New tree (start season)** press. If it was never pressed, the season starts on first boot.
 - **New tree** clears the season total and the 30-day history.
-- **Accuracy:** every number here is pump time × **Pump flow rate**. Calibrate the flow rate or the totals will be off by the same ratio.
+- **Accuracy:** every number here is pump time × **Pump flow rate**. Calibrate the flow rate or the totals will be off by the same ratio. A new flow rate applies only to water pumped after the change. Past totals stay as they were.
 
 | HA entity | Unit | Meaning |
 |---|---|---|
@@ -138,7 +186,7 @@ With the [siphon broken](#siphon-breaks-required), water only moves when the pum
 | Tree day | — | Day number of the season (day 1 = first day) |
 | New tree (start season) | button (config) | Resets the season |
 
-**Starting a season:** set up the tree, fill the stand **by hand**, then press **New tree (start season)**. That way the first big fill isn't counted as drinking.
+**Starting a season:** set up the tree, fill the stand **by hand**, then press **New tree (start season)** in HA or long-press **Hold: new tree** on the Settings tab. That way the first big fill isn't counted as drinking.
 
 ### Audio
 
@@ -160,7 +208,7 @@ GPIO35–37 are left alone. On the N16R8 they're wired to the octal PSRAM.
 | 10 | TFT LCD_CS | |
 | 11 | TFT SDI (MOSI) | SPI |
 | 12 | TFT SCK | SPI |
-| 14 | TFT LED (backlight) | PWM dimming. Module has its own backlight transistor. |
+| 14 | TFT LED (backlight) | On/off by default, PWM if dimming is on. Module has its own backlight transistor. |
 | 15 | Status LED | Via R6 220 Ω |
 | 16 | Free (unused) | |
 | 17 | Touch CTP_SDA | I2C, FT6336U at 0x38 |
@@ -211,16 +259,22 @@ Logic lives in `esphome/tree_watering.h` and is unit tested in `test/`.
 | Settle time | 30 s | Wait after each run before checking the level again |
 | No-progress limit | 4 runs | That many runs in a row without the stand reaching full → **lockout** |
 | Refill recovery allowance | Auto (4–15 runs) | After a bucket refill (S2 goes from empty to water), the no-progress limit rises to this until the stand reads full again. Sized automatically at each refill. Capped at `recovery_cap_ml` (1500 mL of pumping, firmware constant). |
-| Hourly cap | 60 s pump time | Reached → **lockout** |
-| Daily cap | 300 s pump time | Reached → **lockout** |
+| Hourly cap | 60 s pump time | Reached → **lockout**. During a refill catch-up it pauses the pump until the next hourly window instead. |
+| Daily cap | 300 s pump time | Reached → **lockout**, even during a refill catch-up |
 | Bucket low | — | Pump held off, and a running pump stops. Clears by itself once S2 reads water again. |
 | Leak | 1 s debounce | Water at the floor probe (or probe unplugged) → **lockout** right away. The pump stops, even mid-run. |
 
 - **Lockouts survive a reboot.** The fault code is saved to flash.
-- **Clear a lockout:** press **Clear lockout** in HA, or long-press it on the touchscreen. This also resets the hourly/daily counters.
+- **Safety counters survive a reboot too:** hourly/daily pump time, the no-progress count, and the refill allowance.
+  - Each run is saved as a full-length run *before* the relay closes. If the pump keeps browning out the board, the runs add up to a lockout instead of starting from zero each time.
+  - Time spent powered off doesn't count toward the hourly/daily windows.
+- **Clear a lockout:** press **Clear lockout** in HA, or hold the button on the touchscreen's LOCKED OUT alert. This also resets the hourly/daily counters.
 - **Boot state:** the controller assumes the stand is full until a debounced reading says otherwise.
 - **Leak lockout:** clearing it while the probe is still wet locks out again.
-- All defaults except debounce are editable in HA and stored on the device. The refill allowance is sized automatically, and its cap (`recovery_cap_ml`) is a firmware constant.
+- **Auto watering off** stops a run in progress. A **Prime pump** run keeps going.
+- **Firmware upload over Wi-Fi:** the pump stops before the upload starts, because the upload blocks the safety checks.
+- **HA or Wi-Fi down:** the device keeps watering and doesn't reboot itself. (ESPHome's default is to reboot after 15 min.)
+- All defaults except debounce are editable in HA and stored on the device. The touchscreen shows the pump limits but can't change them. The refill allowance is sized automatically, and its cap (`recovery_cap_ml`) is a firmware constant.
 - **Why the refill allowance exists:** while the bucket is empty, the stand keeps draining, often far below the sensor line (about 1 L overnight). Each run adds only ~100 mL (5 s at 20 mL/s), so 4 runs is not enough to catch up. The event log shows `Catching up after refill: bucket was empty X.X h, up to N runs allowed`.
 - **How the allowance is sized** (no per-tree setup):
   - **Missing water** = how long the bucket was empty (S2 empty → water edge, timed by the controller) × the tree's drinking rate.
@@ -228,6 +282,7 @@ Logic lives in `esphome/tree_watering.h` and is unit tested in `test/`.
   - **Water per run** = **Pump flow rate** × max run time (5 s) → 100 mL at the default 20 mL/s.
   - **Allowance** = ceil(1.25 × missing / per-run) + 1 runs. Never below the normal 4. Never more than 1500 mL of pumping (`recovery_cap_ml`), except that the 4-run floor wins: with a very fast pump, 4 runs can top 1.5 L, the same as normal running.
   - **Only a real dry spell counts.** The bucket must read empty for at least 10 minutes (`Config::recovery_min_empty_ms`). Shorter empty readings (sensor flicker, slosh) are not a refill, so they can't reset the no-progress count and dodge the lockout.
+  - **Long catch-ups can pause.** If one reaches the hourly cap, it waits for the next hourly window and then continues. The allowance still limits the total.
 
   | Bucket empty for | Runs allowed (20 mL/s) |
   |---|---|
@@ -246,9 +301,10 @@ Logic lives in `esphome/tree_watering.h` and is unit tested in `test/`.
 The tree talks like an over-excited golden retriever: breathless, warm, a bit dopey, and easily distracted. It gasps when the water arrives and begs for pets when you press **Say something!** on the touchscreen.
 
 - **From your phone:** the dashboard's voice card has 8 category buttons and a phrase picker.
-- **At the tree:** press **Say something!** on the Status tab.
+- **At the tree:** press **Say something!** on the Home tab.
 - **On its own:** thirsty, drinking, full, bucket empty, lockout, and Christmas morning. An optional motion greeting uses any HA motion sensor.
 - **Setup:** clips from `voice/generate.sh`, plus the HA package `homeassistant/packages/tree_voice.yaml`.
+- **After the first install:** in HA, turn on **Tree voice** and set the quiet hours (e.g. 21:30 to 07:30). You only do this once. HA remembers both across restarts.
 
 Full guide: [voice/README.md](voice/README.md).
 
@@ -277,6 +333,18 @@ Needs the ESPHome CLI.
    ```
 
 If the device can't join Wi-Fi, it starts a fallback AP named `Tree-Watering Setup` with a captive portal.
+
+#### Preview the screens without the board
+
+`esphome/ui-preview.yaml` draws the touchscreen UI on your computer, using the real `ui.yaml` and made-up history. Use it to check layout changes before flashing.
+
+```bash
+brew install sdl2
+cd esphome
+esphome run ui-preview.yaml
+```
+
+It saves an image of each tab, the calibration box, and both alerts to `esphome/.esphome/snapshots/ui-preview/` (`.bmp`), then exits.
 
 ### 2. Host tests
 
@@ -320,14 +388,19 @@ Measure the `MEASURE` sizes before printing. See [docs/parts.md](docs/parts.md#m
 
 `docs/home-assistant/dashboard.yaml` uses built-in cards only. No HACS or add-ons.
 
-| Card | Shows |
-|---|---|
-| Gauge + glance | Bucket %, stand, litres left, state, lockout |
-| Tiles | Tree day, drank so far, per-day average |
-| Statistics graph | Water per day (30 days, bars) |
-| Statistics graph | Water per hour (last 3 days, bars) |
-| History graphs | Season total (30 days); bucket, pump, and stand (24 h) |
-| Entities | Auto watering, Bucket filled, Prime pump, Clear lockout, New tree, Pump flow rate, Bucket usable volume |
+| View | Card | Shows |
+|---|---|---|
+| **Tree** | Gauge + glance | Bucket %, stand, litres left, days left, state, lockout |
+| | What it's doing | Status, last event, lockout reason, leak, last watered |
+| | Tiles | Tree day, drank so far, per-day average |
+| | Statistics graphs | Water per day (30 days) and per hour (last 3 days), bars |
+| | History graphs | Season total (30 days); bucket, pump, and stand (24 h) |
+| | Controls | Auto watering, Bucket filled, Prime pump, Clear lockout, New tree |
+| | Talking tree | Voice player, category buttons, phrase picker, quiet hours |
+| **Settings** | Bucket and pump | Auto watering, Bucket usable volume, Pump flow rate |
+| | Screen | Display backlight, Screen sleep |
+| | Pump limits | Max pump run, Settle time, Max runs without progress, Hourly and Daily pump cap. Only editable in HA. |
+| **Service** | Sensors, Pump, Device | Raw sensor readings, run counts, 5 V rail, Wi-Fi, uptime, Prime pump, Clear lockout, Restart |
 
 To install:
 
@@ -336,6 +409,28 @@ To install:
 3. Paste the file and save.
 
 **Entity IDs:** the file assumes the `thirst_o_matic` prefix (e.g. `sensor.thirst_o_matic_bucket_level`). If HA first added the device as `tree-watering`, your IDs start with `tree_watering`. Either rename them (**Settings > Devices > Thirst-O-Matic > Rename entity IDs**) or find/replace `thirst_o_matic` with `tree_watering` in the file.
+
+HA may also put the area in front of newer entities (`sensor.living_room_thirst_o_matic_*`). Rename those to `thirst_o_matic_*`.
+
+#### Phone alerts
+
+`homeassistant/packages/tree_alerts.yaml` alerts you when something needs attention. Each alert shows in HA's own notifications (the bell in the sidebar), even without a phone, and is also sent to your phone.
+
+| Alert | When |
+|---|---|
+| Locked out | Any lockout. The message gives the reason. |
+| Leak | The leak probe is wet or unplugged. This also locks out, so you get both alerts. |
+| Bucket empty | Empty for 1 min |
+| Bucket low | Less than a day left, for 5 min |
+| Offline | No contact for 10 min |
+
+1. Enable packages in HA if you haven't yet (step 1 in the [voice guide](voice/README.md#home-assistant)).
+2. Copy the file to `<config>/packages/` and restart HA.
+3. For phone alerts, install the Home Assistant app on the phone and sign in.
+4. Test it: run `script.tree_alert` from **Developer tools > Actions**.
+
+- **More than one phone:** phone alerts go to `notify.notify`, which may reach only one of them. To choose, change that action in `script.tree_alert` to `notify.mobile_app_<your_phone>`.
+- **Entity IDs:** same `thirst_o_matic` prefix rule as the dashboard.
 
 ### 6. Tree setup
 
@@ -347,8 +442,22 @@ Last year's pump gets checked before it goes near the tree.
 
 1. **Keep it submerged.** Never run it dry.
 2. **Power it from 5 V:** the red/black wires of a cut USB cable, or the 5V pin on the Uno R4.
-3. **Flow rate:** time how long it takes to fill a measuring cup. mL ÷ seconds = **Pump flow rate** (mL/s) in HA.
+3. **Flow rate:** time how long it takes to fill a measuring cup. mL ÷ seconds = mL/s. This is a rough check. Set the real value with the steps below.
 4. **Lift:** confirm it pushes water up to bucket-rim height (~40 cm).
+
+#### Calibrate the flow rate
+
+Every water number depends on **Pump flow rate**, so do this once the pump and tube are in place. The bucket needs water in it.
+
+1. Hold the outlet end of the tube over a measuring jug.
+2. On the touchscreen, open **Settings > Calibrate pump**.
+3. Tap **Run pump (3 s)** 2 or 3 times. The pump rests between runs (**Settle time**, 30 s by default), so a tap during the rest starts the next run when the rest ends.
+4. Use **-** and **+** to set how many mL are in the jug.
+5. Tap **Save**. The new rate shows on the Settings tab and in HA.
+
+- **Auto watering waits** while the calibration box is open. The box closes by itself after 5 minutes without input.
+- **The runs are real pump runs.** They count towards the hourly and daily pump caps, and the water is added to today's and the season's totals.
+- You can also type a value into **Pump flow rate** in HA.
 
 #### Siphon breaks (required)
 
@@ -371,7 +480,7 @@ This also keeps the controller in charge. The safety caps, lockouts, bucket gaug
 
 #### Start the season
 
-Fill the stand by hand, then press **New tree (start season)** in HA. See [Tree drinking history](#tree-drinking-history).
+Fill the stand by hand, then press **New tree (start season)** in HA or long-press **Hold: new tree** on the touchscreen's Settings tab. See [Tree drinking history](#tree-drinking-history).
 
 ## Firmware settings
 
@@ -387,6 +496,8 @@ Set these substitutions at the top of `esphome/tree-watering.yaml`.
 | `pin_leak` | `GPIO7` | Leak probe (LK1) input |
 | `leak_installed` | `"true"` | `"false"` to run without the leak probe, e.g. on the bench: `esphome -s leak_installed false run esphome/tree-watering.yaml` |
 | `leak_wet_v` / `leak_dry_v` | `"1.6"` / `"2.0"` | Defaults are a guess. Read **Leak sensor** in HA with the probe dry, then with its tip in a cup of water. Set wet just above the wet reading and dry just below the dry reading. Water reads lower. |
+| `backlight_dimming` | `"no"` | `"no"` = backlight fully on or off, Brightness slider hidden. `"yes"` = PWM dimming. Needs the extra display wiring first (see [Display and panel](#display-and-panel)). |
+| `tft_data_rate` | `20MHz` | Display SPI clock. See [Display wiring tests](#display-wiring-tests). |
 | `pin_vmon` | `GPIO1` | 5 V rail monitor input (R8/R9 divider) |
 | `vmon_installed` | `"true"` | `"false"` if the R8/R9 divider isn't fitted. The sim wrapper sets `"false"`. |
 | `vmon_warn_v` | `"4.6"` | Logs an event if the 5 V rail dips below this at pump start |
@@ -398,16 +509,20 @@ The ESPHome `friendly_name` is **Thirst-O-Matic**, so HA prefixes entity names w
 | Type | Entities |
 |---|---|
 | Binary sensors | Pump running, Stand water, Reservoir empty, Locked out, Leak (moisture) |
-| Text sensors | State, Lockout reason, Event, Reset reason |
-| Sensors | Bucket level (%), Bucket remaining (L), Runs today, Water delivered today (mL), Water delivered total (L), Tree drank yesterday (mL), Tree drank this season (L), Tree daily average (L/d), Tree day, Last run duration, Last watered, Wi-Fi signal, Uptime |
+| Text sensors | State, Status (one sentence: what it's doing, or why it isn't pumping), Lockout reason, Event, Reset reason |
+| Sensors | Bucket level (%), Bucket remaining (L), Bucket days left (d), Runs today, Water delivered today (mL), Water delivered total (L), Tree drank yesterday (mL), Tree drank this season (L), Tree daily average (L/d), Tree day, Last run duration, Last watered, Wi-Fi signal, Uptime |
 | Diagnostic sensors | Bucket sensor (V), Leak sensor (V), Runs without progress, 5V rail (V), 5V min at pump start (V), 5V rail noise (V), Bucket sensor noise (V), Leak sensor noise (V), Stand sensor flips, Bucket sensor flips, Wi-Fi reconnects, Free memory, Loop time. See [Noise and power health](#noise-and-power-health). |
-| Light | Display backlight (dimmable) |
+| Light | Display backlight (on/off unless `backlight_dimming` is `"yes"`) |
 | Switch | Auto watering |
 | Buttons | Clear lockout, Bucket filled, Prime pump (3 s run, ignores the stand sensor), Restart, Safe mode boot |
 | Config button | New tree (start season) |
-| Config numbers | Max pump run, Settle time, Max runs without progress, Hourly pump cap, Daily pump cap, Pump flow rate (mL/s), Bucket usable volume (L, default 15, range 1–25) |
+| Config numbers | Max pump run, Settle time, Max runs without progress, Hourly pump cap, Daily pump cap, Pump flow rate (mL/s), Bucket usable volume (L, default 15, range 1–25), Screen sleep (min, default 5, range 0–60, 0 = never) |
 
-Water volumes and the bucket gauge are estimates: pump run time × **Pump flow rate** (default 20 mL/s). Time a real fill and set the flow rate for better numbers.
+Water volumes and the bucket gauge are estimates: pump run time × **Pump flow rate** (default 20 mL/s). [Calibrate the flow rate](#calibrate-the-flow-rate) for better numbers.
+
+**Bucket days left** is the water remaining ÷ the average of up to the last 7 finished days. It's unknown until there's one finished day with watering.
+
+**Upgrading from earlier firmware:** **Water delivered today** and **Water delivered total** restart at 0 once, because they are now stored in mL instead of pump time. The season total and 30-day history are kept.
 
 A ready-made dashboard is in [`docs/home-assistant/dashboard.yaml`](docs/home-assistant/dashboard.yaml). See [Home Assistant dashboard](#5-home-assistant-dashboard).
 
@@ -420,14 +535,16 @@ The **Event** text sensor posts one plain sentence each time something happens. 
 | `Boot: power on` | Startup. Other causes: `restart`, `crash`, `watchdog`, `brownout (power dipped)`, `other`. |
 | `Lockout restored after reboot: <reason>` | Booted while still locked out |
 | `Pump on (stand low)` / `Pump on (prime)` | Pump starts |
-| `Pump off after 4.2 s (stand full)` | Pump stops. Other reasons: `time limit`, `runtime cap`, `bucket empty`, `lockout`. |
+| `Pump off after 4.2 s (stand full)` | Pump stops. Other reasons: `time limit`, `runtime cap`, `bucket empty`, `lockout`, `auto watering off`, `firmware update` (only seen if the upload fails, since a finished upload reboots the device first). |
 | `LOCKOUT: <reason>` / `Lockout cleared` | Lockout set or cleared |
 | `Stand full` / `Stand low` | Stand sensor changes |
 | `Bucket empty` / `Bucket has water` / `Bucket refilled` | Bucket sensor and gauge |
 | `Bucket size learned: 14.2 L usable` | Gauge self-calibration |
 | `Catching up after refill: bucket was empty X.X h, up to N runs allowed` | Bucket refilled after running empty. See [Safety behaviour](#safety-behaviour). |
+| `Catch-up paused: hourly pump cap reached, continues next hour` | A refill catch-up used up the hourly cap |
 | `Leak probe wet` / `Leak probe dry` | Leak probe changes |
 | `Auto watering on` / `Auto watering off` | Auto watering switch |
+| `Bucket marked full` / `New tree: season started` / `Pump flow rate calibrated` | Someone used that control |
 | `5V rail dipped to 4.52 V at pump start` | The logic rail sagged below `vmon_warn_v` when the pump started. See [Noise and power health](#noise-and-power-health). |
 
 Where to see them:
@@ -493,7 +610,7 @@ esphome run tree-watering-sim.yaml --device 192.168.212.102
 
 **Always flash `tree-watering.yaml` again before installing at the tree.** The sim build never turns the relay on.
 
-**Switching builds resets saved data.** Both builds share the same saved values. So on the first boot after a switch (either direction), the device clears usage stats (today/lifetime pump time, daily history, season water and start), any saved lockout, and the bucket-used estimate. It also sets **Bucket usable volume** back to 15 L and logs a `Switched to ... build` event. This keeps simulated water from sizing the real refill allowance. After flashing the real build, re-enter your bucket volume if it isn't 15 L.
+**Switching builds resets saved data.** Both builds share the same saved values. So on the first boot after a switch (either direction), the device clears usage stats (today/lifetime water, daily history, season water and start), any saved lockout, the safety counters, and the bucket-used estimate. It also sets **Bucket usable volume** back to 15 L and logs a `Switched to ... build` event. This keeps simulated water from sizing the real refill allowance. After flashing the real build, re-enter your bucket volume if it isn't 15 L.
 
 ### HA controls
 
@@ -548,7 +665,7 @@ The host tests (`bash test/run.sh`) also run the same model against the controll
 | Part | Purpose |
 |---|---|
 | `box` | Base: standoffs (S3, relay, main board, buck carrier, amp), GX12 holes on the bottom wall, zip-tie anchors, weep hole, mounting ears. Back engraved "THIRST-O-MATIC v3.2". |
-| `lid` | Display window, LED, posts for the display and lid board. Engraved "THIRST-O-MATIC". 4.0" touchscreen window with a recess for the glass and posts for the module. Module sizes were measured Dec 15, except PCB height, horizontal hole spacing and glass height (still `MEASURE`). |
+| `lid` | Display window, LED, posts for the display and lid board. Engraved "THIRST-O-MATIC". 4.0" touchscreen window with a recess for the glass and posts for the module. Module sizes were measured Dec 15 and 16. |
 | `gasket` | Optional lid seal (TPU) |
 | `speaker_box` | Sealed box for the Dayton driver, GX12 socket in the back |
 | `speaker_baffle` | Front panel the driver screws into |
@@ -571,6 +688,9 @@ Previews:
 | Path | Contents |
 |---|---|
 | `esphome/tree-watering.yaml` | ESPHome config: pins, entities, display, control loop |
+| `esphome/ui.yaml` | Touchscreen layout and refresh |
+| `esphome/tree_ui.h` | Text and number helpers for the touchscreen and the **Status** entity (plain C++, shared with the tests) |
+| `esphome/ui-preview.yaml` | Draws the touchscreen UI on a computer and saves images |
 | `esphome/tree-watering-sim.yaml` | Simulation mode wrapper: fake sensors from a model, relay off, Sim controls in HA |
 | `esphome/tree_watering.h` | Safety controller and bucket gauge (plain C++, shared with the tests) |
 | `esphome/secrets.yaml.example` | Template for `secrets.yaml` (git-ignored) |
@@ -579,6 +699,8 @@ Previews:
 | `docs/parts.md` | Bill of materials, measurements, build tips |
 | `docs/diagrams/` | Diagram generator and SVG output |
 | `docs/home-assistant/dashboard.yaml` | HA dashboard (built-in cards) |
+| `homeassistant/packages/tree_alerts.yaml` | HA package: alerts in HA and on your phone |
+| `homeassistant/packages/tree_voice.yaml` | HA package: talking tree |
 | `docs/marketing/` | Just-for-fun Thirst-O-Matic ad and screen UI mockup |
 | `legacy/arduino/` | Last year's Arduino UNO sketch and its tests |
 | `legacy/v1-2025.md` | Last year's (2025) solar build: wiring, power, open issues |

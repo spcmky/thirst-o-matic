@@ -1,8 +1,11 @@
+#include <array>
+#include <cstring>
 // Host-side tests for esphome/tree_watering.h. Run: ./test/run.sh
 #include <cstdio>
 #include <functional>
 
 #include "../esphome/tree_watering.h"
+#include "../esphome/tree_ui.h"
 
 using namespace tree;
 
@@ -402,6 +405,184 @@ int main() {
     s.run(30 * 60000UL);
     CHECK(s.c.fault() == Fault::NoProgress, "flicker: bucket sensor flicker still ends in no-progress lockout");
     CHECK(s.c.runs_completed == s.c.cfg.max_no_progress, "flicker: stops after the normal 4 runs, not the hourly cap");
+  }
+
+  // 16. Reboots must not hand back pump time. A leaky stand (S1 keeps reading full,
+  //     then dry) whose leak misses the floor probe is only stopped by the daily cap.
+  {
+    Controller c;
+    float stand = 900;
+    bool wet = true;
+    uint32_t boot = 0, pumped = 0;
+    c.begin(0);
+    for (uint32_t t = 0; t < 24 * 3600000UL; t += 50) {
+      if (t - boot >= 900000UL) {  // Reboots every 15 min, even mid-run
+        const SavedCounters saved = c.snapshot(t);
+        const Fault f = c.fault();
+        c = Controller();
+        c.begin(t);
+        c.restore(saved, t);
+        if (f != Fault::None) c.force_lockout(f, t);
+        boot = t;
+      }
+      if (stand >= 870) wet = true;
+      else if (stand < 800) wet = false;
+      Inputs in;
+      in.stand_water = wet;
+      c.update(t, in);
+      stand -= 1000.0f * 50 / 3600000;  // 1 L/h
+      if (c.pump_on()) {
+        stand += 1;
+        pumped += 50;
+      }
+    }
+    CHECK(c.state() == State::Lockout && c.fault() == Fault::DailyCap, "reboots: daily cap still locks out");
+    CHECK(pumped <= c.cfg.daily_cap_ms + 100, "reboots: pump time within the daily cap");
+  }
+  {
+    // Brownout loop: the board resets 200 ms into every run, stand stuck dry.
+    Controller c;
+    c.begin(0);
+    uint32_t t = 0, runs = 0;
+    for (; t < 3600000UL; t += 50) {
+      c.update(t, dry());
+      if (c.pump_on()) {
+        const SavedCounters saved = c.snapshot(t);  // Written before the relay closes
+        runs++;
+        t += 200;
+        c = Controller();
+        c.begin(t);
+        c.restore(saved, t);
+      }
+    }
+    CHECK(c.fault() == Fault::NoProgress && runs == c.cfg.max_no_progress, "brownout loop: locks out after 4 starts");
+  }
+  {
+    // Ordinary use with a nightly reboot never builds up to a false lockout.
+    Controller c;
+    TreeSim w;
+    uint32_t t = 0;
+    c.begin(t);
+    for (int day = 0; day < 5; day++) {
+      sim_run(c, w, t, 86400000UL);
+      const SavedCounters saved = c.snapshot(t);
+      c = Controller();
+      c.begin(t);
+      c.restore(saved, t);
+    }
+    CHECK(c.state() != State::Lockout && c.no_progress_runs <= 1, "reboots: normal days stay unlocked");
+  }
+
+  // 17. Long catch-up: more than an hour's cap. Pauses, finishes next hour, no lockout.
+  auto catch_up = [](float short_ml, uint32_t &pumped, float &left) {
+    Controller c;
+    uint32_t t = 0;
+    float stand = -short_ml;
+    c.begin(t);
+    Inputs in = dry();
+    in.reservoir_water = false;
+    for (; t < 10 * 3600000UL; t += 50) c.update(t, in);
+    in.reservoir_water = true;
+    uint32_t hour_max = 0;
+    for (const uint32_t end = t + 3 * 3600000UL; t < end; t += 50) {
+      in.stand_water = stand >= 0;
+      c.update(t, in);
+      if (c.pump_on()) {
+        stand += 1;
+        pumped += 50;
+      }
+      if (c.hour_runtime_ms > hour_max) hour_max = c.hour_runtime_ms;
+    }
+    left = stand < 0 ? -stand : 0;
+    CHECK(hour_max <= c.cfg.hourly_cap_ms + 100, "catch-up: hourly cap still respected");
+    return c.fault();
+  };
+  {
+    uint32_t pumped = 0;
+    float left = 0;
+    CHECK(catch_up(1300, pumped, left) == Fault::None && left == 0, "catch-up: 1.3 L short recovers without lockout");
+    pumped = 0;
+    CHECK(catch_up(100000, pumped, left) == Fault::NoProgress, "catch-up: never fills -> no-progress lockout");
+    CHECK(pumped * 20 / 1000 <= 1500 + 20, "catch-up: total still bounded by recovery_cap_ml (1.5 L)");
+  }
+
+  // 18. Auto watering off stops a run in progress; stop_run() (firmware upload) does too.
+  {
+    Sim s;
+    s.world = [](Sim &x) {
+      Inputs in = dry();
+      in.auto_enabled = x.now < 4000;
+      return in;
+    };
+    s.start();
+    s.run(4000);
+    CHECK(s.c.pump_on(), "auto off: pump was running");
+    s.run(100);
+    CHECK(!s.c.pump_on() && s.c.last_stop == StopReason::AutoOff, "auto off: stops the run at once");
+    s.c.request_prime();
+    s.run(31000);
+    CHECK(s.c.pump_on() && s.c.run_is_prime(), "auto off: prime still works");
+    s.c.stop_run(StopReason::Update, s.now);
+    CHECK(!s.c.pump_on() && s.c.state() == State::Settling && s.c.last_stop == StopReason::Update,
+          "firmware upload: pump off before the loop blocks");
+  }
+
+  // 19. The simulated sensor has hysteresis, so slow sim speeds don't false-lock.
+  {
+    Controller c;
+    TreeSim w;
+    c.begin(0);
+    for (uint32_t t = 0; t < 86400000UL; t += 50) {
+      c.update(t, w.inputs(true));
+      w.step(t, 50, c.pump_on(), 20.0f);
+    }
+    CHECK(c.state() != State::Lockout && c.runs_completed > 5, "sim: 1x speed, 1 day, no false lockout");
+  }
+
+  // 20. Screen helpers.
+  {
+    std::array<uint32_t, 30> daily{};
+    CHECK(std::isnan(bucket_days_left(10000, daily)), "days left: unknown without history");
+    daily[0] = 1000;
+    CHECK(bucket_days_left(10000, daily) == 10, "days left: one day of history");
+    daily[2] = 2000;  // A dry day in between still counts as a day
+    CHECK(bucket_days_left(10000, daily) == 10, "days left: averages over finished days");
+    daily.fill(0);
+    daily[20] = 500;
+    CHECK(std::isnan(bucket_days_left(10000, daily)), "days left: ignores old history");
+    CHECK(calibrated_flow(180, 9000) == 20, "calibrate: 180 mL in 9 s = 20 mL/s");
+    CHECK(std::isnan(calibrated_flow(0, 9000)) && std::isnan(calibrated_flow(100, 0)) && std::isnan(calibrated_flow(9000, 3000)),
+          "calibrate: rejects missing or implausible readings");
+    CHECK(next_sleep_min(5, 1) == 10 && next_sleep_min(5, -1) == 2 && next_sleep_min(60, 1) == 0 && next_sleep_min(0, 1) == 0 &&
+              next_sleep_min(0, -1) == 60 && next_sleep_min(1, -1) == 1 && next_sleep_min(7, 1) == 30,
+          "screen sleep: steps through the choices");
+    EventLog log;
+    for (int i = 0; i < 20; i++) log.add(i, "x");
+    CHECK(log.entries.size() == EventLog::KEEP && log.entries.front().when == 19, "events: newest first, bounded");
+  }
+  {
+    Sim s;
+    bool bucket = true, stand = true;
+    s.world = [&](Sim &) {
+      Inputs in = dry();
+      in.stand_water = stand;
+      in.reservoir_water = bucket;
+      return in;
+    };
+    s.start();
+    s.run(2000);
+    auto says = [&](const char *want, bool auto_on = true) { return strstr(status_line(s.c, auto_on), want) != nullptr; };
+    CHECK(says("All good"), "status: all good");
+    CHECK(says("off", false), "status: auto off");
+    stand = false;
+    s.run(4000);
+    CHECK(says("Watering"), "status: watering");
+    bucket = false;
+    s.run(4000);
+    CHECK(says("empty"), "status: bucket empty");
+    bucket = true;
+    s.run(300000);
+    CHECK(s.c.state() == State::Lockout && !strcmp(status_line(s.c, true), fault_text(s.c.fault())), "status: lockout reason");
   }
 
   printf(g_fail ? "\n%d FAILED\n" : "\nALL PASSED\n", g_fail);

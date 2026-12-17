@@ -32,7 +32,7 @@ enum class Fault : uint8_t {
 };
 
 // Why the last pump run ended (for the event log).
-enum class StopReason : uint8_t { None = 0, Full, TimeLimit, RuntimeCap, BucketEmpty, Lockout };
+enum class StopReason : uint8_t { None = 0, Full, TimeLimit, RuntimeCap, BucketEmpty, Lockout, AutoOff, Update };
 
 inline const char *stop_reason_text(StopReason r) {
   switch (r) {
@@ -41,6 +41,8 @@ inline const char *stop_reason_text(StopReason r) {
     case StopReason::RuntimeCap:  return "runtime cap";
     case StopReason::BucketEmpty: return "bucket empty";
     case StopReason::Lockout:     return "lockout";
+    case StopReason::AutoOff:     return "auto watering off";
+    case StopReason::Update:      return "firmware update";
     default:                      return "-";
   }
 }
@@ -94,6 +96,24 @@ struct Inputs {
   bool reservoir_water = true;
   bool leak = false;
   bool auto_enabled = true;
+};
+
+// Safety counters that must outlive a reboot. Without them, a device that keeps
+// rebooting (brownouts, crashes) would start every boot with fresh pump caps.
+struct SavedCounters {
+  uint32_t hour_runtime_ms = 0;
+  uint32_t day_runtime_ms = 0;
+  uint32_t hour_elapsed_ms = 0;  // How far into the cap windows we were, in
+  uint32_t day_elapsed_ms = 0;   // SAVE_STEP_MS steps (rounded down: errs towards longer windows)
+  uint8_t no_progress_runs = 0;
+  uint8_t recovery_limit = 0;    // 0 = no refill catch-up in progress
+
+  bool operator==(const SavedCounters &o) const {
+    return hour_runtime_ms == o.hour_runtime_ms && day_runtime_ms == o.day_runtime_ms &&
+           hour_elapsed_ms == o.hour_elapsed_ms && day_elapsed_ms == o.day_elapsed_ms &&
+           no_progress_runs == o.no_progress_runs && recovery_limit == o.recovery_limit;
+  }
+  bool operator!=(const SavedCounters &o) const { return !(*this == o); }
 };
 
 class Debounced {
@@ -168,7 +188,20 @@ class Controller {
           prime_requested_ = false;  // Nothing safe to do; wait.
           break;
         }
-        if (hour_runtime_ms >= cfg.hourly_cap_ms) return lockout(Fault::HourlyCap, now);
+        // Normally already caught after the settle; this covers counts restored after a reboot.
+        if (!prime_requested_ && no_progress_runs >= run_limit()) {
+          recovering_ = false;
+          return lockout(Fault::NoProgress, now);
+        }
+        if (hour_runtime_ms >= cfg.hourly_cap_ms) {
+          // A long refill catch-up can need more than one hour's allowance. Wait for the
+          // next window; the run limit (recovery_cap_ml) still bounds the total.
+          if (recovering_ && day_runtime_ms < cfg.daily_cap_ms) {
+            prime_requested_ = false;
+            break;
+          }
+          return lockout(Fault::HourlyCap, now);
+        }
         if (day_runtime_ms >= cfg.daily_cap_ms) return lockout(Fault::DailyCap, now);
         run_is_prime_ = prime_requested_;
         prime_requested_ = false;
@@ -183,10 +216,12 @@ class Controller {
         uint32_t limit = run_is_prime_ ? cfg.prime_ms : cfg.max_run_ms;
         bool full = !run_is_prime_ && in.stand_water;  // React to "full" without debounce
         bool cap = hour_runtime_ms + ran >= cfg.hourly_cap_ms || day_runtime_ms + ran >= cfg.daily_cap_ms;
-        if (full || cap || ran >= limit || !reservoir_.stable()) {
+        bool auto_off = !run_is_prime_ && !in.auto_enabled;
+        if (full || cap || auto_off || ran >= limit || !reservoir_.stable()) {
           last_stop = full ? StopReason::Full
                       : !reservoir_.stable() ? StopReason::BucketEmpty
                       : cap ? StopReason::RuntimeCap
+                      : auto_off ? StopReason::AutoOff
                       : StopReason::TimeLimit;
           stop_pump(now);
           enter(State::Settling, now);
@@ -200,7 +235,7 @@ class Controller {
           if (stand_.stable()) {
             no_progress_runs = 0;
             recovering_ = false;
-          } else if (++no_progress_runs >= (recovering_ ? recovery_limit_ : cfg.max_no_progress)) {
+          } else if (++no_progress_runs >= run_limit()) {
             recovering_ = false;
             return lockout(Fault::NoProgress, now);
           }
@@ -216,6 +251,41 @@ class Controller {
 
   void request_prime() {
     if (state_ != State::Lockout) prime_requested_ = true;
+  }
+
+  // Ends a run early from outside the control loop, e.g. before a firmware upload
+  // blocks it. The run still counts towards the caps and the no-progress limit.
+  void stop_run(StopReason why, uint32_t now) {
+    if (state_ != State::Pumping) return;
+    last_stop = why;
+    stop_pump(now);
+    enter(State::Settling, now);
+  }
+
+  // Counters to save. A run in progress is charged in full up front, and a run still
+  // settling counts as "no progress", so a reboot can never hand back pump time.
+  SavedCounters snapshot(uint32_t now) const {
+    SavedCounters s;
+    const uint32_t charge = pump_ ? (run_is_prime_ ? cfg.prime_ms : cfg.max_run_ms) : 0;
+    s.hour_runtime_ms = hour_runtime_ms + charge;
+    s.day_runtime_ms = day_runtime_ms + charge;
+    s.hour_elapsed_ms = (now - hour_start_) / SAVE_STEP_MS * SAVE_STEP_MS;
+    s.day_elapsed_ms = (now - day_start_) / SAVE_STEP_MS * SAVE_STEP_MS;
+    const bool undecided = !run_is_prime_ && (state_ == State::Pumping || state_ == State::Settling);
+    s.no_progress_runs = no_progress_runs + (undecided ? 1 : 0);
+    s.recovery_limit = recovering_ ? recovery_limit_ : 0;
+    return s;
+  }
+
+  // Call once after begin(). Time spent powered off is unknown and counts as zero.
+  void restore(const SavedCounters &s, uint32_t now) {
+    hour_runtime_ms = s.hour_runtime_ms;
+    day_runtime_ms = s.day_runtime_ms;
+    hour_start_ = now - s.hour_elapsed_ms;  // A window already over is cleared by the next update()
+    day_start_ = now - s.day_elapsed_ms;
+    no_progress_runs = s.no_progress_runs;
+    recovery_limit_ = s.recovery_limit;
+    recovering_ = s.recovery_limit > 0;
   }
 
   // Clears the lockout and runtime counters. If the fault condition is still
@@ -242,7 +312,13 @@ class Controller {
   bool leak() const { return leak_.stable(); }
   bool run_is_prime() const { return run_is_prime_; }
   bool recovering() const { return recovering_; }
+  // Refill catch-up is waiting for the next hourly window.
+  bool catch_up_paused() const {
+    return recovering_ && state_ == State::Idle && !stand_.stable() && hour_runtime_ms >= cfg.hourly_cap_ms;
+  }
   uint8_t recovery_limit() const { return recovery_limit_; }
+  // Runs without progress allowed right now (higher while catching up after a refill).
+  uint8_t run_limit() const { return recovering_ ? recovery_limit_ : cfg.max_no_progress; }
   uint32_t empty_ms = 0;  // How long the bucket was empty before the last refill
 
   // Runs allowed to catch up after the bucket was empty for empty_ms.
@@ -271,6 +347,7 @@ class Controller {
  private:
   static constexpr uint32_t HOUR_MS = 3600000UL;
   static constexpr uint32_t DAY_MS = 86400000UL;
+  static constexpr uint32_t SAVE_STEP_MS = 60000UL;  // Window position is saved in 1 min steps (flash wear)
 
   void enter(State s, uint32_t now) {
     state_ = s;
@@ -409,7 +486,8 @@ struct TreeSim {
   // World
   float stand_ml = 900;          // Water in the stand bowl
   float stand_max_ml = 1500;     // Bowl overflows above this
-  float sensor_line_ml = 800;    // S1 reads "water" at or above this level
+  float sensor_line_ml = 800;    // S1 goes dry below this level...
+  float sensor_hyst_ml = 20;     // ...and wet again this far above it
   float bucket_ml = 15000;
   float bucket_max_ml = 15000;
   float bucket_sensor_ml = 400;  // S2 reads "empty" below this
@@ -439,11 +517,13 @@ struct TreeSim {
       spilled_ml += stand_ml - stand_max_ml;
       stand_ml = stand_max_ml;
     }
+    if (stand_ml >= sensor_line_ml + sensor_hyst_ml) stand_wet_ = true;
+    else if (stand_ml < sensor_line_ml) stand_wet_ = false;
   }
 
   Inputs inputs(bool auto_enabled) const {
     Inputs in;
-    in.stand_water = !stand_stuck_dry && stand_ml >= sensor_line_ml;
+    in.stand_water = !stand_stuck_dry && stand_wet_;
     in.reservoir_water = bucket_ml >= bucket_sensor_ml;
     in.leak = leak;
     in.auto_enabled = auto_enabled;
@@ -451,6 +531,9 @@ struct TreeSim {
   }
 
   void refill_bucket() { bucket_ml = bucket_max_ml; }
+
+ private:
+  bool stand_wet_ = true;
 };
 
 // Single instances used by the ESPHome lambdas.

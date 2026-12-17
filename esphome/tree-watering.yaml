@@ -18,7 +18,7 @@ substitutions:
   pin_leak: GPIO7           # J5 leak probe (kit soil probe on 3V3, R5 100k to GND, ADC1_CH6)
   pin_led: GPIO15           # Panel status LED (220R)
   # GPIO16 is free: the lid has no physical button (the touchscreen does it all; reset = the S3's RST button)
-  # 4.0" ST7796S TFT (SPI, on the S3's native FSPI pins for 80 MHz)
+  # 4.0" ST7796S TFT (SPI, on the S3's native FSPI pins)
   pin_tft_rst: GPIO8        # LCD_RST
   pin_tft_dc: GPIO9         # LCD_RS (data/command)
   pin_tft_cs: GPIO10        # LCD_CS
@@ -33,6 +33,15 @@ substitutions:
   pin_i2s_bclk: GPIO38      # BCLK
   pin_i2s_lrclk: GPIO39     # LRC
   pin_i2s_dout: GPIO40      # DIN
+
+  # "no" = the backlight is only ever fully on or off, and the Brightness slider is hidden.
+  # PWM dimming disturbs the display's ground over plain jumpers: redraws come out garbled, or the
+  # panel goes white until a reboot. Set to "yes" once the display has 100-470 uF + 0.1 uF
+  # across its VCC/GND header pins and a second ground wire.
+  backlight_dimming: "no"
+
+  # Display SPI clock. 40/80 MHz corrupt over ~20 cm Dupont leads and the panel fades to white.
+  tft_data_rate: 20MHz
 
   # Relay polarity. AEDIKO module with its jumper on H = active high ("false").
   # Last year's blue Songle kit relay is active low -- use "true" if you swap it in.
@@ -81,6 +90,9 @@ substitutions:
   leak_wet_v: "1.6"
   leak_dry_v: "2.0"
 
+packages:
+  ui: !include ui.yaml        # Touchscreen layout and refresh
+
 esphome:
   name: ${name}
   friendly_name: ${friendly_name}
@@ -114,16 +126,25 @@ debug:
   update_interval: 60s
 
 api:
+  # Never reboot just because HA or Wi-Fi is down (the default is after 15 min):
+  # the device waters on its own, and a reboot restarts the bucket-empty timer.
+  reboot_timeout: 0s
   encryption:
     key: !secret api_encryption_key
 
 ota:
   - platform: esphome
     encryption: {}
+    on_begin:
+      # The upload blocks the control loop (run limit, leak check): stop the pump first.
+      then:
+        - lambda: tree::g_ctl.stop_run(tree::StopReason::Update, tree::g_now);
+        - output.turn_off: pump_out
 
 wifi:
   ssid: !secret wifi_ssid
   password: !secret wifi_password
+  reboot_timeout: 0s
   on_connect:
     - lambda: |-
         id(wifi_connects) += 1;
@@ -151,16 +172,13 @@ time:
               // Roll today's water into the 30-day history (index 0 = yesterday).
               auto &h = id(daily_ml);
               for (int i = h.size() - 1; i > 0; i--) h[i] = h[i - 1];
-              h[0] = (uint32_t) (id(pump_ms_today) / 1000.0f * id(flow_ml_s).state);
+              h[0] = (uint32_t) id(water_ml_today);
               id(runs_today) = 0;
-              id(pump_ms_today) = 0;
+              id(water_ml_today) = 0;
               id(publish_season).execute();
 
 # ---------------------------------------------------------------- State
 globals:
-  - id: alert_active          # Lockout / refill banner showing (keeps the screen bright)
-    type: bool
-    initial_value: "false"
   - id: wifi_connects           # Connections since boot (1 = never dropped)
     type: int
     initial_value: "0"
@@ -179,14 +197,22 @@ globals:
     type: uint32_t
     restore_value: true
     initial_value: "0"
-  - id: pump_ms_today
+  # Water is added up in mL as it is pumped, so changing the flow rate never rescales past totals.
+  - id: water_ml_today
+    type: float
+    restore_value: true
+    initial_value: "0"
+  - id: water_ml_lifetime
+    type: float
+    restore_value: true
+    initial_value: "0"
+  - id: last_watered_ts       # Unix time of the last finished run
     type: uint32_t
     restore_value: true
     initial_value: "0"
-  - id: pump_ms_lifetime
-    type: uint32_t
-    restore_value: true
-    initial_value: "0"
+  - id: voice_volume          # Mirrors the media player for the Settings slider
+    type: float
+    initial_value: "0.6"
   - id: daily_ml              # Water per day, [0] = yesterday ... [29] = 30 days ago
     type: std::array<uint32_t, 30>
     restore_value: true
@@ -218,6 +244,9 @@ output:
     id: lcd_bl_out
     pin: ${pin_tft_bl}
     frequency: 1000Hz
+    # Without dimming, any brightness above 0 is fully on: no PWM at all, not even in fades.
+    min_power: "${'0%' if backlight_dimming == 'yes' else '100%'}"
+    zero_means_zero: true
   - platform: gpio
     id: led_out
     pin: ${pin_led}
@@ -228,7 +257,7 @@ light:
     name: Display backlight
     icon: mdi:monitor
     output: lcd_bl_out
-    restore_mode: RESTORE_DEFAULT_ON
+    restore_mode: RESTORE_AND_ON   # Brightness is remembered; a reboot during screen sleep still boots lit
     default_transition_length: 300ms
 
 binary_sensor:
@@ -300,6 +329,11 @@ text_sensor:
     id: fault_text
     name: Lockout reason
     icon: mdi:alert-octagon
+    update_interval: never
+  - platform: template
+    id: status_text
+    name: Status
+    icon: mdi:message-text-outline
     update_interval: never
   # Event log: one plain sentence per event. HA's Logbook keeps the timeline
   # (with timestamps) for diagnostics; the device log shows it as [event].
@@ -507,6 +541,14 @@ sensor:
     state_class: measurement
     accuracy_decimals: 1
     update_interval: never
+  - platform: template
+    id: bucket_days           # Bucket remaining / average use over the last finished days
+    name: Bucket days left
+    icon: mdi:calendar-clock
+    unit_of_measurement: d
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: never
   - platform: wifi_signal
     id: wifi_rssi
     name: Wi-Fi signal
@@ -558,6 +600,14 @@ media_player:
 
 # ---------------------------------------------------------------- Tree drinking history
 script:
+  - id: set_voice_volume
+    parameters:
+      volume: float
+    then:
+      - media_player.volume_set:
+          id: voice
+          volume: !lambda return volume;
+      - lambda: id(voice_volume) = volume;   // Now, so the slider doesn't jump back to the old value
   - id: publish_season
     then:
       - lambda: |-
@@ -571,6 +621,7 @@ script:
           id(season_water).publish_state(id(season_ml) / 1000.0f);
           id(season_avg).publish_state(days >= 1 ? id(season_ml) / 1000.0f / days : NAN);
           id(tree_day).publish_state(t.is_valid() ? day_n : NAN);
+          if (id(last_watered_ts)) id(last_watered).publish_state(id(last_watered_ts));
 
 # ---------------------------------------------------------------- Display
 # 4.0" ST7796S 320x480 TFT on SPI + FT6336U capacitive touch on I2C (0x38).
@@ -597,7 +648,7 @@ display:
     cs_pin: ${pin_tft_cs}
     dc_pin: ${pin_tft_dc}
     reset_pin: ${pin_tft_rst}
-    data_rate: 20MHz  # 40/80 MHz corrupt over ~20 cm Dupont leads and the panel fades to white
+    data_rate: ${tft_data_rate}
 
     invert_colors: false
     color_order: bgr
@@ -622,404 +673,9 @@ touchscreen:
             - lvgl.resume:
             - lvgl.widget.redraw:
 
+# Layout and refresh are in ui.yaml (included at the top).
 lvgl:
-  id: ui
-  displays: [tft]
-  rotation: 90            # landscape, 480 x 320
   touchscreens: [touch]
-  buffer_size: 25%
-  bg_color: 0x0B1220
-  text_color: 0xE2E8F0
-  default_font: montserrat_16
-  # Screen sleep: backlight fully off (not PWM-dimmed) after 5 min with no touch, and LVGL paused
-  # so a waking touch is ignored. An alert wakes it and keeps it awake (see the 2 Hz refresh).
-  # Bench note: PWM dimming once bounced the display's ground over jumpers and the panel reset to
-  # white; if a wake shows a white screen, the display needs its VCC/GND bulk cap and second ground.
-  on_idle:
-    timeout: 5min
-    then:
-      - light.turn_off: lcd_backlight
-      - lvgl.pause:
-  style_definitions:
-    - id: card
-      bg_color: 0x111827
-      bg_opa: COVER
-      border_width: 0
-      radius: 14
-      pad_all: 10
-    - id: big_btn
-      bg_color: 0x1D4ED8
-      radius: 12
-      text_font: montserrat_20
-  top_layer:
-    widgets:
-      - obj:
-          id: alert_box
-          hidden: true
-          align: CENTER
-          width: 440
-          height: 250
-          bg_color: 0x7F1D1D
-          border_color: 0xFCA5A5
-          border_width: 3
-          radius: 18
-          widgets:
-            - label:
-                id: alert_title
-                align: TOP_MID
-                y: 6
-                text_font: montserrat_36
-                text_color: 0xFFFFFF
-                text: "LOCKED OUT"
-            - label:
-                id: alert_body
-                align: CENTER
-                width: 400
-                long_mode: WRAP
-                text_align: CENTER
-                text_font: montserrat_20
-                text_color: 0xFEE2E2
-                text: ""
-            - button:
-                id: alert_btn
-                align: BOTTOM_MID
-                width: 260
-                height: 48
-                bg_color: 0xFFFFFF
-                radius: 12
-                widgets:
-                  - label:
-                      id: alert_btn_lbl
-                      align: CENTER
-                      text_color: 0x7F1D1D
-                      text: "Hold to clear"
-                on_long_press:
-                  - if:
-                      condition:
-                        lambda: return tree::g_ctl.state() == tree::State::Lockout;
-                      then:
-                        - button.press: clear_lockout
-                      else:
-                        - button.press: bucket_filled
-  pages:
-    - id: splash_page
-      widgets:
-        - label:
-            align: CENTER
-            y: -20
-            text_font: montserrat_48
-            text_color: 0x60A5FA
-            text: "THIRST-O-MATIC"
-        - label:
-            align: CENTER
-            y: 40
-            text_font: montserrat_20
-            text_color: 0x94A3B8
-            text: "Christmas tree watering  v3.2"
-    - id: main_page
-      widgets:
-        - tabview:
-            id: tabs
-            position: BOTTOM
-            size: 44
-            tabs:
-              - name: Water
-                id: tab_water
-                widgets:
-                  - bar:
-                      id: bucket_bar
-                      x: 4
-                      y: 4
-                      width: 72
-                      height: 236
-                      min_value: 0
-                      max_value: 100
-                      value: 0
-                      bg_color: 0x1E293B
-                      radius: 14
-                      indicator:
-                        bg_color: 0x3B82F6
-                        radius: 14
-                  - label:
-                      id: bucket_pct
-                      x: 96
-                      y: 0
-                      text_font: montserrat_48
-                      text_color: 0x93C5FD
-                      text: "--%"
-                  - label:
-                      x: 98
-                      y: 58
-                      text_color: 0x94A3B8
-                      text: "BUCKET"
-                  - label:
-                      id: bucket_l
-                      x: 98
-                      y: 80
-                      text: "-- L left"
-                  - obj:
-                      id: stand_card
-                      styles: card
-                      x: 270
-                      y: 4
-                      width: 186
-                      height: 110
-                      bg_color: 0x15803D
-                      widgets:
-                        - label:
-                            align: TOP_LEFT
-                            text_color: 0xDCFCE7
-                            text: "TREE STAND"
-                        - label:
-                            id: stand_lbl
-                            align: BOTTOM_LEFT
-                            text_font: montserrat_36
-                            text_color: 0xFFFFFF
-                            text: "--"
-                  - label:
-                      id: state_lbl
-                      x: 270
-                      y: 126
-                      width: 186
-                      text_font: montserrat_20
-                      text: "Starting"
-                  - label:
-                      id: today_lbl
-                      x: 98
-                      y: 170
-                      width: 360
-                      text_color: 0xCBD5E1
-                      text: "Today: --"
-                  - bar:
-                      id: day_bar_0
-                      x: 98
-                      y: 196
-                      width: 28
-                      height: 44
-                      min_value: 0
-                      max_value: 100
-                      value: 0
-                      bg_color: 0x1E293B
-                      radius: 4
-                      indicator:
-                        bg_color: 0x3B82F6
-                        radius: 4
-                  - bar:
-                      id: day_bar_1
-                      x: 136
-                      y: 196
-                      width: 28
-                      height: 44
-                      min_value: 0
-                      max_value: 100
-                      value: 0
-                      bg_color: 0x1E293B
-                      radius: 4
-                      indicator:
-                        bg_color: 0x3B82F6
-                        radius: 4
-                  - bar:
-                      id: day_bar_2
-                      x: 174
-                      y: 196
-                      width: 28
-                      height: 44
-                      min_value: 0
-                      max_value: 100
-                      value: 0
-                      bg_color: 0x1E293B
-                      radius: 4
-                      indicator:
-                        bg_color: 0x3B82F6
-                        radius: 4
-                  - bar:
-                      id: day_bar_3
-                      x: 212
-                      y: 196
-                      width: 28
-                      height: 44
-                      min_value: 0
-                      max_value: 100
-                      value: 0
-                      bg_color: 0x1E293B
-                      radius: 4
-                      indicator:
-                        bg_color: 0x3B82F6
-                        radius: 4
-                  - bar:
-                      id: day_bar_4
-                      x: 250
-                      y: 196
-                      width: 28
-                      height: 44
-                      min_value: 0
-                      max_value: 100
-                      value: 0
-                      bg_color: 0x1E293B
-                      radius: 4
-                      indicator:
-                        bg_color: 0x3B82F6
-                        radius: 4
-                  - bar:
-                      id: day_bar_5
-                      x: 288
-                      y: 196
-                      width: 28
-                      height: 44
-                      min_value: 0
-                      max_value: 100
-                      value: 0
-                      bg_color: 0x1E293B
-                      radius: 4
-                      indicator:
-                        bg_color: 0x3B82F6
-                        radius: 4
-                  - bar:
-                      id: day_bar_6
-                      x: 326
-                      y: 196
-                      width: 28
-                      height: 44
-                      min_value: 0
-                      max_value: 100
-                      value: 0
-                      bg_color: 0x1E293B
-                      radius: 4
-                      indicator:
-                        bg_color: 0x60A5FA
-                        radius: 4
-                  - label:
-                      id: week_lbl
-                      x: 370
-                      y: 200
-                      width: 92
-                      long_mode: WRAP
-                      text_font: montserrat_14
-                      text_color: 0x64748B
-                      text: "last 7 days"
-              - name: Controls
-                id: tab_controls
-                widgets:
-                  - button:
-                      styles: big_btn
-                      x: 6
-                      y: 6
-                      width: 216
-                      height: 64
-                      widgets:
-                        - label:
-                            align: CENTER
-                            text: "Bucket filled"
-                      on_click:
-                        - button.press: bucket_filled
-                  - button:
-                      styles: big_btn
-                      x: 238
-                      y: 6
-                      width: 216
-                      height: 64
-                      bg_color: 0x0E7490
-                      widgets:
-                        - label:
-                            align: CENTER
-                            text: "Prime pump"
-                      on_click:
-                        - button.press: prime_pump
-                  - label:
-                      x: 10
-                      y: 96
-                      text_font: montserrat_20
-                      text: "Auto watering"
-                  - switch:
-                      id: auto_sw
-                      x: 170
-                      y: 90
-                      width: 72
-                      height: 36
-                      state:
-                        checked: true
-                      on_value:
-                        - if:
-                            condition:
-                              lambda: return x;
-                            then:
-                              - switch.turn_on: auto_enabled
-                            else:
-                              - switch.turn_off: auto_enabled
-                  - button:
-                      styles: big_btn
-                      x: 270
-                      y: 84
-                      width: 184
-                      height: 48
-                      bg_color: 0x7F1D1D
-                      widgets:
-                        - label:
-                            align: CENTER
-                            text: "Clear lockout"
-                      on_long_press:
-                        - button.press: clear_lockout
-                  - label:
-                      x: 10
-                      y: 162
-                      text_font: montserrat_20
-                      text: "Brightness"
-                  - slider:
-                      id: bl_slider
-                      x: 150
-                      height: 16
-                      y: 166
-                      width: 260
-                      min_value: 5
-                      max_value: 100
-                      value: 100
-                      on_release:
-                        - light.turn_on:
-                            id: lcd_backlight
-                            brightness: !lambda return x / 100.0f;
-                  - label:
-                      x: 10
-                      y: 214
-                      text_font: montserrat_20
-                      text: "Volume"
-                  - slider:
-                      id: vol_slider
-                      x: 150
-                      height: 16
-                      y: 218
-                      width: 260
-                      min_value: 0
-                      max_value: 100
-                      value: 60       # matches the media player's volume_initial
-                      on_release:
-                        - media_player.volume_set:
-                            id: voice
-                            volume: !lambda return x / 100.0f;
-              - name: Status
-                id: tab_status
-                widgets:
-                  - label:
-                      id: status_lbl
-                      x: 6
-                      y: 4
-                      width: 450
-                      text_font: montserrat_20
-                      text: "--"
-                  - button:
-                      styles: big_btn
-                      x: 6
-                      y: 150
-                      width: 300
-                      height: 56
-                      bg_color: 0x15803D
-                      widgets:
-                        - label:
-                            align: CENTER
-                            text: "\uF028  Say something!"
-                      on_click:
-                        - event.trigger:
-                            id: panel_event
-                            event_type: screen_talk
 
 # ---------------------------------------------------------------- Controls
 switch:
@@ -1054,7 +710,7 @@ button:
           id(season_start) = t.is_valid() ? t.timestamp : 0;
           id(season_ml) = 0;
           id(daily_ml).fill(0);
-          ESP_LOGI("tree", "New tree season started");
+          tree::g_events.post("New tree: season started");
       - script.execute: publish_season
   - platform: template
     id: bucket_filled
@@ -1065,7 +721,7 @@ button:
           tree::g_bucket.filled();
           id(bucket_used_ml) = 0;
           id(bucket_fill_known) = true;
-          ESP_LOGI("tree", "Bucket marked full");
+          tree::g_events.post("Bucket marked full");
   - platform: template
     id: prime_pump
     name: Prime pump
@@ -1073,6 +729,7 @@ button:
     on_press:
       - lambda: tree::g_ctl.request_prime();
   - platform: restart
+    id: restart_device
     name: Restart
   - platform: safe_mode
     name: Safe mode boot
@@ -1151,6 +808,19 @@ number:
     entity_category: config
     mode: box
   - platform: template
+    id: screen_sleep_min
+    name: Screen sleep
+    icon: mdi:monitor-off
+    unit_of_measurement: min    # 0 = never
+    min_value: 0
+    max_value: 60
+    step: 1
+    initial_value: 5
+    optimistic: true
+    restore_value: true
+    entity_category: config
+    mode: box
+  - platform: template
     id: flow_ml_s
     name: Pump flow rate
     unit_of_measurement: mL/s
@@ -1190,13 +860,22 @@ interval:
           auto ev = [](const char *msg) {
             ESP_LOGI("event", "%s", msg);
             if (ev_queue.size() < 20) ev_queue.emplace_back(msg);
+            const auto at = id(ha_time).now();
+            tree::g_events.add(at.is_valid() ? at.timestamp : 0, msg);
           };
+          while (!tree::g_events.posted.empty()) {
+            ev(tree::g_events.posted.front().c_str());
+            tree::g_events.posted.pop_front();
+          }
           if (!ev_queue.empty() && now - ev_sent >= 250) {
             id(event_text).publish_state(ev_queue.front());
             ev_queue.pop_front();
             ev_sent = now;
           }
           char msg[96];
+          // Safety counters, kept in flash so a reboot can't reset the pump caps.
+          static ESPPreferenceObject counters_pref;
+          static tree::SavedCounters counters_saved;
 
           if (!started) {
             started = true;
@@ -1216,16 +895,21 @@ interval:
             ev(msg);
             // Sim and real builds share the same saved values. Switching builds
             // starts clean so simulated water never sizes the real refill allowance.
+            counters_pref = global_preferences->make_preference<tree::SavedCounters>(fnv1_hash("tree_safety_counters"), true);
+            tree::SavedCounters counters;
+            if (!counters_pref.load(&counters)) counters = tree::SavedCounters();
             const int mode = ${simulate} ? 2 : 1;
             if (id(fw_mode) != mode) {
               id(fw_mode) = mode;
               id(saved_fault) = 0;
+              counters = tree::SavedCounters();
               id(runs_today) = 0;
-              id(pump_ms_today) = 0;
-              id(pump_ms_lifetime) = 0;
+              id(water_ml_today) = 0;
+              id(water_ml_lifetime) = 0;
               id(daily_ml).fill(0);
               id(season_ml) = 0;
               id(season_start) = 0;
+              id(last_watered_ts) = 0;
               id(bucket_used_ml) = 0;
               id(bucket_fill_known) = false;
               auto cap = id(bucket_capacity_l).make_call();
@@ -1234,6 +918,7 @@ interval:
               ev(${simulate} ? "Switched to simulation build: usage stats reset"
                              : "Switched to real build: usage stats and bucket size reset");
             }
+            c.restore(counters, tree::g_now);
             if (id(saved_fault) != 0) {
               c.force_lockout(static_cast<tree::Fault>(id(saved_fault)), tree::g_now);
               snprintf(msg, sizeof(msg), "Lockout restored after reboot: %s", tree::fault_text(c.fault()));
@@ -1262,15 +947,23 @@ interval:
 
           tree::Inputs in;
           if (${simulate}) {
-            in = tree::g_sim.inputs(id(auto_enabled).state);
+            in = tree::g_sim.inputs(id(auto_enabled).state && !id(calibrating));
           } else {
             in.stand_water = id(stand_raw).state;
             in.overflow = false;   // No overflow sensor fitted
             in.reservoir_water = ${reservoir_installed} ? id(reservoir_raw).state : true;
             in.leak = ${leak_installed} ? id(leak_raw).state : false;
-            in.auto_enabled = id(auto_enabled).state;
+            in.auto_enabled = id(auto_enabled).state && !id(calibrating);
           }
+          const bool was_pumping = c.pump_on();
           c.update(tree::g_now, in);
+          // Save before the relay closes: if the motor browns out the board, the run is already charged.
+          const tree::SavedCounters counters_now = c.snapshot(tree::g_now);
+          if (counters_now != counters_saved) {
+            counters_saved = counters_now;
+            counters_pref.save(&counters_saved);
+            if (!${simulate} && c.pump_on() && !was_pumping) global_preferences->sync();
+          }
           if (${simulate}) tree::g_sim.step(tree::g_now, sim_dt, c.pump_on(), id(flow_ml_s).state);
 
           // Bucket gauge: seed on the first pass, then watch empty/refill edges.
@@ -1425,6 +1118,12 @@ interval:
             }
           }
 
+          static bool ev_paused = false;
+          if (c.catch_up_paused() != ev_paused) {
+            ev_paused = c.catch_up_paused();
+            if (ev_paused) ev("Catch-up paused: hourly pump cap reached, continues next hour");
+          }
+
           // Persist fault code so lockouts survive reboot.
           int fault = static_cast<int>(c.fault());
           if (fault != id(saved_fault)) id(saved_fault) = fault;
@@ -1459,18 +1158,21 @@ interval:
             seen_runs = c.runs_completed;
             seen_ms = c.pumped_ms_total;
             id(runs_today) += 1;
-            id(pump_ms_today) += ms;
-            id(pump_ms_lifetime) += ms;
-            const float flow = id(flow_ml_s).state;
-            bucket.pumped(ms / 1000.0f * flow);
-            id(season_ml) += ms / 1000.0f * flow;
+            const float ml = ms / 1000.0f * id(flow_ml_s).state;
+            id(water_ml_today) += ml;
+            id(water_ml_lifetime) += ml;
+            bucket.pumped(ml);
+            id(season_ml) += ml;
             id(season_water).publish_state(id(season_ml) / 1000.0f);
             id(runs_today_s).publish_state(id(runs_today));
-            id(water_today).publish_state(id(pump_ms_today) / 1000.0f * flow);
-            id(water_total).publish_state(id(pump_ms_lifetime) / 1000.0f * flow / 1000.0f);
+            id(water_today).publish_state(id(water_ml_today));
+            id(water_total).publish_state(id(water_ml_lifetime) / 1000.0f);
             id(last_run_s).publish_state(c.last_run_ms / 1000.0f);
             auto t = id(ha_time).now();
-            if (t.is_valid()) id(last_watered).publish_state(t.timestamp);
+            if (t.is_valid()) {
+              id(last_watered_ts) = t.timestamp;
+              id(last_watered).publish_state(t.timestamp);
+            }
           }
 
           // Panel LED, readable across the room while the screen sleeps: steady = on and OK,
@@ -1483,121 +1185,24 @@ interval:
           if (led) id(led_out).turn_on(); else id(led_out).turn_off();
 
 
-  # Touchscreen refresh (2 Hz). Splash for 4 s, then the tabbed UI.
-  - interval: 500ms
+  # Derived values for the screen and HA, sent only when they change.
+  - interval: 1s
     then:
       - lambda: |-
-          static bool on_main = false;
-          if (!on_main) {
-            if (millis() < 4000) return;
-            on_main = true;
-            id(ui)->show_page(id(main_page)->index, LV_SCR_LOAD_ANIM_FADE_IN, 600);
-            // Tabs change only from the tab buttons, not by swiping the content.
-            lv_obj_clear_flag(lv_tabview_get_content(id(tabs)), LV_OBJ_FLAG_SCROLLABLE);
-            // Pages don't scroll either, so a drag that starts beside a slider can't move the page.
-            for (lv_obj_t *page : {id(tab_water), id(tab_controls), id(tab_status)})
-              lv_obj_clear_flag(page, LV_OBJ_FLAG_SCROLLABLE);
-            // Sliders are thin; widen their touch target well beyond the bar.
-            lv_obj_set_ext_click_area(id(bl_slider), 18);
-            lv_obj_set_ext_click_area(id(vol_slider), 18);
-          }
-          auto &c = tree::g_ctl;
-          char buf[96];
-
-          // Bucket gauge: bar colour tracks level.
-          const float pct = id(bucket_level).state;
-          const bool have = !std::isnan(pct);
-          lv_bar_set_value(id(bucket_bar), have ? (int) pct : 0, LV_ANIM_ON);
-          const uint32_t col = !have ? 0x475569 : pct <= 10 ? 0xEF4444 : pct <= 25 ? 0xF59E0B : 0x3B82F6;
-          lv_obj_set_style_bg_color(id(bucket_bar), lv_color_hex(col), LV_PART_INDICATOR);
-          if (have) snprintf(buf, sizeof buf, "%d%%", (int) pct); else snprintf(buf, sizeof buf, "--%%");
-          lv_label_set_text(id(bucket_pct), buf);
-          const float rem = id(bucket_remaining).state;
-          if (c.reservoir_empty()) snprintf(buf, sizeof buf, "EMPTY - refill me!");
-          else if (!std::isnan(rem)) snprintf(buf, sizeof buf, "%.1f L left", rem);
-          else snprintf(buf, sizeof buf, "-- L left");
-          lv_label_set_text(id(bucket_l), buf);
-
-          // Volume slider follows changes made from HA, except while being dragged.
-          if (!lv_obj_has_state(id(vol_slider), LV_STATE_PRESSED))
-            lv_slider_set_value(id(vol_slider), (int) (id(voice)->volume * 100.0f + 0.5f), LV_ANIM_OFF);
-
-          // Tree stand card.
-          const bool wet = c.stand_water();
-          lv_label_set_text(id(stand_lbl), wet ? "FULL" : "LOW");
-          lv_obj_set_style_bg_color(id(stand_card), lv_color_hex(wet ? 0x15803D : 0xB45309), LV_PART_MAIN);
-
-          // Controller state.
-          lv_label_set_text(id(state_lbl), c.pump_on() ? LV_SYMBOL_REFRESH " Watering..." : tree::state_name(c.state()));
-          snprintf(buf, sizeof buf, "Today: %.0f mL in %d runs", id(water_today).state, (int) id(runs_today));
-          lv_label_set_text(id(today_lbl), buf);
-
-          // 7-day drinking bars: six past days plus today (rightmost), auto-scaled.
-          uint32_t days7[7];
-          for (int i = 0; i < 6; i++) days7[i] = id(daily_ml)[5 - i];
-          days7[6] = (uint32_t) (id(pump_ms_today) / 1000.0f * id(flow_ml_s).state);
-          uint32_t peak = 1;
-          for (auto v : days7) peak = std::max(peak, v);
-          lv_obj_t *dbars[7] = {id(day_bar_0), id(day_bar_1), id(day_bar_2), id(day_bar_3),
-                                id(day_bar_4), id(day_bar_5), id(day_bar_6)};
-          for (int i = 0; i < 7; i++) lv_bar_set_value(dbars[i], (int) (days7[i] * 100 / peak), LV_ANIM_OFF);
-          snprintf(buf, sizeof buf, "last 7 days\npeak %.1f L", peak / 1000.0f);
-          lv_label_set_text(id(week_lbl), buf);
-
-          // Keep the on-screen switch in step with HA.
-          const bool sw = lv_obj_has_state(id(auto_sw), LV_STATE_CHECKED);
-          if (sw != id(auto_enabled).state) {
-            if (id(auto_enabled).state) lv_obj_add_state(id(auto_sw), LV_STATE_CHECKED);
-            else lv_obj_clear_state(id(auto_sw), LV_STATE_CHECKED);
-          }
-
-          // Status tab.
-          const float up = id(uptime_s).state;
-          snprintf(buf, sizeof buf,
-                   "Tree day %.0f  |  drank %.1f L\nAverage  %.2f L/day\nWi-Fi  %s  %.0f dBm\nUptime  %.0f h  |  v3.2",
-                   std::isnan(id(tree_day).state) ? 0.0f : id(tree_day).state, id(season_ml) / 1000.0f,
-                   std::isnan(id(season_avg).state) ? 0.0f : id(season_avg).state,
-                   wifi::global_wifi_component->is_connected() ? "OK" : "DOWN",
-                   id(wifi_rssi).state, std::isnan(up) ? 0.0f : up / 3600.0f);
-          lv_label_set_text(id(status_lbl), buf);
-
-          // Alert overlay: lockout first, then empty bucket. Keeps the backlight up.
-          const bool lock = c.state() == tree::State::Lockout;
-          const bool empty = c.reservoir_empty();
-          const bool alert = lock || empty;
-          if (alert) {
-            lv_label_set_text(id(alert_title), lock ? "LOCKED OUT" : "BUCKET EMPTY");
-            lv_label_set_text(id(alert_body), lock ? tree::fault_text(c.fault())
-                                                   : "Refill the bucket. The gauge resets on its own after 60 s, or hold the button below.");
-            lv_label_set_text(id(alert_btn_lbl), lock ? "Hold to clear" : "Hold: bucket filled");
-            lv_obj_set_style_bg_color(id(alert_box), lv_color_hex(lock ? 0x7F1D1D : 0x78350F), LV_PART_MAIN);
-            lv_obj_clear_flag(id(alert_box), LV_OBJ_FLAG_HIDDEN);
-          } else {
-            lv_obj_add_flag(id(alert_box), LV_OBJ_FLAG_HIDDEN);
-          }
-          if (alert) {
-            // Wake a sleeping screen and hold it awake while the alert lasts.
-            if (id(ui).is_paused()) {
-              id(ui).set_paused(false, false);
-              lv_obj_invalidate(lv_scr_act());
-            }
-            lv_disp_trig_activity(nullptr);
-          }
-          if (alert && !id(alert_active)) {
-            auto call = id(lcd_backlight).turn_on();
-            call.set_brightness(1.0f);
-            call.perform();
-          }
-          id(alert_active) = alert;
+          id(voice_volume) = id(voice)->volume;
+          const char *status = tree::status_line(tree::g_ctl, id(auto_enabled).state, id(calibrating));
+          if (id(status_text).state != status) id(status_text).publish_state(status);
+          const float days = tree::bucket_days_left(id(bucket_remaining).state * 1000.0f, id(daily_ml));
+          const float shown = id(bucket_days).state;
+          if (std::isnan(days) != std::isnan(shown) || std::fabs(days - shown) >= 0.1f) id(bucket_days).publish_state(days);
 
   # Publish stats once HA is connected after boot (template sensors are update_interval: never).
   - interval: 5min
     then:
       - lambda: |-
-          const float flow = id(flow_ml_s).state;
           id(runs_today_s).publish_state(id(runs_today));
-          id(water_today).publish_state(id(pump_ms_today) / 1000.0f * flow);
-          id(water_total).publish_state(id(pump_ms_lifetime) / 1000.0f * flow / 1000.0f);
+          id(water_today).publish_state(id(water_ml_today));
+          id(water_total).publish_state(id(water_ml_lifetime) / 1000.0f);
           id(no_progress_s).publish_state(tree::g_ctl.no_progress_runs);
           id(bucket_level).publish_state(id(bucket_level).state);
           id(bucket_remaining).publish_state(id(bucket_remaining).state);

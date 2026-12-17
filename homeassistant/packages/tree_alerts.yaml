@@ -1,0 +1,122 @@
+# Tree alerts: Home Assistant package that sends phone notifications.
+#
+# Install: copy to <config>/packages/ (see tree_voice.yaml for enabling packages).
+#
+# Every alert shows in HA's own notification list (the bell in the sidebar). For phone
+# alerts, install the Home Assistant app on the phone and sign in; notify.notify then
+# reaches it. With several phones, change that action to notify.mobile_app_<your_phone>.
+# To test, run script.tree_alert from Developer tools > Actions.
+#
+# Entity ids assume HA named the device "Thirst-O-Matic". If yours differ, search and
+# replace "thirst_o_matic_".
+
+script:
+  # The one place that sends. A newer alert with the same tag replaces the old one.
+  tree_alert:
+    alias: Tree alert
+    icon: mdi:pine-tree
+    mode: queued
+    fields:
+      title:
+        description: Notification title
+        example: Tree test
+      message:
+        description: Notification text
+        example: It works
+      tag:
+        description: Alerts with the same tag replace each other
+        example: tree_test
+    sequence:
+      - action: persistent_notification.create   # First, so it works without a phone too
+        data:
+          title: "{{ title | default('Tree') }}"
+          message: "{{ message | default('Test alert') }}"
+          notification_id: "{{ tag | default('tree_test') }}"
+      - action: notify.notify
+        data:
+          title: "{{ title | default('Tree') }}"
+          message: "{{ message | default('Test alert') }}"
+          data:
+            tag: "{{ tag | default('tree_test') }}"
+
+automation:
+  - id: tree_alert_lockout
+    alias: "Tree alert: locked out"
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.thirst_o_matic_locked_out
+        to: "on"
+        for: "00:00:03"   # Lets the reason arrive first
+    actions:
+      - action: script.tree_alert
+        data:
+          title: "Tree watering has stopped"
+          message: >-
+            {{ states('sensor.thirst_o_matic_lockout_reason') }}.
+            The pump stays off until you fix it and clear the lockout.
+          tag: tree_lockout
+
+  # Separate from the lockout, because the pump may already be locked out for another reason.
+  - id: tree_alert_leak
+    alias: "Tree alert: leak"
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.thirst_o_matic_leak
+        to: "on"
+    actions:
+      - action: script.tree_alert
+        data:
+          title: "Water on the floor by the tree"
+          message: "The leak probe is wet, or it came unplugged. The pump is off."
+          tag: tree_leak
+
+  - id: tree_alert_bucket_empty
+    alias: "Tree alert: bucket empty"
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.thirst_o_matic_reservoir_empty
+        to: "on"
+        for: "00:01:00"
+    actions:
+      - action: script.tree_alert
+        data:
+          title: "The tree's bucket is empty"
+          message: "Refill it. Watering starts again by itself."
+          tag: tree_bucket
+
+  - id: tree_alert_bucket_low
+    alias: "Tree alert: bucket low"
+    mode: single
+    triggers:
+      - trigger: numeric_state
+        entity_id: sensor.thirst_o_matic_bucket_days_left
+        below: 1
+        for: "00:05:00"
+    conditions:
+      - condition: state
+        entity_id: binary_sensor.thirst_o_matic_reservoir_empty
+        state: "off"
+    actions:
+      - action: script.tree_alert
+        data:
+          title: "Refill the tree's bucket today"
+          message: "About {{ states('sensor.thirst_o_matic_bucket_remaining') }} L left, less than a day's worth."
+          tag: tree_bucket
+
+  - id: tree_alert_offline
+    alias: "Tree alert: offline"
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: sensor.thirst_o_matic_state
+        to: "unavailable"
+        for: "00:10:00"
+    actions:
+      - action: script.tree_alert
+        data:
+          title: "Tree watering is offline"
+          message: "No contact for 10 minutes. Check its power and Wi-Fi."
+          tag: tree_offline

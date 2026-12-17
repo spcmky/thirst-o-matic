@@ -10,29 +10,28 @@
 #
 # Keep the clip lists in sync with voice/lines.tsv (test/voice_test.py checks).
 
+# First install: these start off / at 00:00. Turn on "Tree voice" and set the quiet
+# hours (e.g. 21:30 to 07:30) once; HA then remembers them. No `initial:` here, since
+# that would undo your settings at every HA restart.
 input_boolean:
   tree_voice_enabled:
     name: Tree voice
     icon: mdi:account-voice
-    initial: true
   # Optional: greet people walking past. Off by default; point the motion
   # automation at any motion sensor you already have in HA.
   tree_voice_motion:
     name: Tree voice on motion
     icon: mdi:motion-sensor
-    initial: false
 
 input_datetime:
   tree_voice_quiet_start:
     name: Tree voice quiet from
     has_date: false
     has_time: true
-    initial: "21:30:00"
   tree_voice_quiet_end:
     name: Tree voice quiet until
     has_date: false
     has_time: true
-    initial: "07:30:00"
 
 # Pick a phrase from a dashboard, then run script.tree_voice_say_selected.
 input_select:
@@ -176,19 +175,18 @@ automation:
       - action: script.tree_voice_say
         data:
           category: thirsty
-      - wait_for_trigger:
-          - trigger: state
-            entity_id: binary_sensor.thirst_o_matic_pump_running
-            to: "on"
+      # The pump starts in the same instant the stand reads low, and is often done before
+      # the first clip ends. So ask "has it run since then?", not "does it start now?".
+      - wait_template: >-
+          {% set pump = states.binary_sensor.thirst_o_matic_pump_running %}
+          {{ pump is not none and (pump.state == 'on' or (pump.state == 'off' and
+             pump.last_changed >= trigger.to_state.last_changed - timedelta(seconds=2))) }}
         timeout: "00:02:00"
         continue_on_timeout: false
       - action: script.tree_voice_say
         data:
           category: drinking
-      - wait_for_trigger:
-          - trigger: state
-            entity_id: binary_sensor.thirst_o_matic_stand_water
-            to: "on"
+      - wait_template: "{{ is_state('binary_sensor.thirst_o_matic_stand_water', 'on') }}"
         timeout: "00:10:00"
         continue_on_timeout: false
       - action: script.tree_voice_say
@@ -238,7 +236,7 @@ automation:
         data:
           category: lockout
 
-  # Double-tap the panel button or press "Say something!" on the touchscreen.
+  # Press "Say something!" on the touchscreen.
   # Someone is standing there, so quiet hours don't apply.
   - id: tree_voice_pet
     alias: Tree voice - pet
@@ -247,6 +245,7 @@ automation:
     triggers:
       - trigger: state
         entity_id: event.thirst_o_matic_panel_button
+        not_from: unavailable   # The old event coming back after a reconnect is not a press
     conditions:
       - condition: template
         value_template: "{{ trigger.to_state.attributes.event_type == 'screen_talk' }}"

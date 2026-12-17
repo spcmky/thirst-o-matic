@@ -1,0 +1,179 @@
+# Renders the touchscreen UI (ui.yaml) on a computer and saves every screen as an image.
+# No board needed. It runs the real controller and tree model with made-up history.
+#
+#   brew install sdl2
+#   esphome run ui-preview.yaml        # writes .esphome/snapshots/ui-preview/*.bmp, then exits
+#
+# Only the entities ui.yaml uses are stubbed here. If ui.yaml starts using a new id,
+# add a stub for it below.
+
+substitutions:
+  backlight_dimming: "no"   # As in tree-watering.yaml; "yes" shows the Brightness slider
+
+esphome:
+  name: ui-preview
+  includes:
+    - tree_watering.h
+
+host:
+  mac_address: "02:00:00:00:00:01"
+
+logger:
+  level: WARN
+
+api:
+
+packages:
+  ui: !include ui.yaml
+
+display:
+  - platform: sdl
+    id: tft
+    headless: true
+    auto_clear_enabled: false
+    update_interval: never
+    dimensions:
+      width: 320
+      height: 480
+
+time:
+  - platform: host
+    id: ha_time
+
+globals:
+  - {id: water_ml_today, type: float, initial_value: "420"}
+  - {id: season_ml, type: float, initial_value: "15900"}
+  - {id: last_watered_ts, type: uint32_t, initial_value: "0"}
+  - {id: voice_volume, type: float, initial_value: "0.6"}
+  - id: daily_ml
+    type: std::array<uint32_t, 30>
+
+output:
+  - platform: template
+    id: bl_out
+    type: float
+    write_action: []
+
+light:
+  - platform: monochromatic
+    id: lcd_backlight
+    name: Backlight
+    output: bl_out
+    restore_mode: ALWAYS_ON
+
+event:
+  - platform: template
+    id: panel_event
+    name: Panel
+    event_types: [screen_talk]
+
+switch:
+  - {platform: template, id: auto_enabled, name: Auto, optimistic: true, restore_mode: ALWAYS_ON}
+
+button:
+  - {platform: template, id: clear_lockout, name: Clear}
+  - {platform: template, id: new_tree, name: New tree}
+  - {platform: template, id: bucket_filled, name: Filled}
+  - {platform: template, id: prime_pump, name: Prime}
+  - {platform: template, id: restart_device, name: Restart}
+
+number:
+  - {platform: template, id: bucket_capacity_l, name: Capacity, min_value: 1, max_value: 25, step: 0.1, initial_value: 15, optimistic: true}
+  - {platform: template, id: screen_sleep_min, name: Sleep, min_value: 0, max_value: 60, step: 1, initial_value: 5, optimistic: true}
+  - {platform: template, id: flow_ml_s, name: Flow, min_value: 1, max_value: 200, step: 0.5, initial_value: 20, optimistic: true}
+
+sensor:
+  - {platform: template, id: bucket_level, name: a, update_interval: never}
+  - {platform: template, id: bucket_remaining, name: b, update_interval: never}
+  - {platform: template, id: bucket_days, name: c, update_interval: never}
+  - {platform: template, id: season_avg, name: d, update_interval: never}
+  - {platform: template, id: tree_day, name: e, update_interval: never}
+  - {platform: template, id: rail_5v, name: f, update_interval: never}
+  - {platform: template, id: leak_probe_v, name: g, update_interval: never}
+  - {platform: template, id: uptime_s, name: h, update_interval: never}
+  - {platform: template, id: wifi_rssi, name: i, update_interval: never}
+
+script:
+  - id: set_voice_volume
+    parameters: {volume: float}
+    then:
+      - lambda: id(voice_volume) = volume;
+  - id: shot
+    mode: queued
+    parameters: {tab: int, file: string}
+    then:
+      - lambda: lv_tabview_set_act(id(tabs), tab, LV_ANIM_OFF);
+      - delay: 1500ms
+      - lambda: remove((std::string(ESPHOME_SNAPSHOT_DIR) + "/" + file + ".bmp").c_str());  // It never overwrites
+      - snapshot.take:
+          id: tft
+          filename: !lambda return file;
+      - delay: 200ms
+  - id: tour
+    then:
+      - delay: 6s
+      - script.execute: {id: shot, tab: 0, file: home}
+      - script.wait: shot
+      - script.execute: {id: shot, tab: 1, file: history-7}
+      - script.wait: shot
+      - lambda: id(hist_30) = true;
+      - script.execute: {id: shot, tab: 1, file: history-30}
+      - script.wait: shot
+      - script.execute: {id: shot, tab: 2, file: settings}
+      - script.wait: shot
+      - script.execute: {id: shot, tab: 3, file: service}
+      - script.wait: shot
+      - lambda: |-
+          id(calibrating) = true;
+          id(cal_touched) = millis();
+          id(cal_base_ms) = tree::g_ctl.pumped_ms_total - 9000;
+          id(cal_ml) = 185;
+      - script.execute: {id: shot, tab: 2, file: calibrate}
+      - script.wait: shot
+      - lambda: |-
+          id(calibrating) = false;
+          tree::g_sim.bucket_ml = 0;
+          id(bucket_level).publish_state(0);
+      - delay: 4s
+      - script.execute: {id: shot, tab: 0, file: alert-empty}
+      - script.wait: shot
+      - lambda: tree::g_sim.leak = true;
+      - script.execute: {id: shot, tab: 0, file: alert-lockout}
+      - script.wait: shot
+      - lambda: id(alert_hidden_at) = millis();
+      - script.execute: {id: shot, tab: 0, file: home-lockout}
+      - script.wait: shot
+      - lambda: exit(0);
+
+interval:
+  - interval: 50ms
+    then:
+      - lambda: |-
+          static bool started = false;
+          auto &c = tree::g_ctl;
+          tree::g_now = millis();
+          if (!started) {
+            started = true;
+            c.begin(tree::g_now);
+            const uint32_t ml[] = {1400, 1650, 1900, 1200, 2100, 1800, 2400, 2600, 900, 3100};
+            for (int i = 0; i < 10; i++) id(daily_ml)[i] = ml[i];
+            const uint32_t at = id(ha_time).now().timestamp;
+            id(last_watered_ts) = at - 1500;
+            tree::g_events.add(at - 90000, "Boot: power on");
+            tree::g_events.add(at - 80000, "Bucket refilled");
+            tree::g_events.add(at - 5400, "Catch-up paused: hourly pump cap reached, continues next hour");
+            tree::g_events.add(at - 1506, "Stand low");
+            tree::g_events.add(at - 1505, "Pump on (stand low)");
+            tree::g_events.add(at - 1500, "Pump off after 4.2 s (stand full)");
+            id(bucket_level).publish_state(68);
+            id(bucket_remaining).publish_state(10.2);
+            id(bucket_days).publish_state(tree::bucket_days_left(10200, id(daily_ml)));
+            id(season_avg).publish_state(1.6);
+            id(tree_day).publish_state(11);
+            id(rail_5v).publish_state(5.08);
+            id(leak_probe_v).publish_state(2.61);
+            id(uptime_s).publish_state(183600);
+            id(wifi_rssi).publish_state(-58);
+            id(tour).execute();
+          }
+          c.update(tree::g_now, tree::g_sim.inputs(id(auto_enabled).state && !id(calibrating)));

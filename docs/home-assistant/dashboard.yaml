@@ -32,10 +32,23 @@ views:
                 name: Stand
               - entity: sensor.thirst_o_matic_bucket_remaining
                 name: Left
+              - entity: sensor.thirst_o_matic_bucket_days_left
+                name: Days
               - entity: sensor.thirst_o_matic_state
                 name: State
               - entity: binary_sensor.thirst_o_matic_locked_out
                 name: Lockout
+
+      # Why it is (or isn't) pumping, the last event, and any fault.
+      - type: entities
+        title: What it's doing
+        entities:
+          - entity: sensor.thirst_o_matic_status
+          - entity: sensor.thirst_o_matic_event
+            name: Last event
+          - entity: sensor.thirst_o_matic_lockout_reason
+          - entity: binary_sensor.thirst_o_matic_leak
+          - entity: sensor.thirst_o_matic_last_watered
 
       - type: horizontal-stack
         cards:
@@ -98,8 +111,6 @@ views:
           - entity: button.thirst_o_matic_prime_pump
           - entity: button.thirst_o_matic_clear_lockout
           - entity: button.thirst_o_matic_new_tree_start_season
-          - entity: number.thirst_o_matic_pump_flow_rate
-          - entity: number.thirst_o_matic_bucket_usable_volume
 
       # Talking tree (needs homeassistant/packages/tree_voice.yaml). Tap a button
       # in the HA phone app to make the tree say something.
@@ -151,3 +162,70 @@ views:
               - input_boolean.tree_voice_motion
               - input_datetime.tree_voice_quiet_start
               - input_datetime.tree_voice_quiet_end
+
+  - title: Settings
+    path: settings
+    icon: mdi:cog
+    cards:
+      - type: entities
+        title: Bucket and pump
+        entities:
+          - entity: switch.thirst_o_matic_auto_watering
+          - entity: number.thirst_o_matic_bucket_usable_volume
+          - entity: number.thirst_o_matic_pump_flow_rate
+
+      - type: entities
+        title: Screen
+        entities:
+          - entity: light.thirst_o_matic_display_backlight
+          - entity: number.thirst_o_matic_screen_sleep
+            name: Screen sleep (0 = never)
+
+      # Only editable here: the touchscreen shows these but can't change them.
+      - type: entities
+        title: Pump limits
+        entities:
+          - entity: number.thirst_o_matic_max_pump_run
+          - entity: number.thirst_o_matic_settle_time
+          - entity: number.thirst_o_matic_max_runs_without_progress
+          - entity: number.thirst_o_matic_hourly_pump_cap
+          - entity: number.thirst_o_matic_daily_pump_cap
+      - type: markdown
+        content: >-
+          **Pump limits protect the floor.** They cap how much water a stuck sensor can
+          pump. Raise them only if normal watering keeps locking out.
+
+  - title: Service
+    path: service
+    icon: mdi:wrench
+    cards:
+      - type: entities
+        title: Sensors
+        entities:
+          - entity: binary_sensor.thirst_o_matic_stand_water
+          - entity: binary_sensor.thirst_o_matic_reservoir_empty
+          - entity: binary_sensor.thirst_o_matic_leak
+          - entity: sensor.thirst_o_matic_bucket_sensor
+          - entity: sensor.thirst_o_matic_leak_sensor
+          - entity: sensor.thirst_o_matic_stand_sensor_flips
+          - entity: sensor.thirst_o_matic_bucket_sensor_flips
+
+      - type: entities
+        title: Pump
+        entities:
+          - entity: binary_sensor.thirst_o_matic_pump_running
+          - entity: sensor.thirst_o_matic_runs_today
+          - entity: sensor.thirst_o_matic_last_run_duration
+          - entity: sensor.thirst_o_matic_runs_without_progress
+          - entity: button.thirst_o_matic_prime_pump
+          - entity: button.thirst_o_matic_clear_lockout
+
+      - type: entities
+        title: Device
+        entities:
+          - entity: sensor.thirst_o_matic_5v_rail
+          - entity: sensor.thirst_o_matic_5v_min_at_pump_start
+          - entity: sensor.thirst_o_matic_wi_fi_signal
+          - entity: sensor.thirst_o_matic_wi_fi_reconnects
+          - entity: sensor.thirst_o_matic_uptime
+          - entity: button.thirst_o_matic_restart

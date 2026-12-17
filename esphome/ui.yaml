@@ -1,0 +1,883 @@
+# Touchscreen UI (LVGL, landscape 480 x 320): Home, History, Settings, Service.
+#
+# Included by tree-watering.yaml. ui-preview.yaml builds the same file for a computer
+# and saves each screen as an image, so layout changes can be checked without flashing.
+#
+# Pump limits are shown but not editable here, so a stray tap can't loosen them.
+# Change them in Home Assistant. Actions that are hard to undo need a long press.
+
+esphome:
+  includes:
+    - tree_ui.h
+
+globals:
+  - id: hist_30               # History shows 30 days instead of 7
+    type: bool
+    initial_value: "false"
+  - id: calibrating           # Flow calibration open: auto watering waits
+    type: bool
+    initial_value: "false"
+  - id: cal_base_ms           # Controller pump-time counter when calibration opened
+    type: uint32_t
+    initial_value: "0"
+  - id: cal_ml                # Measured amount; 0 = not set by hand yet
+    type: int
+    initial_value: "0"
+  - id: cal_touched
+    type: uint32_t
+    initial_value: "0"
+  - id: alert_hidden_at       # "Details" pressed on an alert: 0 = showing
+    type: uint32_t
+    initial_value: "0"
+
+script:
+  - id: cal_step
+    parameters:
+      delta: int
+    then:
+      - lambda: |-
+          if (id(cal_ml) == 0)  // Start from what the current flow rate predicts
+            id(cal_ml) = (int) (id(flow_ml_s).state * (tree::g_ctl.pumped_ms_total - id(cal_base_ms)) / 5000.0f + 0.5f) * 5;
+          id(cal_ml) = std::max(5, id(cal_ml) + delta);
+          id(cal_touched) = millis();
+
+lvgl:
+  id: ui
+  displays: [tft]
+  rotation: 90            # landscape, 480 x 320
+  buffer_size: 25%
+  bg_color: 0x0B1220
+  text_color: 0xE2E8F0
+  default_font: montserrat_16
+  theme:
+    dark_mode: true         # Without this the pages are white and the light text is unreadable
+  # Screen sleep: backlight fully off (not PWM-dimmed) after "Screen sleep" minutes with no touch,
+  # and LVGL paused so a waking touch is ignored. An alert wakes it and keeps it awake.
+  on_idle:
+    timeout: !lambda |-
+      const float m = id(screen_sleep_min).state;
+      return std::isnan(m) ? 300000UL : m < 1 ? UINT32_MAX : (uint32_t) (m * 60000.0f);
+    then:
+      - light.turn_off: lcd_backlight
+      - lvgl.pause:
+  style_definitions:
+    - id: card
+      bg_color: 0x111827
+      bg_opa: COVER
+      border_width: 0
+      radius: 14
+      pad_all: 10
+    - id: big_btn
+      bg_color: 0x1D4ED8
+      radius: 12
+      shadow_width: 0
+      text_font: montserrat_20
+  top_layer:
+    widgets:
+      - obj:
+          id: cal_box
+          hidden: true
+          align: CENTER
+          width: 456
+          height: 296
+          bg_color: 0x0F172A
+          border_color: 0x0E7490
+          border_width: 3
+          radius: 18
+          pad_all: 16
+          scrollable: false
+          widgets:
+            - label:
+                x: 0
+                y: -4
+                text_font: montserrat_24
+                text_color: 0xFFFFFF
+                text: "Calibrate pump flow"
+            - label:
+                x: 0
+                y: 32
+                width: 416
+                long_mode: WRAP
+                text_font: montserrat_14
+                text_color: 0xCBD5E1
+                text: "Hold the tube over a measuring jug. Run the pump 2 or 3 times, set how much water is in the jug, then save."
+            - button:
+                styles: big_btn
+                x: 0
+                y: 78
+                width: 190
+                height: 50
+                bg_color: 0x0E7490
+                widgets:
+                  - label:
+                      align: CENTER
+                      text_font: montserrat_16
+                      text: "Run pump (3 s)"
+                on_click:
+                  - button.press: prime_pump
+                  - lambda: id(cal_touched) = millis();
+            - label:
+                id: cal_secs
+                x: 210
+                y: 92
+                text_font: montserrat_20
+                text: "Pumped 0.0 s"
+            - button:
+                styles: big_btn
+                x: 0
+                y: 140
+                width: 54
+                height: 50
+                bg_color: 0x334155
+                widgets:
+                  - label:
+                      align: CENTER
+                      text_font: montserrat_24
+                      text: "-"
+                on_click:
+                  - lambda: id(cal_step)->execute(-5);
+            - label:
+                id: cal_ml_lbl
+                x: 58
+                y: 154
+                width: 110
+                text_align: CENTER
+                text_font: montserrat_20
+                text: "0 mL"
+            - button:
+                styles: big_btn
+                x: 172
+                y: 140
+                width: 54
+                height: 50
+                bg_color: 0x334155
+                widgets:
+                  - label:
+                      align: CENTER
+                      text_font: montserrat_24
+                      text: "+"
+                on_click:
+                  - lambda: id(cal_step)->execute(5);
+            - label:
+                id: cal_flow_lbl
+                x: 242
+                y: 154
+                width: 180
+                text_font: montserrat_20
+                text_color: 0x93C5FD
+                text: "= -- mL/s"
+            - button:
+                styles: big_btn
+                x: 0
+                y: 206
+                width: 200
+                height: 46
+                bg_color: 0x475569
+                widgets:
+                  - label:
+                      align: CENTER
+                      text_font: montserrat_16
+                      text: "Cancel"
+                on_click:
+                  - lambda: id(calibrating) = false;
+            - button:
+                styles: big_btn
+                x: 220
+                y: 206
+                width: 200
+                height: 46
+                bg_color: 0x15803D
+                widgets:
+                  - label:
+                      align: CENTER
+                      text_font: montserrat_16
+                      text: "Save"
+                on_click:
+                  - lambda: |-
+                      const float flow = tree::calibrated_flow(id(cal_ml), tree::g_ctl.pumped_ms_total - id(cal_base_ms));
+                      id(cal_touched) = millis();
+                      if (std::isnan(flow)) return;
+                      auto call = id(flow_ml_s).make_call();
+                      call.set_value(flow);
+                      call.perform();
+                      tree::g_events.post("Pump flow rate calibrated");
+                      id(calibrating) = false;
+      - obj:
+          id: alert_box
+          hidden: true
+          align: CENTER
+          width: 440
+          height: 250
+          bg_color: 0x7F1D1D
+          border_color: 0xFCA5A5
+          border_width: 3
+          radius: 18
+          scrollable: false
+          widgets:
+            - label:
+                id: alert_title
+                align: TOP_MID
+                y: 2
+                text_font: montserrat_36
+                text_color: 0xFFFFFF
+                text: "LOCKED OUT"
+            - label:
+                id: alert_body
+                align: CENTER
+                y: -6
+                width: 400
+                long_mode: WRAP
+                text_align: CENTER
+                text_font: montserrat_20
+                text_color: 0xFEE2E2
+                text: ""
+            - button:
+                id: alert_btn
+                align: BOTTOM_LEFT
+                width: 244
+                height: 50
+                bg_color: 0xFFFFFF
+                shadow_width: 0
+                radius: 12
+                widgets:
+                  - label:
+                      id: alert_btn_lbl
+                      align: CENTER
+                      text_color: 0x7F1D1D
+                      text: "Hold to clear"
+                on_long_press:
+                  - if:
+                      condition:
+                        lambda: return tree::g_ctl.state() == tree::State::Lockout;
+                      then:
+                        - button.press: clear_lockout
+                      else:
+                        - button.press: bucket_filled
+            - button:
+                align: BOTTOM_RIGHT
+                width: 140
+                height: 50
+                bg_color: 0x1E293B
+                shadow_width: 0
+                radius: 12
+                widgets:
+                  - label:
+                      align: CENTER
+                      text: "Details"
+                # Out of the way for 2 min, to read sensors or events. Nothing is cleared.
+                on_click:
+                  - lambda: id(alert_hidden_at) = std::max<uint32_t>(1, millis());
+                  - lvgl.tabview.select:
+                      id: tabs
+                      index: 3
+  pages:
+    - id: splash_page
+      widgets:
+        - label:
+            align: CENTER
+            y: -20
+            text_font: montserrat_48
+            text_color: 0x60A5FA
+            text: "THIRST-O-MATIC"
+        - label:
+            align: CENTER
+            y: 40
+            text_font: montserrat_20
+            text_color: 0x94A3B8
+            text: "Christmas tree watering  v3.2"
+    - id: main_page
+      widgets:
+        - tabview:
+            id: tabs
+            position: BOTTOM
+            size: 44
+            tabs:
+              - name: Home
+                id: tab_home
+                widgets:
+                  - bar:
+                      id: bucket_bar
+                      x: 2
+                      y: 2
+                      width: 64
+                      height: 186
+                      min_value: 0
+                      max_value: 100
+                      value: 0
+                      bg_color: 0x1E293B
+                      bg_opa: COVER
+                      radius: 14
+                      indicator:
+                        bg_color: 0x3B82F6
+                        radius: 14
+                  - label:
+                      id: bucket_pct
+                      x: 82
+                      y: -4
+                      text_font: montserrat_48
+                      text_color: 0x93C5FD
+                      text: "--%"
+                  - label:
+                      id: bucket_l
+                      x: 84
+                      y: 50
+                      text_font: montserrat_20
+                      text: "-- L left"
+                  - label:
+                      id: bucket_days_lbl
+                      x: 84
+                      y: 78
+                      text_color: 0x94A3B8
+                      text: ""
+                  - obj:
+                      id: stand_card
+                      styles: card
+                      x: 290
+                      y: 2
+                      width: 166
+                      height: 92
+                      bg_color: 0x15803D
+                      scrollable: false
+                      widgets:
+                        - label:
+                            align: TOP_LEFT
+                            text_color: 0xDCFCE7
+                            text: "TREE STAND"
+                        - label:
+                            id: stand_lbl
+                            align: BOTTOM_LEFT
+                            text_font: montserrat_36
+                            text_color: 0xFFFFFF
+                            text: "--"
+                  - label:
+                      id: status_lbl
+                      x: 84
+                      y: 102
+                      width: 372
+                      height: 50            # Two lines
+                      long_mode: DOT
+                      text_font: montserrat_20
+                      text: "Starting"
+                  - label:
+                      id: watered_lbl
+                      x: 84
+                      y: 160
+                      width: 372
+                      height: 20
+                      long_mode: DOT
+                      text_color: 0xCBD5E1
+                      text: "--"
+                  - button:
+                      styles: big_btn
+                      x: 2
+                      y: 202
+                      width: 222
+                      height: 48
+                      widgets:
+                        - label:
+                            align: CENTER
+                            text_font: montserrat_16
+                            text: "Hold: bucket filled"
+                      on_long_press:
+                        - button.press: bucket_filled
+                  - button:
+                      styles: big_btn
+                      x: 234
+                      y: 202
+                      width: 222
+                      height: 48
+                      bg_color: 0x15803D
+                      widgets:
+                        - label:
+                            align: CENTER
+                            text_font: montserrat_16
+                            text: "\uF028  Say something!"
+                      on_click:
+                        - event.trigger:
+                            id: panel_event
+                            event_type: screen_talk
+              - name: History
+                id: tab_history
+                widgets:
+                  - label:
+                      id: hist_title
+                      x: 2
+                      y: 4
+                      text_font: montserrat_20
+                      text: "Last 7 days"
+                  - button:
+                      styles: big_btn
+                      id: hist_btn
+                      x: 356
+                      y: -4
+                      width: 100
+                      height: 38
+                      bg_color: 0x334155
+                      widgets:
+                        - label:
+                            align: CENTER
+                            text_font: montserrat_16
+                            text: "30 days"
+                      on_click:
+                        - lambda: id(hist_30) = !id(hist_30);
+                  - obj:
+                      id: hist_box     # The 30 day bars are created on first use (see the refresh below)
+                      x: 2
+                      y: 38
+                      width: 454
+                      height: 72
+                      bg_opa: TRANSP
+                      border_width: 0
+                      pad_all: 0
+                      scrollable: false
+                  - label:
+                      id: hist_stats
+                      x: 2
+                      y: 116
+                      width: 454
+                      long_mode: DOT
+                      text_color: 0xCBD5E1
+                      text: "--"
+                  - label:
+                      id: events_lbl
+                      x: 2
+                      y: 142
+                      width: 454
+                      text_font: montserrat_14
+                      text_color: 0x94A3B8
+                      text: "Nothing yet"
+              - name: Settings
+                id: tab_settings
+                widgets:
+                  - label:
+                      x: 2
+                      y: 8
+                      text_font: montserrat_20
+                      text: "Auto watering"
+                  - switch:
+                      id: auto_sw
+                      x: 154
+                      y: 2
+                      width: 64
+                      height: 34
+                      state:
+                        checked: true
+                      on_value:
+                        - if:
+                            condition:
+                              lambda: return x;
+                            then:
+                              - switch.turn_on: auto_enabled
+                            else:
+                              - switch.turn_off: auto_enabled
+                  - label:
+                      x: 2
+                      y: 48
+                      text_font: montserrat_14
+                      text_color: 0x94A3B8
+                      text: "Bucket size (usable)"
+                  - button:
+                      styles: big_btn
+                      x: 2
+                      y: 68
+                      width: 48
+                      height: 44
+                      bg_color: 0x334155
+                      widgets:
+                        - label:
+                            align: CENTER
+                            text_font: montserrat_24
+                            text: "-"
+                      on_click:
+                        - lambda: |-
+                            auto call = id(bucket_capacity_l).make_call();
+                            call.set_value(std::min(id(bucket_capacity_l).traits.get_max_value(), std::max(id(bucket_capacity_l).traits.get_min_value(), id(bucket_capacity_l).state + (-0.5f))));
+                            call.perform();
+                  - label:
+                      id: cap_lbl
+                      x: 54
+                      y: 79
+                      width: 100
+                      text_align: CENTER
+                      text_font: montserrat_20
+                      text: "--"
+                  - button:
+                      styles: big_btn
+                      x: 158
+                      y: 68
+                      width: 48
+                      height: 44
+                      bg_color: 0x334155
+                      widgets:
+                        - label:
+                            align: CENTER
+                            text_font: montserrat_24
+                            text: "+"
+                      on_click:
+                        - lambda: |-
+                            auto call = id(bucket_capacity_l).make_call();
+                            call.set_value(std::min(id(bucket_capacity_l).traits.get_max_value(), std::max(id(bucket_capacity_l).traits.get_min_value(), id(bucket_capacity_l).state + (0.5f))));
+                            call.perform();
+                  - label:
+                      x: 2
+                      y: 120
+                      text_font: montserrat_14
+                      text_color: 0x94A3B8
+                      text: "Screen sleeps after"
+                  - button:
+                      styles: big_btn
+                      x: 2
+                      y: 140
+                      width: 48
+                      height: 44
+                      bg_color: 0x334155
+                      widgets:
+                        - label:
+                            align: CENTER
+                            text_font: montserrat_24
+                            text: "-"
+                      on_click:
+                        - lambda: |-
+                            auto call = id(screen_sleep_min).make_call();
+                            call.set_value(tree::next_sleep_min((int) id(screen_sleep_min).state, -1));
+                            call.perform();
+                  - label:
+                      id: sleep_lbl
+                      x: 54
+                      y: 151
+                      width: 100
+                      text_align: CENTER
+                      text_font: montserrat_20
+                      text: "--"
+                  - button:
+                      styles: big_btn
+                      x: 158
+                      y: 140
+                      width: 48
+                      height: 44
+                      bg_color: 0x334155
+                      widgets:
+                        - label:
+                            align: CENTER
+                            text_font: montserrat_24
+                            text: "+"
+                      on_click:
+                        - lambda: |-
+                            auto call = id(screen_sleep_min).make_call();
+                            call.set_value(tree::next_sleep_min((int) id(screen_sleep_min).state, 1));
+                            call.perform();
+                  - label:
+                      id: flow_lbl
+                      x: 2
+                      y: 203
+                      width: 204
+                      text: "Pump: --"
+                  - button:
+                      styles: big_btn
+                      x: 240
+                      y: 190
+                      width: 216
+                      height: 44
+                      bg_color: 0x0E7490
+                      widgets:
+                        - label:
+                            align: CENTER
+                            text_font: montserrat_16
+                            text: "Calibrate pump"
+                      on_click:
+                        - lambda: |-
+                            tree::g_ctl.stop_run(tree::StopReason::AutoOff, tree::g_now);  // A watering run must not count
+                            id(cal_base_ms) = tree::g_ctl.pumped_ms_total;
+                            id(cal_ml) = 0;
+                            id(cal_touched) = millis();
+                            id(calibrating) = true;
+                  - label:
+                      x: 240
+                      y: 62
+                      hidden: ${backlight_dimming != "yes"}
+                      text_font: montserrat_16
+                      text: "Brightness"
+                  - slider:
+                      id: bl_slider
+                      hidden: ${backlight_dimming != "yes"}
+                      x: 250
+                      y: 90
+                      width: 196
+                      height: 14
+                      min_value: 5
+                      max_value: 100
+                      value: 100
+                      on_release:
+                        - light.turn_on:
+                            id: lcd_backlight
+                            brightness: !lambda return x / 100.0f;
+                  - label:
+                      x: 240
+                      y: 2
+                      text_font: montserrat_16
+                      text: "Volume"
+                  - slider:
+                      id: vol_slider
+                      x: 250
+                      y: 30
+                      width: 196
+                      height: 14
+                      min_value: 0
+                      max_value: 100
+                      value: 60       # matches the media player's volume_initial
+                      on_release:
+                        - script.execute:
+                            id: set_voice_volume
+                            volume: !lambda return x / 100.0f;
+                  - button:
+                      styles: big_btn
+                      x: 240
+                      y: 130
+                      width: 216
+                      height: 44
+                      bg_color: 0x15803D
+                      widgets:
+                        - label:
+                            align: CENTER
+                            text_font: montserrat_16
+                            text: "Hold: new tree"
+                      on_long_press:
+                        - button.press: new_tree
+              - name: Service
+                id: tab_service
+                widgets:
+                  - label:
+                      id: service_l
+                      x: 2
+                      y: 2
+                      width: 232
+                      text: "--"
+                  - label:
+                      id: service_r
+                      x: 244
+                      y: 2
+                      width: 214
+                      text: "--"
+                  - button:
+                      styles: big_btn
+                      x: 2
+                      y: 202
+                      width: 222
+                      height: 48
+                      bg_color: 0x0E7490
+                      widgets:
+                        - label:
+                            align: CENTER
+                            text_font: montserrat_16
+                            text: "Prime pump (3 s)"
+                      on_click:
+                        - button.press: prime_pump
+                  - button:
+                      styles: big_btn
+                      x: 234
+                      y: 202
+                      width: 222
+                      height: 48
+                      bg_color: 0x7F1D1D
+                      widgets:
+                        - label:
+                            align: CENTER
+                            text_font: montserrat_16
+                            text: "Hold: restart"
+                      on_long_press:
+                        - button.press: restart_device
+
+interval:
+  # Screen refresh (2 Hz). Splash for 4 s, then the tabs. Only text that changed is redrawn.
+  - interval: 500ms
+    then:
+      - lambda: |-
+          static bool on_main = false;
+          static lv_obj_t *bars[30];
+          if (!on_main) {
+            if (millis() < 4000) return;
+            on_main = true;
+            id(ui)->show_page(id(main_page)->index, LV_SCR_LOAD_ANIM_FADE_IN, 600);
+            // Tabs change only from the tab buttons, not by swiping the content.
+            lv_obj_clear_flag(lv_tabview_get_content(id(tabs)), LV_OBJ_FLAG_SCROLLABLE);
+            // Pages don't scroll either, so a drag that starts beside a slider can't move the page.
+            for (lv_obj_t *page : {id(tab_home), id(tab_history), id(tab_settings), id(tab_service)}) {
+              lv_obj_clear_flag(page, LV_OBJ_FLAG_SCROLLABLE);
+              lv_obj_set_style_pad_all(page, 12, LV_PART_MAIN);
+            }
+            lv_obj_set_style_bg_color(id(tabs), lv_color_hex(0x0B1220), LV_PART_MAIN);
+            // Sliders are thin; widen their touch target well beyond the bar.
+            lv_obj_set_ext_click_area(id(bl_slider), 16);
+            lv_obj_set_ext_click_area(id(vol_slider), 16);
+            for (auto &b : bars) {
+              b = lv_bar_create(id(hist_box));
+              lv_obj_set_style_radius(b, 3, LV_PART_MAIN);
+              lv_obj_set_style_radius(b, 3, LV_PART_INDICATOR);
+              lv_obj_set_style_bg_color(b, lv_color_hex(0x1E293B), LV_PART_MAIN);
+              lv_obj_set_style_bg_opa(b, LV_OPA_COVER, LV_PART_MAIN);
+            }
+          }
+          auto &c = tree::g_ctl;
+          const uint32_t now = millis();
+          char buf[256];
+          auto text = [](lv_obj_t *label, const char *s) {
+            if (strcmp(lv_label_get_text(label), s) != 0) lv_label_set_text(label, s);
+          };
+          auto show = [](lv_obj_t *obj, bool on) {
+            if (lv_obj_has_flag(obj, LV_OBJ_FLAG_HIDDEN) != on) return;
+            if (on) lv_obj_clear_flag(obj, LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(obj, LV_OBJ_FLAG_HIDDEN);
+          };
+          auto colour = [](lv_obj_t *obj, uint32_t hex, lv_part_t part) {
+            const lv_color_t want = lv_color_hex(hex);
+            if (!lv_color_eq(lv_obj_get_style_bg_color(obj, part), want)) lv_obj_set_style_bg_color(obj, want, part);
+          };
+          const auto t = id(ha_time).now();
+          // "2:14 PM" today, "Tue 2:14 PM" before that.
+          auto clock = [&t](uint32_t when) -> std::string {
+            if (when == 0) return "--";
+            auto at = ESPTime::from_epoch_local(when);
+            const bool today = t.is_valid() && at.day_of_year == t.day_of_year && at.year == t.year;
+            std::string hm = at.strftime("%I:%M %p");
+            if (hm[0] == '0') hm.erase(0, 1);
+            return today ? hm : at.strftime("%a ") + hm;
+          };
+
+          // ---- Home
+          const float pct = id(bucket_level).state;
+          const bool have = !std::isnan(pct);
+          lv_bar_set_value(id(bucket_bar), have ? (int) pct : 0, LV_ANIM_ON);
+          colour(id(bucket_bar), !have ? 0x475569 : pct <= 10 ? 0xEF4444 : pct <= 25 ? 0xF59E0B : 0x3B82F6, LV_PART_INDICATOR);
+          if (have) snprintf(buf, sizeof buf, "%d%%", (int) pct); else snprintf(buf, sizeof buf, "--%%");
+          text(id(bucket_pct), buf);
+          const float rem = id(bucket_remaining).state;
+          if (c.reservoir_empty()) snprintf(buf, sizeof buf, "EMPTY");
+          else if (!std::isnan(rem)) snprintf(buf, sizeof buf, "%.1f L left", rem);
+          else snprintf(buf, sizeof buf, "-- L left");
+          text(id(bucket_l), buf);
+          const float days = id(bucket_days).state;
+          if (c.reservoir_empty()) snprintf(buf, sizeof buf, "Refill the bucket");
+          else if (std::isnan(days)) snprintf(buf, sizeof buf, "Days left: learning");
+          else if (days < 1) snprintf(buf, sizeof buf, "Refill today");
+          else snprintf(buf, sizeof buf, "About %d day%s", (int) days, (int) days == 1 ? "" : "s");
+          text(id(bucket_days_lbl), buf);
+          const bool wet = c.stand_water();
+          text(id(stand_lbl), wet ? "FULL" : "LOW");
+          colour(id(stand_card), wet ? 0x15803D : 0xB45309, LV_PART_MAIN);
+          text(id(status_lbl), tree::status_line(c, id(auto_enabled).state, id(calibrating)));
+          if (id(last_watered_ts))
+            snprintf(buf, sizeof buf, "Last watered %s  |  today %.0f mL", clock(id(last_watered_ts)).c_str(), id(water_ml_today));
+          else
+            snprintf(buf, sizeof buf, "Not watered yet  |  today %.0f mL", id(water_ml_today));
+          text(id(watered_lbl), buf);
+
+          // ---- History: today is the rightmost bar.
+          const int n = id(hist_30) ? 30 : 7;
+          auto day_ml = [](int ago) { return ago == 0 ? (uint32_t) id(water_ml_today) : id(daily_ml)[ago - 1]; };
+          uint32_t peak = 0;
+          for (int i = 0; i < n; i++) peak = std::max(peak, day_ml(i));
+          static int drawn_n = 0;
+          if (drawn_n != n) {
+            const int pitch = 454 / n, width = pitch - (n == 7 ? 12 : 4);
+            for (int i = 0; i < 30; i++) {
+              show(bars[i], i < n);
+              lv_obj_set_size(bars[i], width, 72);
+              lv_obj_set_pos(bars[i], (n - 1 - i) * pitch, 0);
+              lv_obj_set_style_bg_color(bars[i], lv_color_hex(i == 0 ? 0x93C5FD : 0x3B82F6), LV_PART_INDICATOR);
+            }
+            drawn_n = n;
+            text(lv_obj_get_child(id(hist_btn), 0), n == 30 ? "7 days" : "30 days");
+          }
+          for (int i = 0; i < n; i++) lv_bar_set_value(bars[i], peak ? (int) (day_ml(i) * 100 / peak) : 0, LV_ANIM_OFF);
+          snprintf(buf, sizeof buf, "Last %d days  |  most %.1f L", n, peak / 1000.0f);
+          text(id(hist_title), buf);
+          const float avg = id(season_avg).state;
+          if (std::isnan(avg)) snprintf(buf, sizeof buf, "Tree day %.0f  |  season %.1f L", std::isnan(id(tree_day).state) ? 0.0f : id(tree_day).state, id(season_ml) / 1000.0f);
+          else snprintf(buf, sizeof buf, "Tree day %.0f  |  season %.1f L  |  %.1f L a day", id(tree_day).state, id(season_ml) / 1000.0f, avg);
+          text(id(hist_stats), buf);
+          std::string log;
+          int lines = 0;
+          for (const auto &e : tree::g_events.entries) {
+            if (lines++ == 6) break;
+            std::string line = clock(e.when) + "   " + e.text;
+            if (line.size() > 58) line = line.substr(0, 55) + "...";
+            log += (log.empty() ? "" : "\n") + line;
+          }
+          if (!log.empty()) text(id(events_lbl), log.c_str());
+
+          // ---- Settings: keep every control in step with Home Assistant.
+          const bool sw = lv_obj_has_state(id(auto_sw), LV_STATE_CHECKED);
+          if (sw != id(auto_enabled).state) {
+            if (id(auto_enabled).state) lv_obj_add_state(id(auto_sw), LV_STATE_CHECKED);
+            else lv_obj_clear_state(id(auto_sw), LV_STATE_CHECKED);
+          }
+          snprintf(buf, sizeof buf, "%.1f L", id(bucket_capacity_l).state);
+          text(id(cap_lbl), buf);
+          const int sleep_min = (int) id(screen_sleep_min).state;
+          if (sleep_min > 0) snprintf(buf, sizeof buf, "%d min", sleep_min); else snprintf(buf, sizeof buf, "Never");
+          text(id(sleep_lbl), buf);
+          snprintf(buf, sizeof buf, "Pump flow: %.1f mL/s", id(flow_ml_s).state);
+          text(id(flow_lbl), buf);
+          if (!lv_obj_has_state(id(vol_slider), LV_STATE_PRESSED))
+            lv_slider_set_value(id(vol_slider), (int) (id(voice_volume) * 100.0f + 0.5f), LV_ANIM_OFF);
+          if (!lv_obj_has_state(id(bl_slider), LV_STATE_PRESSED) && id(lcd_backlight).remote_values.is_on())
+            lv_slider_set_value(id(bl_slider), (int) (id(lcd_backlight).remote_values.get_brightness() * 100.0f + 0.5f), LV_ANIM_OFF);
+
+          // ---- Service: live readings, then the pump limits (read-only here).
+          const float rail = id(rail_5v).state, leak_v = id(leak_probe_v).state, up = id(uptime_s).state;
+          char rail_s[12] = "--", leak_s[12] = "--";
+          if (!std::isnan(rail)) snprintf(rail_s, sizeof rail_s, "%.2f V", rail);
+          if (!std::isnan(leak_v)) snprintf(leak_s, sizeof leak_s, "%.2f V", leak_v);
+          std::string ip = "--";
+          for (const auto &a : network::get_ip_addresses())
+            if (a.is_ip4()) { char ip_s[network::IP_ADDRESS_BUFFER_SIZE]; ip = a.str_to(ip_s); break; }
+          snprintf(buf, sizeof buf, "Stand sensor: %s\nBucket sensor: %s\nLeak probe: %s (%s)\n5 V rail: %s\nWi-Fi: %s, %.0f dBm\nHA: %s\nIP: %s",
+                   wet ? "water" : "dry", c.reservoir_empty() ? "dry" : "water", c.leak() ? "WET" : "dry", leak_s, rail_s,
+                   network::is_connected() ? "OK" : "DOWN", std::isnan(id(wifi_rssi).state) ? 0.0f : id(wifi_rssi).state,
+                   api::global_api_server->is_connected() ? "connected" : "offline", ip.c_str());
+          text(id(service_l), buf);
+          snprintf(buf, sizeof buf, "PUMP LIMITS (set in HA)\nOne run: %u s\nTries: %u of %u\nThis hour: %u of %u s\nToday: %u of %u s\nUp %.0f h  |  v3.2",
+                   (unsigned) (c.cfg.max_run_ms / 1000), (unsigned) c.no_progress_runs, (unsigned) c.run_limit(),
+                   (unsigned) (c.hour_runtime_ms / 1000), (unsigned) (c.cfg.hourly_cap_ms / 1000),
+                   (unsigned) (c.day_runtime_ms / 1000), (unsigned) (c.cfg.daily_cap_ms / 1000),
+                   std::isnan(up) ? 0.0f : up / 3600.0f);
+          text(id(service_r), buf);
+
+          // ---- Flow calibration. Closes itself after 5 min so auto watering can't stay paused.
+          if (id(calibrating) && now - id(cal_touched) > 300000) id(calibrating) = false;
+          if (id(calibrating)) {
+            const uint32_t ms = c.pumped_ms_total - id(cal_base_ms);
+            snprintf(buf, sizeof buf, c.pump_on() ? "Pumping..." : "Pumped %.1f s", ms / 1000.0f);
+            text(id(cal_secs), buf);
+            snprintf(buf, sizeof buf, id(cal_ml) ? "%d mL" : "-- mL", id(cal_ml));
+            text(id(cal_ml_lbl), buf);
+            const float flow = tree::calibrated_flow(id(cal_ml), ms);
+            if (std::isnan(flow)) snprintf(buf, sizeof buf, "= -- mL/s"); else snprintf(buf, sizeof buf, "= %.1f mL/s", flow);
+            text(id(cal_flow_lbl), buf);
+          }
+          show(id(cal_box), id(calibrating));
+
+          // ---- Alert overlay: lockout first, then empty bucket. Keeps the screen awake.
+          const bool lock = c.state() == tree::State::Lockout;
+          const bool alert = lock || c.reservoir_empty();
+          static int alert_kind = 0;
+          const int kind = lock ? 2 : alert ? 1 : 0;
+          if (kind != alert_kind || now - id(alert_hidden_at) > 120000) id(alert_hidden_at) = 0;
+          if (alert) {
+            text(id(alert_title), lock ? "LOCKED OUT" : "BUCKET EMPTY");
+            if (lock) snprintf(buf, sizeof buf, "%s\nThe pump stays off until you clear this.", tree::fault_text(c.fault()));
+            else snprintf(buf, sizeof buf, "Refill the bucket. The gauge resets by itself after a minute.");
+            text(id(alert_body), buf);
+            text(id(alert_btn_lbl), lock ? "Fixed it? Hold to clear" : "Hold: bucket filled");
+            colour(id(alert_box), lock ? 0x7F1D1D : 0x78350F, LV_PART_MAIN);
+            // Wake a sleeping screen and hold it awake while the alert lasts.
+            if (id(ui).is_paused()) {
+              id(ui).set_paused(false, false);
+              lv_obj_invalidate(lv_scr_act());
+            }
+            lv_disp_trig_activity(nullptr);
+          }
+          if (kind > alert_kind) {
+            id(lcd_backlight).turn_on().perform();  // At the brightness you set
+          }
+          alert_kind = kind;
+          show(id(alert_box), alert && id(alert_hidden_at) == 0);

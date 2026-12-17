@@ -9,7 +9,7 @@
 #   full          stand reads full again
 #   bucket_empty  reservoir bucket is empty; a human must refill it
 #   lockout       controller locked out; something needs a look
-#   pet           panel button double-tapped
+#   pet           "Say something!" pressed on the touchscreen
 # Everything else is only played on request (dashboard or script).
 thirsty	thirsty_01	[panting] Hey. Hey! Is anybody — my bowl is getting low! Not an emergency! Okay, a little bit an emergency!
 thirsty	thirsty_02	[gasps] Water! Where'd my water go?! I was drinking it! That was ME, wasn't it. Oh boy.

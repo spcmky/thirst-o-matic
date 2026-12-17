@@ -15,7 +15,7 @@ The main use is **you, tapping a button in the HA phone app**. The tree also spe
 | Trigger | Category | Notes |
 |-------|----------|-------|
 | HA app dashboard button | any | Plays right away. Skips quiet hours and the **Tree voice** toggle |
-| Touchscreen **Say something!** (Status tab) | `pet` | Ignores quiet hours |
+| Touchscreen **Say something!** (Home tab) | `pet` | Ignores quiet hours |
 | Stand runs low | `thirsty` | Starts the drink cycle |
 | Pump starts | `drinking` | Only if the pump starts within 2 min of `thirsty` |
 | Stand reads full | `full` | Only if the stand fills within 10 min of the pump starting |
@@ -25,7 +25,7 @@ The main use is **you, tapping a button in the HA phone app**. The tree also spe
 | Motion near the tree (optional) | `greeting` | Off by default. At most once per 30 min |
 
 - **Drink cycle:** speaks once per cycle (thirsty, drinking, full), then waits a 10 min cooldown. This stops repeats when a refill takes several pump runs or the sensor bobs around the line.
-- **Quiet hours:** default 21:30 to 07:30. They apply to every automation except the screen's **Say something!** button, since someone is standing right there.
+- **Quiet hours:** you set these once in HA (see [Home Assistant](#home-assistant)). They apply to every automation except the screen's **Say something!** button, since someone is standing right there.
 - **Extra categories** (`greeting`, `decorating`, `cat`, `vacuum`, `presents`, `goodnight`, `curb`) only play on request, or on motion for `greeting`.
 
 ## Hardware
@@ -129,13 +129,15 @@ Tips:
 
    If HA first added the device as `tree-watering`, your ids start with `tree_watering_`. Search and replace `thirst_o_matic_` in the package.
 
+5. Turn on **Tree voice** and set the quiet hours (try 21:30 to 07:30). On first install the toggle is off and both times are 00:00. You only do this once: HA remembers your settings across restarts.
+
 What the package adds:
 
 | Entity | Purpose |
 |--------|---------|
-| `input_boolean.tree_voice_enabled` ("Tree voice") | Master on/off for the automations |
+| `input_boolean.tree_voice_enabled` ("Tree voice") | Master on/off for the automations. Off on first install |
 | `input_boolean.tree_voice_motion` ("Tree voice on motion") | Motion greeting on/off. Off by default |
-| `input_datetime.tree_voice_quiet_start` / `_end` | Quiet hours (21:30 / 07:30) |
+| `input_datetime.tree_voice_quiet_start` / `_end` | Quiet hours. Both 00:00 on first install |
 | `input_select.tree_voice_phrase` ("Tree phrase") | Pick any clip by id |
 | `script.tree_voice_say` | Say a `clip`, or a random line from a `category` |
 | `script.tree_voice_say_selected` | Say whatever "Tree phrase" is set to |
