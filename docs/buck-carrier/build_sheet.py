@@ -24,7 +24,7 @@ PLUS_LEFT = False    # IN at the bottom, parts up: + is on the right
 
 RED, BLK, ORG, GRN, GREY = "#dc2626", "#111827", "#c2570c", "#16a34a", "#64748b"
 COLS, ROWS = 14, 20
-IN_ROW, T_IN, T_OUT, CAP_ROW = 15, 18, 1, 4      # rows P, S, B, E (terminals one row in from each edge, as built Dec 17)
+IN_ROW, T_IN, T_OUT, CAP_ROW = 15, 18, 1, 5      # rows P, S, B, F (terminals one row in from each edge, as built Dec 17; C2 in F, as built Dec 18: in E it hit U2's OUT terminal)
 OUT_ROW = IN_ROW - PAD_L
 BASE = {"U3": 0, "U2": 8}                        # first column of each buck
 SIGN = ("+", "−") if PLUS_LEFT else ("−", "+")
@@ -82,7 +82,7 @@ class Carrier(Perf):
 
     def _draw_can(self, s, xy, leads):
         (x1, y), (x2, _) = xy(*leads[0][:2]), xy(*leads[1][:2])
-        mx, rr = (x1 + x2) / 2, self.P / 2.54 * 6
+        mx, rr = (x1 + x2) / 2, self.P / 2.54 * 5     # 10 mm can
         s.circle(mx, y, rr, fill="#1e293b", stroke="#0f172a", sw=1.5)
         neg = x1 if leads[0][2][-1] == "−" else x2
         d = 1 if neg > mx else -1
@@ -342,7 +342,7 @@ def pic_side(h=300):
         s.text(px, by + 3.9 * k, "wires this way", 11.5, "middle", "700", GREY)
     # C2
     px = X(y_mm(CAP_ROW))
-    s.rect(px - 6 * k, by - 18 * k, 12 * k, 17.6 * k, fill="#1e293b", stroke="#0f172a", sw=1.5, rx=6)
+    s.rect(px - 5 * k, by - 17 * k, 10 * k, 17 * k, fill="#1e293b", stroke="#0f172a", sw=1.5, rx=6)
     s.text(px, by - 10 * k, "C2", 18, "middle", "800", "#ffffff")
     s.text(px, by - 8 * k, "(U2 only)", 12, "middle", "700", "#cbd5e1")
     s.circle(px, by + 1.9 * k, 6, fill="#d1d5db", stroke=GREY)
@@ -371,7 +371,7 @@ def mini(s, x, y, k=3.9, cap=True):
                 out[f"{u}{end}{sg}"] = (tx, ty)
     if cap:
         cx, cy = px(BASE["U2"] + 3, CAP_ROW)
-        s.circle(cx, cy, 6 * k, fill="#1e293b")
+        s.circle(cx, cy, 5 * k, fill="#1e293b")
         s.text(cx, cy + 4, "C2", 11, "middle", "800", "#ffffff")
     return out
 
@@ -470,7 +470,7 @@ def html():
              "Unplug before you move any wire. Nothing on OUT except the meter.", h="5.9in"),
         page(6, "Add C2, then the last check", "C2 keeps the pump's power steady. It goes on U2 only.", pic_voltage(cap=True),
              [f"Brick unplugged. C2 on the parts side: <b>long leg (+) in {cap_p}</b>, <b>striped side (−) in {cap_n}</b>.",
-              f"Dry fit first. Touches U2's OUT terminal? Use <b>{hole(BASE['U2'] + 4, CAP_ROW + 1)} (+)</b> and <b>{hole(BASE['U2'] + 2, CAP_ROW + 1)} (−)</b>: same runs, one row lower.",
+              "Push it flat against the board. Row F clears U2's OUT terminal (row E is too close).",
               "<b>Look at the stripe again.</b> Backwards, C2 can heat up and burst. Then solder both legs and trim.",
               "Beep test U2 OUT + to −: one chirp is fine, a steady beep is not.",
               "Plug in. U2 OUT still reads <b>5.1 V</b>. Unplug. Label the bucks <b>U2 PUMP</b> and <b>U3 LOGIC</b>.",
