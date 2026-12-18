@@ -115,11 +115,12 @@ class Params:
     amp_rest_d: float = 4.0
 
     # Panel connector holes: (diameter, width across the flats). Both threads have two flats, and the hole
-    # matches them so the connector can't twist. Holes are thread + 0.5 mm, flats + 0.3 mm.
+    # matches them so the connector can't twist. Sizes picked from the fit_test coupon (Dec 17, PLA Matte):
+    # GX12 12.2 / 11.0, DC jack 11.8 / 10.6 (the smallest hole each slid into).
     # Measured 2026-12-17: GX12 thread 11.7 mm, 10.7 mm across flats, 9 mm long, flange 15 mm, 13.6 mm
     # from flange to cup tips; DC jack thread 11.5 mm, 10.5 mm across flats.
     gx12_hole: tuple = (12.2, 11.0)
-    dc_hole: tuple = (12.0, 10.8)
+    dc_hole: tuple = (11.8, 10.6)
     # Bottom-wall connectors, left to right: (label, Params field with the hole size)
     connectors: list = field(default_factory=lambda: [
         ("PUMP", "gx12_hole"), ("LEAK", "gx12_hole"), ("STAND", "gx12_hole"), ("BUCKET", "gx12_hole"),
@@ -145,7 +146,7 @@ class Params:
 
     # Lid: status LED on a small perfboard behind the lid. No physical button: the touchscreen does
     # everything, and reset is the S3's own RST button (lid open).
-    led_d: float = 5.2
+    led_d: float = 5.4               # fit_test: 5.4 fits the 5 mm LED (Dec 17)
     led_at: tuple = (158, 73.4)
     # Lid board: 4x6 cm perfboard, 60 x 40 mm, 2 mm corner holes 2.2 mm from the edges (measured 2026-12-16).
     # Its 20 x 14 hole grid is assumed centred (MEASURE). LED1 sits on row 12 in the middle column

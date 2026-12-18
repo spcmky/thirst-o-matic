@@ -24,7 +24,7 @@ PLUS_LEFT = False    # IN at the bottom, parts up: + is on the right
 
 RED, BLK, ORG, GRN, GREY = "#dc2626", "#111827", "#c2570c", "#16a34a", "#64748b"
 COLS, ROWS = 14, 20
-IN_ROW, T_IN, T_OUT, CAP_ROW = 15, 19, 0, 4      # rows P, T, A, E
+IN_ROW, T_IN, T_OUT, CAP_ROW = 15, 18, 1, 4      # rows P, S, B, E (terminals one row in from each edge, as built Dec 17)
 OUT_ROW = IN_ROW - PAD_L
 BASE = {"U3": 0, "U2": 8}                        # first column of each buck
 SIGN = ("+", "−") if PLUS_LEFT else ("−", "+")
@@ -443,14 +443,14 @@ def html():
 <div class='off'>Brick unplugged</div><div class='pic' style='height:3.75in'>{pic_photo()}</div><div class='pic' style='height:2.3in'>{pic_pins()}</div>
 <ul class='todo'><li>{BOX} Write the hole letters and numbers on the perfboard edges (see step 3). Row T is the last row of <b>round</b> holes: don't count the long oval pads.</li>
 <li>{BOX} <b>Short pins down</b>, plastic flat on the parts side. U3: {pins['U3']}.<br>U2: {pins['U2']}.</li>
-<li>{BOX} Lower each buck onto its 8 long pins, <b>parts up, VIN end towards row T</b>. Count: <b>4 empty rows</b> (Q, R, S, T) between the VIN pins and the edge.</li>
+<li>{BOX} Lower each buck onto its 8 long pins, <b>parts up, VIN end towards row T</b>. Count: <b>4 rows</b> (Q, R, S, T) between the VIN pins and the edge.</li>
 <li>{BOX} Check that VIN+ and OUT+ are on the <b>right</b>.</li>
 <li>{BOX} Solder one pin per corner on top. Level? Solder the rest of the top, then the copper side.</li>
 <li>{BOX} Clip the long pins just above the solder. Wear eye protection.</li></ul></section>""",
         f"""<section><header><span class='letter'>3</span><div><h1>Terminals and copper runs</h1><p>Letters are rows, numbers are columns. The right picture is the same board turned over.</p></div></header>
 <div class='pic' style='height:5.75in'>{carrier_svg}</div>
 <div class='cols'><div><h2>In this order</h2><ul class='todo'><li>{BOX} 4 green terminals, wire openings facing the board's edges.</li>
-<li>{BOX} The 8 runs on the copper side, in bare wire. Start each one at the buck's outer pin.</li><li>{BOX} Solder every hole a run crosses. Trim everything on this side to <b>under 3 mm</b>: that's all the room the box leaves under the board.</li></ul>
+<li>{BOX} The 8 runs on the copper side. Each one is <b>one piece of bare wire</b> laid flat across every hole it lists, soldered at each hole. Solder dots alone don't connect: every hole is separate. <b>The copper side's letters run the other way</b>: its A is the parts side's T.</li><li>{BOX} Solder every hole a run crosses. Trim everything on this side to <b>under 3 mm</b>: that's all the room the box leaves under the board.</li></ul>
 <p class='tip warn'><b>Not yet: C2.</b> It goes in at step 6. It stands right next to U2's voltage screw and would be in the way.</p>
 <p class='tip'>On every terminal, <b>− is left and + is right</b>, seen from the parts side with IN at the bottom.</p></div>
 <div><h2>Copper-side runs</h2><div class='runs'>{table(cells[:half])}{table(cells[half:-1])}</div></div></div></section>""",
@@ -470,6 +470,7 @@ def html():
              "Unplug before you move any wire. Nothing on OUT except the meter.", h="5.9in"),
         page(6, "Add C2, then the last check", "C2 keeps the pump's power steady. It goes on U2 only.", pic_voltage(cap=True),
              [f"Brick unplugged. C2 on the parts side: <b>long leg (+) in {cap_p}</b>, <b>striped side (−) in {cap_n}</b>.",
+              f"Dry fit first. Touches U2's OUT terminal? Use <b>{hole(BASE['U2'] + 4, CAP_ROW + 1)} (+)</b> and <b>{hole(BASE['U2'] + 2, CAP_ROW + 1)} (−)</b>: same runs, one row lower.",
               "<b>Look at the stripe again.</b> Backwards, C2 can heat up and burst. Then solder both legs and trim.",
               "Beep test U2 OUT + to −: one chirp is fine, a steady beep is not.",
               "Plug in. U2 OUT still reads <b>5.1 V</b>. Unplug. Label the bucks <b>U2 PUMP</b> and <b>U3 LOGIC</b>.",

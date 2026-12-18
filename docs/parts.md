@@ -145,7 +145,6 @@ These are marked `MEASURE` in `enclosure/enclosure.py`, or still need a fit chec
 
 | What to measure | `Params` field(s) | Current value |
 |---|---|---|
-| Connector hole fit (GX12 and DC jack) | `gx12_hole`, `dc_hole` | 12.2 / 12.0 mm. Print `fit_test` (GX12 12.0 / 12.2 / 12.4 / 12.6, DC jack 11.8 / 12.0 / 12.2 / 12.4, each 1.2 mm narrower across the flats) and pick the best. |
 | Pump tube outer diameter | `tube_od` | 8 mm |
 | Lid board 0.1" grid centred on the board | `lid_board` | Assumed centred. Sets where LED1 lands. |
 | M2 heat-set insert hole | `m2_insert_d` | 2.9 mm. **Not tested yet.** `fit_test_screws`: 2.8 / 2.9 / 3.0 / 3.1. |
@@ -153,9 +152,9 @@ These are marked `MEASURE` in `enclosure/enclosure.py`, or still need a fit chec
 | Eye bolt shaft diameter (tube strap) | — (not in the model) | — |
 | Tube path length | — (not in the model) | — |
 
-Print both coupons before the box or lid, then set the best sizes in `Params`:
+`fit_test` is done (Dec 17, PLA Matte). Print `fit_test_screws` before the box or lid, then set the best M2 insert size in `Params`:
 
-- **`fit_test`:** GX12, DC jack and LED holes (LED 5.0 / 5.2 / 5.4). No results recorded yet.
+- **`fit_test`:** GX12, DC jack and LED holes (LED 5.0 / 5.2 / 5.4). Printed Dec 17 in PLA Matte. Best fits: GX12 12.2 mm, DC jack 11.8 mm, LED 5.4 mm.
 - **`fit_test_screws`:** M2 inserts only. Melt one into each size and pick the best. The posts match the thinnest real ones, so a post that cracks here would crack in the real part.
   - **M2 BOARD:** amp standoff shape.
   - **M2 SCREEN:** display post shape. Its flat side leaves a 0.95 mm wall at 2.9 mm.
@@ -173,8 +172,9 @@ The lid has a 4.0" window, a 1 mm glass recess, and four posts for DSP1. DSP1 wa
 | DSP1 glass offset from PCB centre (away from the header) | `lcd_win_dx` | −0.3 mm (measured: gaps L 6.4, R 7.0) |
 | S3 terminal board outline + hole inset | `esp_board` | 72×56 mm, holes 4.8 mm, 1.4 mm from the edges (centres 3.8 mm in): measured Dec 16 |
 | Dayton basket diameter just under the frame (cutout) | `spk_cutout_d` | 97.5 mm hole for a 96.8 mm basket (frame 104 mm square, holes 90.5 mm square, basket 38 mm deep: measured) |
-| GX12 socket | `gx12_hole` | 12.2 mm hole, 11.0 mm across flats, for an 11.7 mm thread, 10.7 mm across its two flats (thread 9 mm long, flange 15 mm, nut 16.78 mm corner to corner, 13.6 mm from back of flange to solder cup tips: measured Dec 17) |
-| DC jack thread | `dc_hole` | 12.0 mm hole, 10.8 mm across flats, for an 11.5 mm thread, 10.5 mm across its two flats (measured Dec 17) |
+| GX12 socket | `gx12_hole` | 12.2 mm hole, 11.0 mm across flats, for an 11.7 mm thread, 10.7 mm across its two flats (thread 9 mm long, flange 15 mm, nut 16.78 mm corner to corner, 13.6 mm from back of flange to solder cup tips: measured Dec 17). The 12.2 mm hole was confirmed on the `fit_test` coupon (Dec 17, PLA Matte). |
+| DC jack thread | `dc_hole` | 11.8 mm hole, 10.6 mm across flats, for an 11.5 mm thread, 10.5 mm across its two flats (measured Dec 17). Hole picked with the `fit_test` coupon (Dec 17, PLA Matte). |
+| Status LED hole | `led_d` | 5.4 mm. Fits the 5 mm LED (`fit_test`, Dec 17, PLA Matte). |
 | M3 heat-set insert hole | `insert_d` | 4.6 mm. M3 × 4 × 5 inserts melted into 4.2 / 4.4 / 4.6 / 4.8; 4.6 looked best (Dec 17, PLA Matte). |
 | M2 screw straight into plastic | `m2_pilot` | 1.9 mm. The screw held (Dec 17, PLA Matte). Only used with `use_inserts = False`. |
 | M3 screw straight into plastic | `self_tap_d` | 3.0 mm, tested in a thin 4 mm post (Dec 17, PLA Matte). Not tried in the new 7 mm display post. Only used with `use_inserts = False`. |
