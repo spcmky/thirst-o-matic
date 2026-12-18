@@ -147,17 +147,16 @@ These are marked `MEASURE` in `enclosure/enclosure.py`, or still need a fit chec
 |---|---|---|
 | Pump tube outer diameter | `tube_od` | 8 mm |
 | Lid board 0.1" grid centred on the board | `lid_board` | Assumed centred. Sets where LED1 lands. |
-| M2 heat-set insert hole | `m2_insert_d` | 2.9 mm. **Not tested yet.** `fit_test_screws`: 2.8 / 2.9 / 3.0 / 3.1. |
 | Stand lip thickness at the anchor hole | `stand_lip_t` | 3.0 mm. Only used by the optional `tube_anchor`. |
 | Eye bolt shaft diameter (tube strap) | — (not in the model) | — |
 | Tube path length | — (not in the model) | — |
 
-`fit_test` is done (Dec 17, PLA Matte). Print `fit_test_screws` before the box or lid, then set the best M2 insert size in `Params`:
+Both coupons are done (PLA Matte), so the box and lid are ready to print:
 
-- **`fit_test`:** GX12, DC jack and LED holes (LED 5.0 / 5.2 / 5.4). Printed Dec 17 in PLA Matte. Best fits: GX12 12.2 mm, DC jack 11.8 mm, LED 5.4 mm.
-- **`fit_test_screws`:** M2 inserts only. Melt one into each size and pick the best. The posts match the thinnest real ones, so a post that cracks here would crack in the real part.
+- **`fit_test`:** GX12, DC jack and LED holes (LED 5.0 / 5.2 / 5.4). Printed Dec 17. Best fits: GX12 12.2 mm, DC jack 11.8 mm, LED 5.4 mm.
+- **`fit_test_screws`:** M2 inserts only (2.8 / 2.9 / 3.0 / 3.1). Printed Dec 18. Best fit: 3.0 mm in both post shapes. The posts match the thinnest real ones, so a post that cracks here would crack in the real part.
   - **M2 BOARD:** amp standoff shape.
-  - **M2 SCREEN:** display post shape. Its flat side leaves a 0.95 mm wall at 2.9 mm.
+  - **M2 SCREEN:** display post shape. Its flat side leaves a 0.9 mm wall at 3.0 mm.
 
 ### Already measured (for reference)
 
@@ -176,6 +175,7 @@ The lid has a 4.0" window, a 1 mm glass recess, and four posts for DSP1. DSP1 wa
 | DC jack thread | `dc_hole` | 11.8 mm hole, 10.6 mm across flats, for an 11.5 mm thread, 10.5 mm across its two flats (measured Dec 17). Hole picked with the `fit_test` coupon (Dec 17, PLA Matte). |
 | Status LED hole | `led_d` | 5.4 mm. Fits the 5 mm LED (`fit_test`, Dec 17, PLA Matte). |
 | M3 heat-set insert hole | `insert_d` | 4.6 mm. M3 × 4 × 5 inserts melted into 4.2 / 4.4 / 4.6 / 4.8; 4.6 looked best (Dec 17, PLA Matte). |
+| M2 heat-set insert hole | `m2_insert_d` | 3.0 mm. M2 × 4 × 3.2 inserts melted into 2.8 / 2.9 / 3.0 / 3.1; 3.0 best in both the board and screen post shapes (Dec 18, PLA Matte). |
 | M2 screw straight into plastic | `m2_pilot` | 1.9 mm. The screw held (Dec 17, PLA Matte). Only used with `use_inserts = False`. |
 | M3 screw straight into plastic | `self_tap_d` | 3.0 mm, tested in a thin 4 mm post (Dec 17, PLA Matte). Not tried in the new 7 mm display post. Only used with `use_inserts = False`. |
 

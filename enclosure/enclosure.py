@@ -87,7 +87,7 @@ class Params:
     boss_d: float = 9
     insert_d: float = 4.6         # M3 x 4 x 5 heat-set insert, melted in: coupon 2026-12-17, PLA Matte
     insert_depth: float = 6
-    m2_insert_d: float = 2.9      # M2 x 4 x 3.2 heat-set insert hole: not melted in yet, confirm with fit_test_screws
+    m2_insert_d: float = 3.0      # M2 x 4 x 3.2 heat-set insert hole: picked with fit_test_screws (Dec 18, PLA Matte), board and screen posts
     self_tap_d: float = 3.0       # use_inserts=False only. M3 screw straight into PLA: coupon 2026-12-17, PLA Matte (in the old, thinner 4 mm post)
     m2_pilot: float = 1.9         # use_inserts=False only. M2 screw straight into PLA: coupon 2026-12-17, PLA Matte
     screw_clear: float = 3.4
