@@ -170,7 +170,7 @@ The lid has a 4.0" window, a 1 mm glass recess, and four posts for DSP1. DSP1 wa
 | DSP1 PCB front to glass front | `lcd_bezel_h` | 5.3 mm (measured). Header/parts stick out 10 mm behind the PCB. |
 | DSP1 glass offset from PCB centre (away from the header) | `lcd_win_dx` | −0.3 mm (measured: gaps L 6.4, R 7.0) |
 | S3 terminal board outline + hole inset | `esp_board` | 72×56 mm, holes 4.8 mm, 1.4 mm from the edges (centres 3.8 mm in): measured Dec 16 |
-| Dayton basket diameter just under the frame (cutout) | `spk_cutout_d` | 97.5 mm hole for a 96.8 mm basket (frame 104 mm square, holes 90.5 mm square, basket 38 mm deep: measured) |
+| Dayton basket diameter just under the frame (cutout) | `spk_cutout_d` | 98.5 mm hole for a 96.8 mm basket; 97.5 mm printed too tight on Dec 19 and caught the top of the basket (frame 104 mm square, holes 90.5 mm square, basket 38 mm deep: measured) |
 | GX12 socket | `gx12_hole` | 12.2 mm hole, 11.0 mm across flats, for an 11.7 mm thread, 10.7 mm across its two flats (thread 9 mm long, flange 15 mm, nut 16.78 mm corner to corner, 13.6 mm from back of flange to solder cup tips: measured Dec 17). The 12.2 mm hole was confirmed on the `fit_test` coupon (Dec 17, PLA Matte). |
 | DC jack thread | `dc_hole` | 11.8 mm hole, 10.6 mm across flats, for an 11.5 mm thread, 10.5 mm across its two flats (measured Dec 17). Hole picked with the `fit_test` coupon (Dec 17, PLA Matte). |
 | Status LED hole | `led_d` | 5.4 mm. Fits the 5 mm LED (`fit_test`, Dec 17, PLA Matte). |

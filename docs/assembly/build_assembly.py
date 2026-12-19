@@ -270,7 +270,7 @@ STEPS = [
     ("Speaker box", "enclosure/previews/speaker.png", [
         "GX12 2-pin socket in the back wall. Leads inside: red to the <b>4.8 mm</b> (+) tab, black to the 2.8 mm tab.",
         "Baffle onto the box: <b>4 × M3 × 8</b> into the inserts.",
-        "Driver into the 97.5 mm hole, foam gasket down. Grille on top: <b>4 × M3 × 16</b> through grille + frame into the baffle's inserts.",
+        "Driver into the 98.5 mm hole, foam gasket down. Grille on top: <b>4 × M3 × 16</b> through grille + frame into the baffle's inserts.",
         "Snug, not tight: the inserts sit in PLA.",
     ]),
     ("First power-up", None, [

@@ -171,7 +171,7 @@ class Params:
     spk_magnet_d: float = 35        # back of the basket (clearance check only)
     spk_front_clear: float = 6      # frame top to underside of grille bars: ~2 mm surround + 4 mm travel
     spk_grille_head_h: float = 3.5  # recess for the M3 x 16 heads: the tips reach 6-7 mm, right through the baffle's inserts
-    spk_cutout_d: float = 97.5      # basket 96.8 (104 - 2 x 3.6) + clearance
+    spk_cutout_d: float = 98.5      # basket 96.8 (104 - 2 x 3.6) + clearance; 97.5 printed too tight at the top (Dec 19)
     spk_outer: tuple = (140, 140, 120)  # W, H, D including baffle
     spk_wall: float = 3.0
     spk_baffle_t: float = 6
