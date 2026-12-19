@@ -318,7 +318,7 @@ def wiring_schematic():
         else:
             s.netflag(125, y, net, "left")
     right = [("GPIO1", "VMON"), ("GPIO5", "STAND"), ("GPIO6", "BUCKET"), ("GPIO7", "LEAK"), ("GPIO8", "RST"), ("GPIO9", "DC"), ("GPIO10", "CS"),
-             ("GPIO11", "MOSI"), ("GPIO12", "SCK"), ("GPIO14", "BL"), ("GPIO17", "SDA"), ("GPIO18", "SCL"),
+             ("GPIO11", "MOSI"), ("GPIO12", "SCK"), ("GPIO14", "BL"), ("GPIO17", "SDA"), ("GPIO16", "SCL"),
              ("GPIO21", "TRST")]
     for i, (name, net) in enumerate(right):
         y = 672 + i * 30

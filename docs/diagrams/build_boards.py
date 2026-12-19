@@ -267,7 +267,8 @@ def render_perf(perf, title, subtitle, notes, legend, name, pin_labels):
     s.save(name)
 
 
-def main_board():
+def main_board_layout():
+    """The main board's parts and runs, checked. Also used by the step-by-step tutorials."""
     b = Perf(24, 18)
     # Hole (c, r) is column c+1, row chr(65+r): (0, 0) = A1, top-left on the parts side.
     # 5.08 mm terminals: pins 2 holes apart along a row, wire openings toward the nearest edge.
@@ -313,6 +314,12 @@ def main_board():
               (9, 2): "+5V", (11, 2): "GND", (15, 2): "GPIO5", (17, 2): "GPIO6",
               (2, 15): "+5V", (4, 15): "OUT", (6, 15): "GND",
               (16, 15): "GND", (18, 15): "OUT", (20, 15): "+5V"}
+    b.check_neighbours()
+    return b, labels
+
+
+def main_board():
+    b, labels = main_board_layout()
     notes = [
         "Hole names: column number 1–24, row letter A–R, read on the PARTS side with T1–T4 along the top. A1 = top-left.",
         "1  Mark the board edges with a fine marker: 1–24 across the top, A–R down the left. Copper side is a mirror image.",
@@ -333,7 +340,8 @@ def main_board():
     return b
 
 
-def lid_board():
+def lid_board_layout():
+    """The lid board's parts and runs, checked. Also used by the step-by-step tutorials."""
     b = Perf(20, 14)
     b.part("terminal", label="T7  GND · LED → S3 (2.54 mm green)", entry="left", size="2.54",
            leads=[(1, 8, "gnd"), (1, 9, "led")])
@@ -344,6 +352,12 @@ def lid_board():
     b.trace("led", [(1, 9), (1, 11), (2, 11)])
     b.trace("leda", [(6, 11), (6, 12), (9, 12)])
     labels = {(1, 8): "GND", (1, 9): "LED → GPIO15"}
+    b.check_neighbours()
+    return b, labels
+
+
+def lid_board():
+    b, labels = lid_board_layout()
     notes = [
         "Build order:",
         "1  LED centre sits in column 10½, row M: that matches the lid hole once the board is on its posts.",
@@ -527,18 +541,21 @@ def breadboard():
 
 # --------------------------------------------------------------------------- S3 hookup
 
-# ESP32-S3-DevKitC-1 header order, top (antenna end) to bottom (USB end). The Lonely Binary board
-# uses this pinout; its screw-terminal breakout is ASSUMED to follow the same order (check the labels).
-S3_LEFT = ["3V3", "3V3", "RST", "4", "5", "6", "7", "15", "16", "17", "18", "8", "3", "46",
-           "9", "10", "11", "12", "13", "14", "5V", "GND"]
-S3_RIGHT = ["GND", "TX", "RX", "1", "2", "42", "41", "40", "39", "38", "37", "36", "35", "0",
-            "45", "48", "47", "21", "20", "19", "GND", "GND"]
+# Lonely Binary ESP32-S3 screw terminal base: its 15 + 15 screws, top (FPC socket end) to bottom
+# (USB end), as printed beside each screw (photo, Dec 19 2026). Only one 3V3, one 5V and two GND
+# screws, and no screw for GPIO 0, 3, 18, 35-37, 45, 46, RST, TX or RX.
+S3_LEFT = ["3V3", "GND", "5", "6", "7", "15", "16", "17", "8", "9", "10", "11", "12", "13", "14"]
+S3_RIGHT = ["5V", "GND", "1", "2", "42", "41", "40", "39", "38", "4", "48", "47", "21", "20", "19"]
 
-# Display header, pin 1 first, as printed on the module (check the silkscreen).
+# Display header, pin 1 first, as printed on the module (check the silkscreen). VCC and GND go to
+# main board T2, not the S3: the breakout's single 5V screw is already full.
 DSP_PINS = [("VCC", "5V", "5v"), ("GND", "GND", "gnd"), ("LCD_CS", "10", "s2"), ("LCD_RST", "8", "s2"),
             ("LCD_RS", "9", "s2"), ("SDI(MOSI)", "11", "s2"), ("SCK", "12", "s2"), ("LED", "14", "led"),
-            ("SDO(MISO)", None, None), ("CTP_SCL", "18", "btn"), ("CTP_RST", "21", "btn"),
+            ("SDO(MISO)", None, None), ("CTP_SCL", "16", "btn"), ("CTP_RST", "21", "btn"),
             ("CTP_SDA", "17", "btn"), ("CTP_INT", None, None), ("SD_CS", None, None)]
+
+
+DSP_DEST = {"5V": "main board T2 +", "GND": "main board T2 −"}
 
 
 def s3_hookup():
@@ -547,27 +564,25 @@ def s3_hookup():
     s.text(40, 44, "ESP32-S3 hookup — where every wire lands", 24, weight="800")
     s.text(40, 70, "The S3 plugs into its screw-terminal breakout (top-left of the box, see box-layout.svg). "
                    "Nothing is soldered to it: every wire goes under a screw.", 13, color="#475569")
-    s.text(40, 90, "Screw order below is the ESP32-S3-DevKitC-1 header order. Check it against the labels printed "
-                   "by each screw on YOUR breakout before wiring.", 13, weight="700", color="#b45309")
+    s.text(40, 90, "Screw order below is as printed on the Lonely Binary screw terminal base. At most two wires "
+                   "(or legs) under any one screw.", 13, weight="700", color="#b45309")
 
     # what lands on each screw: (side, label) -> [(text, net)]
     disp = {g: (n, i + 1) for i, (n, g, _) in enumerate(DSP_PINS) if g}
     land = {
-        ("L", "3V3", 0): [("J5 LEAK pin 1 (probe power)", "o2")],
-        ("L", "4"): [("Relay IN", "pump")],
+        ("L", "3V3"): [("J5 LEAK pin 1 (probe power)", "o2")],
+        ("L", "GND"): [("J5 LEAK pin 2", "gnd"), ("R5 100k leg (other leg: GPIO7)", "gnd")],
         ("L", "5"): [("Main board T4 left (C16)", "s1")],
         ("L", "6"): [("Main board T4 right (C18)", "s2")],
-        ("L", "7"): [("J5 LEAK pin 3 (probe OUT)", "o2"), ("R5 100k → any GND screw (pigtail)", "gnd")],
+        ("L", "7"): [("J5 LEAK pin 3 (probe OUT)", "o2"), ("R5 100k leg (other leg: GND)", "gnd")],
         ("L", "15"): [("LID board T7 LED (hole J2)", "led")],
-        ("L", "5V"): [("Main board T2 +5V (C6)", "5v"), ("LID display pin 1 VCC", "5v"),
-                      ("R8 10k → GPIO1 (pigtail)", "5v")],
-        ("L", "GND", 21): [("Main board T2 GND (C8)", "gnd"), ("LID display pin 2 GND", "gnd")],
-        ("R", "GND", 0): [("J5 LEAK pin 2", "gnd"), ("LID board T7 GND (hole I2)", "gnd")],
-        ("R", "1"): [("R8 + R9 junction (5 V monitor)", "o1")],
+        ("R", "5V"): [("Main board T2 +5V (C6)", "5v"), ("R8 10k leg (other leg: GPIO1)", "5v")],
+        ("R", "GND"): [("Main board T2 GND (C8)", "gnd"), ("R9 10k leg (other leg: GPIO1)", "gnd")],
+        ("R", "1"): [("R8 leg + R9 leg (5 V monitor)", "o1")],
+        ("R", "4"): [("Relay IN", "pump")],
         ("R", "40"): [("Amp DIN", "i2s")],
         ("R", "39"): [("Amp LRC", "i2s")],
         ("R", "38"): [("Amp BCLK", "i2s")],
-        ("R", "GND", 20): [("R9 10k → GPIO1 (pigtail)", "gnd")],
     }
     for g, (n, i) in disp.items():
         if g in ("5V", "GND"):
@@ -584,16 +599,16 @@ def s3_hookup():
 
     bx0, bx1, by0 = 600, 960, 140
     pitch = 46
-    by1 = by0 + 40 + 22 * pitch
+    by1 = by0 + 40 + 15 * pitch
     s.rect(bx0, by0, bx1 - bx0, by1 - by0, fill="#1e3a8a", stroke="#0f172a", sw=2, rx=10, op=0.92)
     s.text((bx0 + bx1) / 2, by0 + 24, "U1 screw-terminal breakout", 13, "middle", "800", "#ffffff")
     # the S3 itself, plugged in the middle
-    s.rect(bx0 + 95, by0 + 50, bx1 - bx0 - 190, 22 * pitch - 30, fill="#111827", stroke="#64748b", sw=1.5, rx=6)
+    s.rect(bx0 + 95, by0 + 50, bx1 - bx0 - 190, 15 * pitch - 30, fill="#111827", stroke="#64748b", sw=1.5, rx=6)
     s.rect(bx0 + 120, by0 + 56, bx1 - bx0 - 240, 70, fill="#9ca3af", rx=3)
-    s.text((bx0 + bx1) / 2, by0 + 96, "antenna end", 11, "middle", "700", "#111827")
-    s.text((bx0 + bx1) / 2, by0 + 22 * pitch / 2 + 40, "ESP32-S3", 18, "middle", "800", "#e5e7eb")
-    s.text((bx0 + bx1) / 2, by0 + 22 * pitch / 2 + 62, "plugs in,", 12, "middle", "600", "#cbd5e1")
-    s.text((bx0 + bx1) / 2, by0 + 22 * pitch / 2 + 78, "never soldered", 12, "middle", "600", "#cbd5e1")
+    s.text((bx0 + bx1) / 2, by0 + 96, "FPC socket end", 11, "middle", "700", "#111827")
+    s.text((bx0 + bx1) / 2, by0 + 15 * pitch / 2 + 40, "ESP32-S3", 18, "middle", "800", "#e5e7eb")
+    s.text((bx0 + bx1) / 2, by0 + 15 * pitch / 2 + 62, "plugs in,", 12, "middle", "600", "#cbd5e1")
+    s.text((bx0 + bx1) / 2, by0 + 15 * pitch / 2 + 78, "never soldered", 12, "middle", "600", "#cbd5e1")
     s.rect((bx0 + bx1) / 2 - 22, by1 - 46, 44, 26, fill="#9ca3af", rx=3)
     s.text((bx0 + bx1) / 2, by1 - 6, "USB end", 11, "middle", "700", "#ffffff")
 
@@ -632,7 +647,7 @@ def s3_hookup():
         s.rect(tx, y - 10, 20, 20, fill="#fbbf24" if g else "#e2e8f0", stroke="#92400e", sw=1, rx=2)
         s.text(tx + 10, y + 4, str(i + 1), 10, "middle", "800", "#0f172a", mono=True)
         s.text(tx + 30, y + 4, name, 12, "start", "700", "#0f172a", mono=True)
-        s.text(tx + 150, y + 4, ("→ " + screw_label(g)) if g else "leave empty", 12, "start",
+        s.text(tx + 150, y + 4, ("→ " + DSP_DEST.get(g, screw_label(g))) if g else "leave empty", 12, "start",
                "700" if g else "400", COL[net] if g else "#94a3b8", mono=bool(g))
     s.text(tx, ty + 14 * 26 + 12, "11 wires. Dupont female on the display pins,", 11.5, weight="600")
     s.text(tx, ty + 14 * 26 + 28, "bare tinned end under the S3 screw. Pin names", 11.5, weight="600")
@@ -643,7 +658,7 @@ def s3_hookup():
     s.text(hx, hy, "How the S3 talks to the screen", 15, weight="800")
     rows = [
         ("Picture (SPI)", "s2", "GPIO12 SCK clock, GPIO11 MOSI data, GPIO10 CS select, GPIO9 RS data/command, GPIO8 reset."),
-        ("Touch (I²C)", "btn", "GPIO17 SDA, GPIO18 SCL: the touch chip at address 0x38 reports finger positions. GPIO21 resets it."),
+        ("Touch (I²C)", "btn", "GPIO17 SDA, GPIO16 SCL: the touch chip at address 0x38 reports finger positions. GPIO21 resets it."),
         ("Backlight", "led", "GPIO14 dims the backlight (PWM). Power: 5V + GND; the module makes its own 3.3 V."),
     ]
     for i, (a, net, b) in enumerate(rows):
@@ -652,10 +667,10 @@ def s3_hookup():
         s.text(hx + 36, y, a, 12.5, weight="800")
         s.text(hx + 160, y, b, 12.5)
     ny = hy + 26 + len(rows) * 22 + 16
-    s.text(hx, ny, "R5, R8, R9 (pigtails): their two screws are too far apart for bare legs. Solder a short wire to the", 12.5,
+    s.text(hx, ny, "R5, R8, R9: legs straight under the screws, each leg sleeved in heat shrink so it can't touch the", 12.5,
            weight="700", color="#b45309")
-    s.text(hx, ny + 18, "far leg, heat-shrink the joint, screw it down. R8 and R9 join at one end; one wire from that joint "
-           "goes to GPIO1.", 12.5, weight="700", color="#b45309")
+    s.text(hx, ny + 18, "screws it crosses. GPIO1 takes one leg of R8 and one of R9. The lid LED's GND goes to main board "
+           "T3 −.", 12.5, weight="700", color="#b45309")
 
     mount_stack(s, 40, ny + 70)
     s.save("s3-hookup.svg")

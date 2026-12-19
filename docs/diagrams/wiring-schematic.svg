@@ -328,7 +328,7 @@
 <text xml:space='preserve' x='415.0' y='976.5' font-size='11.5' text-anchor='middle' font-weight='600' fill='#2563eb' font-family='JetBrains Mono, Menlo, Consolas, monospace'>SDA</text>
 <polyline points='355,1002 390,1002' fill='none' stroke='#2563eb' stroke-width='2.2' stroke-linejoin='round' stroke-linecap='round'/>
 <circle cx='380' cy='1002' r='4.5' fill='#fff' stroke='#1d4ed8' stroke-width='1.6'/>
-<text xml:space='preserve' x='348' y='1006' font-size='11.5' text-anchor='end' font-weight='700' fill='#334155' font-family='JetBrains Mono, Menlo, Consolas, monospace'>GPIO18</text>
+<text xml:space='preserve' x='348' y='1006' font-size='11.5' text-anchor='end' font-weight='700' fill='#334155' font-family='JetBrains Mono, Menlo, Consolas, monospace'>GPIO16</text>
 <polygon points='390,1002 400,991 430,991 430,1013 400,1013' fill='#eff6ff' stroke='#2563eb' stroke-width='1.5'/>
 <text xml:space='preserve' x='415.0' y='1006.5' font-size='11.5' text-anchor='middle' font-weight='600' fill='#2563eb' font-family='JetBrains Mono, Menlo, Consolas, monospace'>SCL</text>
 <polyline points='355,1032 390,1032' fill='none' stroke='#2563eb' stroke-width='2.2' stroke-linejoin='round' stroke-linecap='round'/>

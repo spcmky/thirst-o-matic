@@ -24,13 +24,14 @@ PINS = [
     ("SCK", "12", "#16a34a", "green"),
     ("LED", "14", "#9333ea", "purple"),
     ("SDO (MISO)", None, None, None),
-    ("CTP_SCL", "18", "#0891b2", "teal"),
+    ("CTP_SCL", "16", "#0891b2", "teal"),
     ("CTP_RST", "21", "#64748b", "grey"),
     ("CTP_SDA", "17", "#db2777", "pink"),
     ("CTP_INT", None, None, None),
     ("SD_CS", None, None, None),
 ]
-# The S3 board turned so its USB end points left. Same pin order as s3-hookup.svg.
+# The bare S3 board (DevKitC-1 header order) turned so its USB end points left. Bench only: the
+# screw terminal base in the box has its own order, see S3_LEFT / S3_RIGHT in build_boards.py.
 S3_TOP = ["GND", "5V", "14", "13", "12", "11", "10", "9", "46", "3", "8", "18", "17", "16", "15", "7", "6", "5", "4", "RST", "3V3", "3V3"]
 S3_BOTTOM = ["GND", "GND", "19", "20", "21", "47", "48", "45", "0", "35", "36", "37", "38", "39", "40", "41", "42", "2", "1", "RX", "TX", "GND"]
 
@@ -122,7 +123,7 @@ def picture(step):
             s.append(f"<circle cx='{x}' cy='{y}' r='5.5' fill='#fde68a' stroke='#78350f'/>")
             s.append(text(x, y + (-10 if bottom else 18), p, 10, "#fff", weight=700))
     # Wires. Each has its own lane so none lie on top of each other.
-    lanes = {"5V": 306, "GND": 322, "14": 338, "12": 354, "11": 370, "9": 402, "10": 386, "8": 418, "18": 434, "17": 450, "21": 466}
+    lanes = {"5V": 306, "GND": 322, "14": 338, "12": 354, "11": 370, "9": 402, "10": 386, "8": 418, "16": 434, "17": 450, "21": 466}
     for i, (name, pin, color, _) in enumerate(PINS):
         if not pin:
             continue

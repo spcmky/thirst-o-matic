@@ -248,7 +248,7 @@ STEPS = [
     ("Power wiring", "docs/diagrams/wiring-schematic.svg", [
         "J0 + → <b>F1 2 A</b> → U2 IN+ and U3 IN+.  J0 − → U2 IN− and U3 IN−.",
         "<b>D2 1N5822</b> across the input right after F1: <b>stripe to +12 V</b>, other leg to GND. It clamps a reversed plug and protects the bucks. Nothing powers up? Unplug, check polarity, then F1.",
-        "U2 OUT → <b>C2 1000 µF</b> (stripe to −) → relay VCC and COM.  U3 OUT → main board T1.",
+        "U2 OUT → <b>C2 1000 µF</b> (stripe to −) → relay DC+ and COM.  U3 OUT → main board T1.",
         "<b>Star ground:</b> each ground runs back to J0 −. Never daisy-chain pump ground through the logic side.",
         "20–22 AWG for power (22 into the green 2.54 mm terminals on the buck carrier). Ferrules or tinned ends.",
     ]),
@@ -264,7 +264,7 @@ STEPS = [
     ("Lid", "enclosure/previews/lid-underside.png", [
         "Lid board on its 2 posts: <b>M2 × 8</b>, LED dome through its hole.",
         "Display glass into the 1 mm recess, PCB on 4 posts: <b>M2 × 6 + M2 washers</b>, no longer.",
-        "14-pin Dupont to the S3 (pin table in README). Lid board T7 → GND / GPIO15.",
+        "14-pin Dupont: signals to the S3, VCC / GND to main board T2 (pin table in README). Lid board T7 GND → main board T3 −, LED → GPIO15.",
         "Leave a loop of slack so the lid opens. Close with <b>4 × M3 × 6</b>.",
     ]),
     ("Speaker box", "enclosure/previews/speaker.png", [

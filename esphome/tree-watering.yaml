@@ -17,7 +17,7 @@ substitutions:
   pin_vmon: GPIO1           # 5 V logic-rail monitor: 10k/10k divider at the S3 5V pin (ADC1_CH0)
   pin_leak: GPIO7           # J5 leak probe (kit soil probe on 3V3, R5 100k to GND, ADC1_CH6)
   pin_led: GPIO15           # Panel status LED (220R)
-  # GPIO16 is free: the lid has no physical button (the touchscreen does it all; reset = the S3's RST button)
+  # The lid has no physical button (the touchscreen does it all; reset = the S3's RST button)
   # 4.0" ST7796S TFT (SPI, on the S3's native FSPI pins)
   pin_tft_rst: GPIO8        # LCD_RST
   pin_tft_dc: GPIO9         # LCD_RS (data/command)
@@ -27,7 +27,7 @@ substitutions:
   pin_tft_bl: GPIO14        # LED   (module has its own backlight transistor; PWM dims)
   # FT6336U capacitive touch (I2C 0x38). CTP_INT not connected (driver polls).
   pin_touch_sda: GPIO17     # CTP_SDA
-  pin_touch_scl: GPIO18     # CTP_SCL
+  pin_touch_scl: GPIO16     # CTP_SCL (GPIO18 has no screw on the Lonely Binary screw base)
   pin_touch_rst: GPIO21     # CTP_RST
   # MAX98357A I2S amp -> Dayton DMA105-8 in the speaker box (J4)
   pin_i2s_bclk: GPIO38      # BCLK

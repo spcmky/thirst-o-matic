@@ -203,9 +203,8 @@ GPIO35–37 are left alone. On the N16R8 they're wired to the octal PSRAM.
 | 12 | TFT SCK | SPI |
 | 14 | TFT LED (backlight) | On/off by default, PWM if dimming is on. Module has its own backlight transistor. |
 | 15 | Status LED | Via R6 220 Ω |
-| 16 | Free (unused) | |
+| 16 | Touch CTP_SCL | I2C (moved from 18: the screw terminal base has no GPIO18 screw) |
 | 17 | Touch CTP_SDA | I2C, FT6336U at 0x38 |
-| 18 | Touch CTP_SCL | I2C |
 | 21 | Touch CTP_RST | |
 | 38, 39, 40 | I2S BCLK, LRC, DIN | MAX98357A |
 
@@ -228,15 +227,15 @@ Inside the box: crimped JST-XH for signals, Dupont to the S3, and blue 5.08 mm s
 
 | Module pin | Connects to |
 |---|---|
-| VCC | +5V |
-| GND | GND |
+| VCC | +5V (main board T2) |
+| GND | GND (main board T2) |
 | LCD_CS | GPIO10 |
 | LCD_RST | GPIO8 |
 | LCD_RS (DC) | GPIO9 |
 | SDI (MOSI) | GPIO11 |
 | SCK | GPIO12 |
 | LED | GPIO14 |
-| CTP_SCL | GPIO18 |
+| CTP_SCL | GPIO16 |
 | CTP_SDA | GPIO17 |
 | CTP_RST | GPIO21 |
 | SDO, CTP_INT, SD_CS | Not connected |

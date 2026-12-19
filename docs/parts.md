@@ -43,6 +43,7 @@ Most of the build is already on hand. The rest was ordered Dec 12, 2026 (most ar
 ### Tools and printer
 
 - Qibaok Qi-28BMA ratchet crimper (26–20 AWG)
+- Crimper for insulated spade terminals (speaker quick-disconnects)
 - Qibaok JST-XH kit and Qibaok Dupont kit
 - Soldering iron, wire strippers, multimeter
 - 63/37 (Sn63/Pb37) rosin-core solder, 0.8 mm, 1.8% flux
