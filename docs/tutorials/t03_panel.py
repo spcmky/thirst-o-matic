@@ -49,7 +49,7 @@ def pic_cup():
         if i == 3:
             wire(s, [(x + 75, 90), (x + 75, 180)], RED, 6)
             s.rect(x + 58, 150, 34, 46, fill="#1f2937", rx=8)
-    lines(s, 30, 360, ["Hold the socket in helping hands or a clamp, cups up. Leaving the heat shrink 5 cm away while you solder keeps it from shrinking early."], 13)
+    lines(s, 30, 354, ["Hold the socket in helping hands or a clamp, cups up.", "Keep the heat shrink 5 cm away while you solder, so it doesn't shrink early."], 13)
     return s.markup()
 
 
@@ -171,7 +171,7 @@ def sections():
               "Pin 1: the <b>striped</b> end of D1 and the 20 AWG <b>red</b> lead go into the cup together.",
               "Pin 2: D1's other leg and the 20 AWG <b>black</b> lead.",
               "Keep D1 tight against the back, inside the circle of the thread: the socket still has to slide through its hole.",
-              "Before soldering: is the stripe at pin 1? Look again. Then solder, cool, shrink both cups.",
+              "Before soldering: is the stripe at pin 1? Look again. Then solder and let it cool. D1's legs stop a sleeve sliding over each cup, so use one wide sleeve over both: tutorial 10, page 4, has the steps. Its sleeves go on <b>before</b> you solder.",
               "Tape label: <b>J1</b>."], h="3.6in"),
         page(5, "J4 SPKR", "Speaker socket: the same as J1 without the diode.", pic_plan(),
              ["Pin 1: 20 AWG <b>red</b> (SPK +). Pin 2: 20 AWG <b>black</b> (SPK −).", "Shrink both cups. Tape label: <b>J4</b>."], h="2.9in"),

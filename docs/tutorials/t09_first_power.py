@@ -1,19 +1,21 @@
 """09 Outside cables and first power: plugs on the sensors, pump and leak probe, then power up one thing at a time."""
-from kit import (BLK, GREY, GRN, ORG, RED, YEL, BLUE, block, cover, free, gx12_back, heatshrink, lines, meter, new_svg, page,
+from kit import (BLK, GREY, GRN, ORG, RED, YEL, block, cover, free, gx12_back, heatshrink, lines, meter, new_svg, page,
                  probe, ticks, wire)
+from t10_gx12 import pic_adapter
 
 NAME, TITLE = "09-cables-and-first-power", "Thirst-O-Matic tutorial 9: outside cables and first power"
-BROWN = "#92400e"
 
 
 def pic_plug(name, pins, cols):
     s = new_svg(790, 290)
-    p = gx12_back(s, 150, 130, pins, r=62, title=f"{name} plug, cup side")
+    p = gx12_back(s, 150, 130, pins, r=62, mirror=True)
+    s.text(150, 262, f"{name} plug, cup side", 14, "middle", "800")
+    # each wire leaves its cup on the side facing away from the others, so no wire covers a cup or its number
     for (n, (x, y)), (lab, col) in zip(p.items(), zip(pins, cols)):
-        ty = 60 + (n - 1) * 60
-        wire(s, [(x, y), (x + (250 - x) * 0.5, ty), (420, ty)], col, 6)
-        s.text(430, ty + 5, f"pin {n}: {lab}", 14, "start", "800", col if col != YEL else BLK)
-    lines(s, 430, 240, ["Shell and nut onto the cable first,", "then solder, shrink, reassemble."], 12.5, color=GREY)
+        way = {1: [(x + 14, y), (420, y)], 2: [(x, y + 14), (x, 218), (420, 218)], 3: [(x, y - 14), (x, 38), (420, 38)]}[n]
+        wire(s, way, col, 6)
+        s.text(430, way[-1][1] + 5, f"pin {n}: {lab}", 14, "start", "800", col if col != YEL else BLK)
+    lines(s, 430, 246, ["Go by the tiny number beside each cup.", "Shell and nut onto the cable first,", "then solder, shrink, reassemble."], 12.5, color=GREY)
     return s.markup()
 
 
@@ -50,17 +52,18 @@ def sections():
               pic_order(),
               [("2", "GX12 3-pin plugs: S1 stand sensor, S2 bucket sensor"), ("1", "GX12 3-pin plug: LK1 leak probe"),
                ("1", "GX12 2-pin plug: pump"), ("", "22 AWG 3-core cable (sensors, leak probe) and 20 AWG 2-core (pump), long enough to reach the tree"),
-               ("", "Both CQRobot sensors, the leak probe, a pump, the speaker box"),
+               ("", "Both CQRobot sensors with their adapter boards, the leak probe, a pump, the speaker box"),
                ("", "Heat shrink, solder, flux, meter, a cup of water, a measuring jug, clear nail polish")],
               ["Slide each plug's shell and nut onto the cable <b>before</b> soldering.",
                "Never run the pump dry: it goes in water before it's plugged in.",
                "Smoke, smell or heat: unplug the brick first, then look."], h="2.7in",
               before="tutorials 3 to 8."),
-        page(1, "Sensor cables: S1 and S2", "Each CQRobot sensor gets a 3-pin plug that matches J2 and J3.",
-             pic_plug("S1 / S2", ["+5V", "GND", "OUT"], [BROWN, BLUE, YEL]),
-             ["Sensor lead too short to reach the tree? Splice in 22 AWG 3-core first: colour to colour, one heat-shrunk joint per wire, staggered so the joints don't sit side by side.",
-              "Plug: <b>brown</b> (+5V) to pin 1, <b>blue</b> (GND) to pin 2, <b>yellow</b> (OUT) to pin 3.",
-              "Tape labels: <b>STAND</b> on S1's plug, <b>BUCKET</b> on S2's."], h="3.0in"),
+        page(1, "Sensor cables: S1 and S2", "Each CQRobot sensor, with its adapter board, gets a 3-pin plug that matches J2 and J3.",
+             [(pic_adapter(), "2.6in"), (pic_plug("S1 / S2", ["+5V (red)", "GND (black)", "OUT (green)"], [RED, BLK, GRN]), "2.8in")],
+             ["Plug the sensor's black cable into its adapter board. Set <b>both switches up</b>.",
+              "Cut the end sockets off the adapter's red, black and green lead. Splice on enough 22 AWG 3-core to reach the box: one heat-shrunk joint per wire, staggered so the joints don't sit side by side (tutorial 10, page 6).",
+              "Plug: the adapter's <b>red</b> (VCC) to pin 1, <b>black</b> (GND) to pin 2, <b>green</b> (OUT) to pin 3. Your 3-core may use other colours: follow each wire from its splice.",
+              "Tape labels: <b>STAND</b> on S1's plug, <b>BUCKET</b> on S2's."]),
         page(2, "Pump cable", "Two wires, a 2-pin plug that matches J1.", pic_plug("Pump", ["+5V_P (red)", "GND (black)"], [RED, BLK]),
              ["Extend the pump's leads with 20 AWG 2-core if needed: red to red, black to black, heat shrink each joint.",
               "Plug: pump <b>red</b> to pin 1, <b>black</b> to pin 2."], h="3.0in"),
@@ -70,10 +73,10 @@ def sections():
               "Paint clear nail polish over the electronics at the top of the probe and the cable joints, everything above the probe's white line. Two coats, let them dry.",
               "Leave the long flat part bare: that's what senses water."], h="3.0in"),
         free(4, "Beep test every cable", "Each front hole of a plug to its wire at the far end.",
-             ticks([("S1 plug", "Holes 1, 2, 3 to the sensor's brown, blue, yellow", "<b>Beep</b> each, and no beep between holes"),
+             ticks([("S1 plug", "Holes 1, 2, 3 to the adapter's VCC, GND, OUT", "<b>Beep</b> each, and no beep between holes"),
                     ("S2 plug", "Same", "Same"),
                     ("Leak plug", "Holes 1, 2, 3 to VCC, GND, AOUT on the probe", "<b>Beep</b> each"),
-                    ("Pump plug", "Hole 1 to hole 2, meter on Ω", "A few Ω up to about 50 Ω: that's the pump's motor, and it may beep. <b>Under 1 Ω</b> is a short")],
+                    ("Pump plug", "Hole 1 to hole 2, meter on Ω", "A few Ω or more, or OL, is fine: the pump has electronics inside. <b>Under 1 Ω</b> is a short")],
                    head=["Cable", "Probes", "Expect"])
              + "<p class='tip'>Plug holes are small: push a male Dupont pin into the hole and touch the probe to that.</p>"),
         page(5, "Power, nothing plugged in", "The S3 and screen run for the first time.", pic_volts(),

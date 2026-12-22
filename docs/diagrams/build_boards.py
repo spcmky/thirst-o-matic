@@ -466,14 +466,14 @@ def breadboard():
     wire((30, "T+"), (30, "B+"), "5v", via=[(rx_, h(30, "T+")[1]), (rx_, h(30, "B+")[1])])
     wire((29, "T-"), (29, "B-"), "gnd", via=[(rx_ + 14, h(29, "T-")[1]), (rx_ + 14, h(29, "B-")[1])])
 
-    # S1 divider: yellow → a3, R1 c3–c7, node = column 7 (top), R2 d7–h7 across the gap, h7… j7 → GND
-    offwire((3, "a"), "o1", "L", "S1 yellow (OUT)", 0)
+    # S1 divider: green → a3, R1 c3–c7, node = column 7 (top), R2 d7–h7 across the gap, h7… j7 → GND
+    offwire((3, "a"), "o1", "L", "S1 green (OUT)", 0)
     resistor((3, "c"), (7, "c"), "R1", "4.7k", [yel, vio, red, gold])
     offwire((7, "a"), "s1", "L", "→ S3 GPIO5", 1)
     resistor((7, "d"), (7, "h"), "R2", "10k", [brn, blk, orn, gold])
     wire((7, "j"), (7, "B-"), "gnd")
     # S2 divider: same pattern on columns 10–14
-    offwire((10, "a"), "o2", "L", "S2 yellow (OUT)", 2)
+    offwire((10, "a"), "o2", "L", "S2 green (OUT)", 2)
     resistor((10, "c"), (14, "c"), "R3", "4.7k", [yel, vio, red, gold])
     offwire((14, "a"), "s2", "R", "→ S3 GPIO6", 2)
     resistor((14, "d"), (14, "h"), "R4", "10k", [brn, blk, orn, gold])
@@ -517,7 +517,7 @@ def breadboard():
         ("VIN", "+ rail (or S3 5V)", "5v"), ("GND", "− rail", "gnd"),
         ("BCLK / LRC / DIN", "GPIO38 / 39 / 40", "i2s"), ("SD, GAIN", "leave empty", "gnd")])
     module(830, my, 310, 140, "S1 / S2 level sensors", [
-        ("brown", "+ rail", "5v"), ("blue", "− rail", "gnd"), ("yellow", "a3 (S1) / a10 (S2)", "o1")])
+        ("red (VCC)", "+ rail", "5v"), ("black (GND)", "− rail", "gnd"), ("green (OUT)", "a3 (S1) / a10 (S2)", "o1")])
     module(830, my + 150, 310, 120, "LK1 leak probe (kit soil probe)", [
         ("VCC", "S3 3V3  (not the + rail)", "5v"), ("GND", "− rail", "gnd"),
         ("AOUT", "GPIO7 + R5 100k to − rail", "o2")])

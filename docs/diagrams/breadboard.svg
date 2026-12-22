@@ -466,7 +466,7 @@
 <circle cx='1042' cy='630' r='4' fill='#334155' stroke='none' stroke-width='1'/>
 <polyline points='418,310 418,184 300,184' fill='none' stroke='#ea580c' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round' opacity='1'/>
 <circle cx='418' cy='310' r='4' fill='#ea580c' stroke='none' stroke-width='1'/>
-<text x='292' y='188' font-size='12' text-anchor='end' font-weight='700' fill='#ea580c' font-family='Helvetica, Arial, sans-serif'>S1 yellow (OUT)</text>
+<text x='292' y='188' font-size='12' text-anchor='end' font-weight='700' fill='#ea580c' font-family='Helvetica, Arial, sans-serif'>S1 green (OUT)</text>
 <polyline points='418,358 514,358' fill='none' stroke='#94a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' opacity='1'/>
 <circle cx='418' cy='358' r='3' fill='#64748b' stroke='none' stroke-width='1'/>
 <circle cx='514' cy='358' r='3' fill='#64748b' stroke='none' stroke-width='1'/>
@@ -494,7 +494,7 @@
 <circle cx='514' cy='630' r='4' fill='#334155' stroke='none' stroke-width='1'/>
 <polyline points='586,310 586,140 300,140' fill='none' stroke='#ca8a04' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round' opacity='1'/>
 <circle cx='586' cy='310' r='4' fill='#ca8a04' stroke='none' stroke-width='1'/>
-<text x='292' y='144' font-size='12' text-anchor='end' font-weight='700' fill='#ca8a04' font-family='Helvetica, Arial, sans-serif'>S2 yellow (OUT)</text>
+<text x='292' y='144' font-size='12' text-anchor='end' font-weight='700' fill='#ca8a04' font-family='Helvetica, Arial, sans-serif'>S2 green (OUT)</text>
 <polyline points='586,358 682,358' fill='none' stroke='#94a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' opacity='1'/>
 <circle cx='586' cy='358' r='3' fill='#64748b' stroke='none' stroke-width='1'/>
 <circle cx='682' cy='358' r='3' fill='#64748b' stroke='none' stroke-width='1'/>
@@ -583,13 +583,13 @@
 <rect x='830' y='740' width='310' height='140' rx='8' fill='#f1f5f9' stroke='#475569' stroke-width='1.5' opacity='1'/>
 <text x='842' y='762' font-size='13' text-anchor='start' font-weight='800' fill='#0f172a' font-family='Helvetica, Arial, sans-serif'>S1 / S2 level sensors</text>
 <rect x='842' y='775' width='10' height='10' rx='2' fill='#d1453b' stroke='none' stroke-width='1' opacity='1'/>
-<text x='860' y='784' font-size='11.5' text-anchor='start' font-weight='700' fill='#0f172a' font-family='Menlo, Consolas, monospace'>brown</text>
+<text x='860' y='784' font-size='11.5' text-anchor='start' font-weight='700' fill='#0f172a' font-family='Menlo, Consolas, monospace'>red (VCC)</text>
 <text x='990' y='784' font-size='11.5' text-anchor='start' font-weight='400' fill='#334155' font-family='Helvetica, Arial, sans-serif'>+ rail</text>
 <rect x='842' y='796' width='10' height='10' rx='2' fill='#334155' stroke='none' stroke-width='1' opacity='1'/>
-<text x='860' y='805' font-size='11.5' text-anchor='start' font-weight='700' fill='#0f172a' font-family='Menlo, Consolas, monospace'>blue</text>
+<text x='860' y='805' font-size='11.5' text-anchor='start' font-weight='700' fill='#0f172a' font-family='Menlo, Consolas, monospace'>black (GND)</text>
 <text x='990' y='805' font-size='11.5' text-anchor='start' font-weight='400' fill='#334155' font-family='Helvetica, Arial, sans-serif'>− rail</text>
 <rect x='842' y='817' width='10' height='10' rx='2' fill='#ea580c' stroke='none' stroke-width='1' opacity='1'/>
-<text x='860' y='826' font-size='11.5' text-anchor='start' font-weight='700' fill='#0f172a' font-family='Menlo, Consolas, monospace'>yellow</text>
+<text x='860' y='826' font-size='11.5' text-anchor='start' font-weight='700' fill='#0f172a' font-family='Menlo, Consolas, monospace'>green (OUT)</text>
 <text x='990' y='826' font-size='11.5' text-anchor='start' font-weight='400' fill='#334155' font-family='Helvetica, Arial, sans-serif'>a3 (S1) / a10 (S2)</text>
 <rect x='830' y='890' width='310' height='120' rx='8' fill='#f1f5f9' stroke='#475569' stroke-width='1.5' opacity='1'/>
 <text x='842' y='912' font-size='13' text-anchor='start' font-weight='800' fill='#0f172a' font-family='Helvetica, Arial, sans-serif'>LK1 leak probe (kit soil probe)</text>

@@ -254,7 +254,7 @@ STEPS = [
     ]),
     ("Signal wiring", None, [
         "Main board T2 → S3 5V / GND.  T3 → amp VIN / GND.  T4 → <b>GPIO5</b> (left), <b>GPIO6</b> (right). Every wire: <b>wiring-guide.md</b>.",
-        "J2 STAND → T5, J3 BUCKET → T6 (brown +5V, yellow OUT, blue GND).",
+        "J2 STAND → T5, J3 BUCKET → T6 (adapter lead: red +5V, black GND, green OUT).",
         "J5 LEAK straight to the S3: pin 1 → <b>3V3</b> (not 5V), 2 → GND, 3 → <b>GPIO7</b>. <b>R5 100k</b> from GPIO7 to GND at the S3 terminal.",
         "5 V monitor at the S3 terminal: <b>R8 10k</b> from 5V to <b>GPIO1</b>, <b>R9 10k</b> from GPIO1 to GND.",
         "Relay IN ← <b>GPIO4</b>. Relay NO → J1 pin 1. J1 pin 2 → pump-rail GND.",

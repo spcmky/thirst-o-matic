@@ -109,7 +109,7 @@ Inside the box:
 - **Dupont** to the S3, and to the touchscreen's 14-pin 2.54 mm header (so the lid unplugs)
 - **Blue 5.08 mm screw terminals** for power. The buck carrier uses green 2.54 mm terminals instead: fine here (pump 0.18 A, whole input under 1 A). Use 22 AWG with tinned ends.
 
-The CQRobot leads are brown = +5V, yellow = OUT, blue = GND.
+Each CQRobot sensor plugs into its own small adapter board. The lead leaving the adapter is red = VCC (+5V), black = GND, green = OUT. Set both adapter switches up: OUT is then 5 V when there is water.
 
 ## Screw and insert counts
 

@@ -2,7 +2,7 @@
 
 Printable step-by-step sheets for every soldering, crimping, wiring and assembly job, written for a first-time builder. Each step has its own page, with a picture and tick boxes. They follow the same format as the [buck carrier bench sheet](../buck-carrier/buck-carrier.pdf).
 
-Work through them in this order:
+Work through sheets 0 to 9 in this order. Sheet 10 is a reference: keep it beside you for sheets 3, 5, 6, 8 and 9.
 
 | # | Sheet | What it covers |
 |---|---|---|
@@ -17,6 +17,7 @@ Work through them in this order:
 | 7 | [Lid and screen](07-lid-and-screen.pdf) | Screen and lid board on the lid, W12 screen cable, W11 LED wires |
 | 8 | [Speaker box](08-speaker-box.pdf) | Socket, spade leads, baffle, driver, grille, speaker cable |
 | 9 | [Outside cables and first power](09-cables-and-first-power.pdf) | Sensor, pump and leak probe plugs, then power up one piece at a time |
+| 10 | [GX12 connectors](10-gx12-connectors.pdf) | Reference for every wire that meets a GX12, by technique (A to F) and by connector. Use it alongside sheets 3, 5, 6, 8 and 9, not after them |
 
 The sheets take their facts from the [wiring guide](../assembly/wiring-guide.md), the [parts list](../parts.md) and the board layouts in [build_boards.py](../diagrams/build_boards.py). If one of those changes, rebuild:
 
@@ -29,13 +30,14 @@ Needs Google Chrome (it prints the pages to PDF).
 
 ## Checked against your parts, and not yet
 
-Checked from photos (Dec 19 2026): the S3 screw terminal base's labels, the relay's terminal names, the amp's pin labels, the built buck carrier.
+Checked from photos (Dec 19 2026): the S3 screw terminal base's labels, the relay's terminal names, the amp's pin labels, the built buck carrier. Confirmed by the builder (Dec 21 2026): the CQRobot adapter lead is red, black and green.
 
 Not confirmed yet. Each sheet tells you to go by what's printed on the part where these matter:
 
 | Item | Where it matters | What's assumed |
 |---|---|---|
-| GX12 solder-cup pin numbers | Tutorial 3 | Where pin 1 sits in the drawings. Go by the tiny numbers moulded beside each cup. |
+| GX12 solder-cup pin numbers | Tutorials 3, 8, 9 and 10 | Where pin 1 sits in the drawings. The cup sides of a socket and its plug are mirror images. Sheets 9 and 10 draw them that way. Go by the tiny numbers moulded beside each cup. |
+| GX12 cup and cable opening size | Tutorial 10 | That the plug takes a cable about 4 mm thick, from a similar maker's drawing. Dry fit first. |
 | Perfboard printed row letters | Tutorials 1 and 2 | The sheets have you write your own hole names. The letters printed on the boards may run another way. |
 | Blue 5.08 mm terminal pins | Tutorial 1 | That they fit the perfboard holes. Test-fit one first. |
 | LED height (about 3 mm off the board) | Tutorials 2 and 7 | Worked out from the lid model, then checked by eye in tutorial 7. |

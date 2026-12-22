@@ -344,9 +344,11 @@ Cable-side plugs:
 
 | Device | Pin 1 | Pin 2 | Pin 3 |
 |---|---|---|---|
-| CQRobot sensor (J2, J3) | Brown | Blue | Yellow |
+| CQRobot sensor adapter (J2, J3) | Red (VCC) | Black (GND) | Green (OUT) |
 | Pump (J1) | Red | Black | — |
 | Leak probe (J5) | VCC | GND | AOUT |
+
+Keep the CQRobot adapter board between the sensor and the plug, with both of its switches **up** (OUT at 5 V when there is water). On the 3V setting, the main board's divider leaves about 2.2 V, too low for the S3 to read reliably. Keep the adapter dry.
 
 ---
 

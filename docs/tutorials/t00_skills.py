@@ -14,7 +14,8 @@ ORDER = [("0", "Skills (this one)", "Practise on a spare perfboard first"),
          ("6", "Signal wiring", "Sensors, S3 screws, relay input, amp"),
          ("7", "Lid and screen", "Screen, lid board, the lid cable"),
          ("8", "Speaker box", "Driver, socket, baffle and the speaker cable"),
-         ("9", "Outside cables and first power", "Sensor, pump and leak plugs; power up in order")]
+         ("9", "Outside cables and first power", "Sensor, pump and leak plugs; power up in order"),
+         ("10", "GX12 connectors", "Reference: keep it beside you for sheets 3, 5, 6, 8 and 9")]
 
 
 def iron(s, x, y, ang=-35, L=170):

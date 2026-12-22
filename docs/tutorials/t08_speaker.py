@@ -76,7 +76,7 @@ def sections():
               "Grille on top. 4 × <b>M3 × 16</b> through grille and speaker frame into the baffle's inserts. Go round in a cross pattern, a little at a time, until snug."], h="4.0in"),
         page(4, "Speaker cable", "One cable, a 2-pin plug at each end, wired straight through.", pic_cable(),
              ["Cut the 20 AWG 2-core to length. Slide each plug's shell and nut on first (picture).",
-              "Plug A: red to pin 1, black to pin 2. Plug B: <b>the same</b>, red to pin 1, black to pin 2.",
+              "Plug A: red to pin 1, black to pin 2. Plug B: <b>the same</b>, red to pin 1, black to pin 2. Go by the tiny number beside each cup.",
               "Solder like the cups in tutorial 3. Shrink, then screw each plug back together."], h="3.0in"),
         page(5, "Test it", "The meter can hear the speaker before the S3 does.", pic_test(),
              ["Plug B into the speaker box. Meter on Ω across plug A's pins: <b>about 6 to 8 Ω</b>.",

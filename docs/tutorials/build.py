@@ -14,7 +14,7 @@ sys.path.insert(0, str(HERE))
 from kit import write_pdf  # noqa: E402
 
 MODULES = ["t00_skills", "t01_main_board", "t02_lid_board", "t03_panel", "t04_mount", "t05_power",
-           "t06_signals", "t07_lid", "t08_speaker", "t09_first_power"]
+           "t06_signals", "t07_lid", "t08_speaker", "t09_first_power", "t10_gx12"]
 
 if __name__ == "__main__":
     want = sys.argv[1:]

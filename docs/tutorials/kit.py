@@ -151,8 +151,8 @@ def heatshrink(s, x, y, w, color="#1f2937", h=16, shrunk=True):
     s.rect(x, y - h / 2, w, h, fill=color, stroke="#020617", sw=1, rx=h / 2 if shrunk else 3, op=0.9)
 
 
-def gx12_back(s, cx, cy, labels, r=58, title=None):
-    """Back of a GX12 socket (or plug): the solder cups. Returns {pin: (x, y)}."""
+def gx12_back(s, cx, cy, labels, r=58, title=None, mirror=False):
+    """Back of a GX12 socket (or plug): the solder cups. mirror swaps left and right. Returns {pin: (x, y)}."""
     n = len(labels)
     s.circle(cx, cy, r + 14, fill="#cbd5e1", stroke="#475569", sw=2)
     s.circle(cx, cy, r, fill="#1f2937", stroke="#0f172a", sw=2)
@@ -160,7 +160,7 @@ def gx12_back(s, cx, cy, labels, r=58, title=None):
     pos = {2: [(-0.45, 0.1), (0.45, 0.1)], 3: [(-0.45, 0.25), (0.45, 0.25), (0, -0.4)]}[n]
     pts = {}
     for i, ((dx, dy), lab) in enumerate(zip(pos, labels)):
-        x, y = cx + dx * r, cy + dy * r
+        x, y = cx + (-dx if mirror else dx) * r, cy + dy * r
         s.circle(x, y, 13, fill="#fbbf24", stroke="#78350f", sw=2)
         s.text(x, y + 5, str(i + 1), 14, "middle", "800", BLK)
         pts[i + 1] = (x, y)
