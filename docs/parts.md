@@ -60,9 +60,9 @@ Most of the build is already on hand. The rest was ordered Dec 12, 2026 (most ar
 | — | Rindion 32-pc double-sided perfboard kit | 5×7 cm main board (dividers). 4×6 cm lid board (LED1). 4×6 cm buck carrier (U2, U3). |
 | — | 22 AWG 3-conductor cable | Sensor runs (J2, J3, J5) |
 | — | 20 AWG 2-conductor cable | Pump (J1) and speaker (J4) runs |
-| — | M3 × 4 × 5 heat-set inserts (4 mm long, 5 mm OD), from the insert kit on hand | 16: lid bosses, S3 standoffs, speaker box, speaker baffle (see counts below) |
+| — | M3 × 4 × 5 heat-set inserts (4 mm long, 5 mm OD), from the insert kit on hand | 20: lid bosses, S3 standoffs, speaker box, speaker baffle (see counts below) |
 | — | M2 × 4 × 3.2 heat-set inserts (4 mm long, 3.2 mm OD), from the same insert kit (60 on hand) | 20: relay, main board, U4 amp, buck carrier, display, lid board |
-| — | M3 screws, from the M2/M3/M4/M5 socket-head kit on hand | M3 × 6 (8): lid, S3 breakout. M3 × 8 (4): speaker baffle. M3 × 16 (4): speaker grille + driver. |
+| — | M3 screws, from the M2/M3/M4/M5 socket-head kit on hand | M3 × 6 (8): lid, S3 breakout. M3 × 8 (8): speaker baffle. M3 × 16 (4): speaker grille + driver. |
 | — | M2 screws, from the same socket-head kit | M2 × 6 (18): relay, main board, U4 amp, buck carrier, display. M2 × 8 (2): lid board. |
 | — | M2 flat washers (8), from the same socket-head kit | Relay (4) and display (4): their holes are 3 mm |
 | — | Heat shrink assortment | Every solder joint and cable end |
@@ -89,6 +89,13 @@ Most of the build is already on hand. The rest was ordered Dec 12, 2026 (most ar
 | Ref | Part | Used for |
 |---|---|---|
 | S2 | CQRobot non-contact level sensor #2 (ASIN B07ZMHJ6NN) | Bucket empty/water (on/off only), stuck to the outside of the bucket. Drives the REFILL BUCKET alert and the bucket gauge's empty and refill detection. |
+
+## Still to buy
+
+| Ref | Part | Used for |
+|---|---|---|
+| — | 3 mm round closed-cell foam (sponge) cord, 1 m | Seal between the speaker box and baffle. Lies in the groove in the box rim: about 47 cm all round, ends butted together. |
+| — | Polyester pillow stuffing (polyfill), small bag | Loose fill behind the speaker driver, so the wires can't rattle. The box holds about 2 litres. |
 
 ## Connectors at a glance
 
@@ -119,7 +126,7 @@ Counted from `enclosure/enclosure.py` with `use_inserts = True`. Every screw goe
 |---|---|---|
 | Box lid bosses | 4 | M3 insert, M3 × 6 |
 | S3 breakout standoffs | 4 | M3 insert, M3 × 6 + M3 washer (its holes are 4.8 mm) |
-| Speaker box corners (hold the baffle) | 4 | M3 insert, M3 × 8 |
+| Speaker box rim: 4 corners + the middle of each side (hold the baffle) | 8 | M3 insert, M3 × 8 |
 | Relay standoffs | 4 | M2 insert, M2 × 6 + M2 washer (its holes are 3 mm) |
 | 5×7 main board standoffs | 4 | M2 insert, M2 × 6 |
 | U4 amp standoffs | 2 | M2 insert, M2 × 6 |
@@ -130,8 +137,8 @@ Counted from `enclosure/enclosure.py` with `use_inserts = True`. Every screw goe
 
 Totals (every size and length is also in the hardware table in [assembly.html](assembly/assembly.html)):
 
-- **Inserts:** 16 × M3 (M3 × 4 × 5), 20 × M2 (M2 × 4 × 3.2)
-- **Screws:** M3 × 6 (8), M3 × 8 (4), M3 × 16 (4), M2 × 6 (18), M2 × 8 (2)
+- **Inserts:** 20 × M3 (M3 × 4 × 5), 20 × M2 (M2 × 4 × 3.2)
+- **Screws:** M3 × 6 (8), M3 × 8 (8), M3 × 16 (4), M2 × 6 (18), M2 × 8 (2)
 - **Washers:** M2 (8: relay, display), M3 (4: S3 breakout)
 
 **Posts:** standoffs and lid posts flare out 1.8 mm at the foot (`base_r`), so they resist snapping off. Standoffs closer than 14.5 mm are joined by a 3 mm high wall. That leaves 3 mm under each board in the box, so trim solder leads to under 3 mm.
@@ -151,13 +158,17 @@ These are marked `MEASURE` in `enclosure/enclosure.py`, or still need a fit chec
 | Stand lip thickness at the anchor hole | `stand_lip_t` | 3.0 mm. Only used by the optional `tube_anchor`. |
 | Eye bolt shaft diameter (tube strap) | — (not in the model) | — |
 | Tube path length | — (not in the model) | — |
+| Speaker box joint: tongue in groove, on the `fit_test_joint` coupon | `spk_groove_w` | 3.2 mm |
 
-Both coupons are done (PLA Matte), so the box and lid are ready to print:
+The first two coupons are done (PLA Matte), so the box and lid are ready to print. The third comes before the speaker box and baffle:
 
 - **`fit_test`:** GX12, DC jack and LED holes (LED 5.0 / 5.2 / 5.4). Printed Dec 17. Best fits: GX12 12.2 mm, DC jack 11.8 mm, LED 5.4 mm.
 - **`fit_test_screws`:** M2 inserts only (2.8 / 2.9 / 3.0 / 3.1). Printed Dec 18. Best fit: 3.0 mm in both post shapes. The posts match the thinnest real ones, so a post that cracks here would crack in the real part.
   - **M2 BOARD:** amp standoff shape.
   - **M2 SCREEN:** display post shape. Its flat side leaves a 0.9 mm wall at 3.0 mm.
+- **`fit_test_joint`:** one 45 mm corner of the speaker box rim and baffle. **Not printed yet** (41 min, 18 g).
+  - Melt in one M3 insert, lay a bit of foam cord in the groove, and screw the two halves together with one M3 × 8.
+  - The faces must close fully, with no gap. Too tight or too loose? Change `spk_groove_w` and rebuild.
 
 ### Already measured (for reference)
 

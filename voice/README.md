@@ -61,7 +61,7 @@ Three printed parts, all from `enclosure/` (see **Enclosure** in the [main READM
 | Part | Role |
 |------|------|
 | `speaker_box` | Sealed box for the driver, GX12 socket in the back |
-| `speaker_baffle` | Front panel the driver screws into |
+| `speaker_baffle` | Front panel the driver screws into. Tongue and groove joint to the box, sealed with foam cord |
 | `speaker_grille` | Guard over the cone, held by the driver screws |
 
 Run a 2-core cable with GX12 plugs from the box to **J4** on the controller.

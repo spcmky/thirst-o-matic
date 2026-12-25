@@ -15,6 +15,7 @@ Parts:
     probe_hanger    hangs the soil probe in the bucket (capacitive mode)  (PLA)
     fit_test        hole-fit coupon: GX12, DC jack, LED                   (PLA)
     fit_test_screws hole-fit coupon: M2 inserts, board and display posts  (PLA)
+    fit_test_joint  one corner of the speaker box and baffle: tongue, groove, seal, screw (PLA)
 
 Sizes marked MEASURE are placeholders: check yours with calipers, edit Params,
 rebuild. use_inserts=True sizes every hole for heat-set inserts (M3 x 4 x 5 and
@@ -176,6 +177,20 @@ class Params:
     spk_wall: float = 3.0
     spk_baffle_t: float = 6
     spk_insert_depth: float = 4.6   # 4 mm insert pressed in from the back, against a 1.4 mm ledge
+    # Tongue on the baffle, groove in the box rim, 3 mm round foam cord in the bottom of the groove.
+    # The baffle stops on the rim, so the cord is always squeezed to spk_seal_gap. The screws sit outside
+    # the groove: their holes go right through the baffle, so inside it each one would be a leak.
+    spk_corner_r: float = 8
+    spk_rim_w: float = 15           # wall thickens to this at the open edge: stops the sides bending in
+    spk_rim_h: float = 10           # full-width part of the rim; a 45-degree underside below it needs no supports
+    spk_screw_inset: float = 5.5    # outside face to baffle screws
+    spk_groove_in: float = 9.5      # outside face to groove
+    spk_groove_w: float = 3.2
+    spk_groove_r: float = 5.5       # outer corner radius of the groove: gentle enough for the cord
+    spk_tongue_h: float = 3.0
+    spk_seal_d: float = 3.0         # closed-cell foam (sponge) cord
+    spk_seal_gap: float = 1.8       # left for the cord under the tongue: 40% squeeze
+    spk_post_d: float = 10          # corner posts, full height: stiffen the walls
 
     # ---- Accessories
     tube_od: float = 8            # kit vinyl tube (MEASURE)
@@ -496,19 +511,53 @@ def spk_screw_xy(p: Params):
     return [(cx + sx * o, cy + sy * o) for sx in (-1, 1) for sy in (-1, 1)]
 
 
+def spk_baffle_screw_xy(p: Params):
+    """Baffle to box: 4 corners, then the middle of each side."""
+    W, H, _ = p.spk_outer
+    i = p.spk_screw_inset
+    return [(x, y) for x in (i, W - i) for y in (i, H - i)] + [(W / 2, i), (W / 2, H - i), (i, H / 2), (W - i, H / 2)]
+
+
+def spk_ring(p: Params, a: float, b: float, h: float, z: float) -> Part:
+    """Ring in the rim, from a to b inside the box's outer face, corners concentric with the groove."""
+    W, H, _ = p.spk_outer
+    r = p.spk_groove_r + p.spk_groove_in
+    outer = RectangleRounded(W - 2 * a, H - 2 * a, r - a)
+    inner = RectangleRounded(W - 2 * b, H - 2 * b, r - b)
+    return Pos(W / 2, H / 2, z) * extrude(outer - inner, amount=h)
+
+
+def spk_rim(p: Params, depth: float) -> Part:
+    """Thick edge around the opening, 45 degrees underneath."""
+    W, H, _ = p.spk_outer
+    t, w = p.spk_wall, p.spk_rim_w
+    z = depth - p.spk_rim_h - (w - t)
+    rim = rounded_block(W, H, depth - z, p.spk_corner_r, (0, 0, z))
+    rim -= Pos(W / 2, H / 2, z) * extrude(Rectangle(W - 2 * t, H - 2 * t), amount=w - t, taper=45)
+    return rim - Pos(W / 2, H / 2, z) * Box(W - 2 * w, H - 2 * w, depth, align=CBOT)
+
+
 def make_speaker_box(p: Params) -> Part:
     """Open-front sealed box; baffle screws on. GX12 socket in the back.
     Prints back-down (open face up), no supports."""
     W, H, D = p.spk_outer
     t = p.spk_wall
     depth = D - p.spk_baffle_t
-    box = rounded_block(W, H, depth, 8)
-    box -= rounded_block(W - 2 * t, H - 2 * t, depth, 8 - t, (t, t, t))
+    groove_d = p.spk_tongue_h + p.spk_seal_gap
     hole_d, hole_depth = p.screw_hole
-    for x in (t + 5, W - t - 5):
-        for y in (t + 5, H - t - 5):
-            box += Pos(x, y, 0) * Cylinder(5, depth, align=CBOT)
-            box -= Pos(x, y, depth - hole_depth) * Cylinder(hole_d / 2, hole_depth + 1, align=CBOT)
+    assert p.spk_groove_in - p.spk_screw_inset - hole_d / 2 >= 1.6, "groove too close to the insert holes"
+    assert p.spk_rim_w - p.spk_groove_in - p.spk_groove_w >= 1.6 and p.spk_rim_h > groove_d + 3, "rim too thin around the groove"
+    assert p.spk_seal_d <= p.spk_groove_w and 0.5 <= p.spk_seal_gap / p.spk_seal_d <= 0.75, "cord must fit the groove and squeeze 25-50%"
+    box = rounded_block(W, H, depth, p.spk_corner_r)
+    box -= rounded_block(W - 2 * t, H - 2 * t, depth, p.spk_corner_r - t, (t, t, t))
+    box += spk_rim(p, depth)
+    post = t + p.spk_post_d / 2
+    for x in (post, W - post):
+        for y in (post, H - post):
+            box += Pos(x, y, 0) * Cylinder(p.spk_post_d / 2, depth, align=CBOT)
+    for x, y in spk_baffle_screw_xy(p):
+        box -= Pos(x, y, depth - hole_depth) * Cylinder(hole_d / 2, hole_depth + 1, align=CBOT)
+    box -= spk_ring(p, p.spk_groove_in, p.spk_groove_in + p.spk_groove_w, groove_d + 1, depth - groove_d)
     gx_d, gx_flats = p.gx12_hole
     box -= Pos(W / 2, H * 0.25, -1) * extrude(Circle(gx_d / 2) & Rectangle(gx_flats, gx_d), amount=t + 2)
     for fx in (18, W - 18):
@@ -519,10 +568,13 @@ def make_speaker_box(p: Params) -> Part:
 
 
 def make_speaker_baffle(p: Params) -> Part:
+    """Front panel. The tongue on its back drops into the box's groove and presses on the foam cord."""
     W, H, D = p.spk_outer
-    t = p.spk_wall
     z0 = D - p.spk_baffle_t
-    baffle = Pos(0, 0, z0) * rounded_block(W, H, p.spk_baffle_t, 8)
+    baffle = Pos(0, 0, z0) * rounded_block(W, H, p.spk_baffle_t, p.spk_corner_r)
+    a, b = p.spk_groove_in + p.fit, p.spk_groove_in + p.spk_groove_w - p.fit
+    tongue = spk_ring(p, a, b, p.spk_tongue_h + 0.01, z0 - p.spk_tongue_h)
+    baffle += chamfer(tongue.faces().sort_by(Axis.Z)[0].edges(), 0.6)   # lead-in: the tongue finds the groove
     baffle -= Pos(W / 2, H / 2, z0 - 1) * Cylinder(p.spk_cutout_d / 2, p.spk_baffle_t + 2, align=CBOT)
     for x, y in spk_screw_xy(p):
         through = p.screw_clear if p.use_inserts else p.self_tap_d
@@ -530,10 +582,10 @@ def make_speaker_baffle(p: Params) -> Part:
         if p.use_inserts:
             baffle -= Pos(x, y, z0 - 1) * Cylinder(p.insert_d / 2, p.spk_insert_depth + 1, align=CBOT)
     assert p.spk_outer[2] - p.spk_baffle_t - p.spk_wall > p.spk_basket_h + 5, "box too shallow for the basket"
-    for x in (t + 5, W - t - 5):
-        for y in (t + 5, H - t - 5):
-            baffle -= Pos(x, y, z0 - 1) * Cylinder(p.screw_clear / 2, p.spk_baffle_t + 2, align=CBOT)
-            baffle -= Pos(x, y, D - p.screw_head_h) * Cylinder(p.screw_head_d / 2, p.screw_head_h + 1, align=CBOT)
+    assert p.spk_screw_inset + p.screw_head_d / 2 < (W - p.spk_frame - 4) / 2, "baffle screw heads under the grille"
+    for x, y in spk_baffle_screw_xy(p):
+        baffle -= Pos(x, y, z0 - 1) * Cylinder(p.screw_clear / 2, p.spk_baffle_t + 2, align=CBOT)
+        baffle -= Pos(x, y, D - p.screw_head_h) * Cylinder(p.screw_head_d / 2, p.screw_head_h + 1, align=CBOT)
     return baffle
 
 
@@ -658,6 +710,18 @@ def make_fit_test_screws(p: Params) -> Part:
     return part
 
 
+def make_fit_test_joint(p: Params) -> Part:
+    """Coupon: one 45 mm corner of the real speaker box rim (left) and baffle (right), in print orientation.
+    Press in an M3 insert and a piece of foam cord, screw together with M3 x 8. The faces must close
+    fully. Too tight or loose: change spk_groove_w."""
+    size, gap = 45, 6
+    depth = p.spk_outer[2] - p.spk_baffle_t
+    h = p.spk_rim_h + 2
+    rim = Pos(0, 0, h - depth) * (make_speaker_box(p) & Pos(0, 0, depth - h) * Box(size, size, h, align=MIN))
+    corner = make_speaker_baffle(p) & Pos(0, 0, depth - 10) * Box(size, size, 30, align=MIN)
+    return rim + Pos(size + gap, size, p.spk_outer[2]) * Rot(180, 0, 0) * corner
+
+
 # ---------------------------------------------------------------- output
 def print_orientation(p: Params, parts: dict) -> dict:
     out = dict(parts)
@@ -737,6 +801,7 @@ def main():
         "tube_anchor": make_tube_anchor(p),
         "fit_test": make_fit_test(p),
         "fit_test_screws": make_fit_test_screws(p),
+        "fit_test_joint": make_fit_test_joint(p),
     }
     for name, shp in parts.items():
         assert shp.is_valid, f"{name} is not a valid solid"

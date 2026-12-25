@@ -160,7 +160,7 @@ def box_layout(p: Params) -> str:
         a(f"<line x1='{lx}' y1='{ly}' x2='{lx + 26}' y2='{ly}' stroke='{C[n]}' stroke-width='6' stroke-linecap='round'/>")
         a(f"<text x='{lx + 32}' y='{ly + 4}' font-size='12' font-weight='600' fill='#0f172a'>{t}</text>")
     a(f"<circle cx='{ox + 10}' cy='{ly + 30}' r='6' fill='#fbbf24' stroke='#92400e' stroke-width='1.5'/>"
-      f"<text x='{ox + 24}' y='{ly + 34}' font-size='12' font-weight='600'>M3 insert (16 total incl. speaker box)</text>")
+      f"<text x='{ox + 24}' y='{ly + 34}' font-size='12' font-weight='600'>M3 insert (20 total incl. speaker box)</text>")
     a(f"<circle cx='{ox + 410}' cy='{ly + 30}' r='5' fill='#e2e8f0' stroke='#334155' stroke-width='1.5'/>"
       f"<text x='{ox + 424}' y='{ly + 34}' font-size='12' font-weight='600'>M2 insert (20 total incl. lid)</text>")
     a(f"<text x='{X(L / 2)}' y='{oy - 22}' text-anchor='middle' font-size='13' font-weight='700' fill='#475569'>"
@@ -176,15 +176,15 @@ def box_layout(p: Params) -> str:
 
 HARDWARE = [
     # (part, size, qty, where)
-    ("Heat-set insert", "M3 × 4 × 5 (4 mm long, 5 mm OD)", "16",
-     "Box: 4 lid bosses + 4 S3 standoffs · Speaker box: 4 · Speaker baffle: 4, from the back"),
+    ("Heat-set insert", "M3 × 4 × 5 (4 mm long, 5 mm OD)", "20",
+     "Box: 4 lid bosses + 4 S3 standoffs · Speaker box rim: 8 · Speaker baffle: 4, from the back"),
     ("Heat-set insert", "M2 × 4 × 3.2 (4 mm long, 3.2 mm OD)", "20",
      "Box: relay 4, main board 4, U4 amp 2, buck carrier 4 · Lid: display 4, lid board 2"),
     ("Screw", "M3 × 6", "8", "Lid → box (4) · S3 breakout (4, with washers: its holes are 4.8 mm)"),
     ("Screw", "M2 × 6", "14", "Relay (4, with M2 washers: its holes are 3 mm) · main board (4) · U4 amp (2) · buck carrier (4)"),
     ("Screw", "M2 × 6", "4", "Display PCB → lid posts, with M2 washers (its holes are 3 mm). Not longer: it bottoms out before it clamps"),
     ("Screw", "M2 × 8", "2", "Lid board → lid posts (2 mm holes)"),
-    ("Screw", "M3 × 8", "4", "Speaker baffle → speaker box"),
+    ("Screw", "M3 × 8", "8", "Speaker baffle → speaker box: 4 corners + the middle of each side"),
     ("Screw", "M3 × 16", "4", "Grille + driver → baffle. Heads sit in the grille recesses"),
     ("Screw", "#8 or M4 countersunk", "2", "Mounting ears → wall / shelf (4.5 mm holes)"),
     ("Panel connector", "GX12 2-pin / 3-pin (nut included)", "2 + 3", "J1 PUMP, J4 SPKR / J2 STAND, J3 BUCKET, J5 LEAK"),
@@ -198,12 +198,15 @@ HARDWARE = [
     ("Wire", "20–22 AWG", "—", "12 V and 5 V power runs"),
     ("Wire", "22–26 AWG / Dupont / JST-XH", "—", "Signals"),
     ("Wire", "18–22 AWG 2-core", "—", "Speaker (box → J4)"),
+    ("Foam cord", "3 mm round, closed-cell (sponge)", "47 cm", "Speaker box seal: in the groove around the rim. Buy 1 m"),
+    ("Polyfill", "Polyester pillow stuffing", "—", "Loose behind the driver, so the wires can't rattle"),
     ("Zip ties", "2.5 mm wide", "~10", "Anchors behind each connector"),
 ]
 
 STEPS = [
     ("Measure and test-print first", "enclosure/previews/colorway/hero.png", [
         "Print <b>fit_test</b> (GX12, DC jack, LED) and <b>fit_test_screws</b> (M2 inserts). Set the best sizes in Params.",
+        "Print <b>fit_test_joint</b> before the speaker box and baffle: one M3 insert, a bit of foam cord, one <b>M3 × 8</b>. It must close with no gap; if not, change <b>spk_groove_w</b>.",
         "Print <b>paper-template.pdf</b> at 100 % and lay every board and the display on it.",
         "Bench-test everything on the breadboard before soldering anything (step 4).",
     ]),
@@ -213,9 +216,9 @@ STEPS = [
         "Bambu A1 · PLA Matte · 0.2 mm layers · 4 walls · 25 % gyroid. Open faces up, no supports.",
         "Optional: lid gasket in TPU. Paint-fill the engraved name and snowflake Scarlet.",
     ]),
-    ("Heat-set inserts (16 × M3, 20 × M2)", "enclosure/previews/box-interior.png", [
+    ("Heat-set inserts (20 × M3, 20 × M2)", "enclosure/previews/box-interior.png", [
         "<b>M3 × 4 × 5</b> and <b>M2 × 4 × 3.2</b>: the 4 mm long ones. Longer ones leave no room for melted plastic.",
-        "<b>M3:</b> 4 lid bosses, 4 S3 standoffs, 4 speaker box corners, and the 4 wide holes in the <b>back</b> of the speaker baffle.",
+        "<b>M3:</b> 4 lid bosses, 4 S3 standoffs, 8 in the speaker box rim (corners and the middle of each side), and the 4 wide holes in the <b>back</b> of the speaker baffle.",
         "<b>M2:</b> every other standoff in the box, the 4 display posts and the 2 lid board posts. The flat side of a display post is thin: go gently there and keep the glass side free of bulges.",
         "Iron at ~220 °C with an insert tip. Press straight down until flush; don't twist. Let cool before screwing.",
     ]),
@@ -269,7 +272,9 @@ STEPS = [
     ]),
     ("Speaker box", "enclosure/previews/speaker.png", [
         "GX12 2-pin socket in the back wall. Leads inside: red to the <b>4.8 mm</b> (+) tab, black to the 2.8 mm tab.",
-        "Baffle onto the box: <b>4 × M3 × 8</b> into the inserts.",
+        "<b>Foam cord</b> into the bottom of the rim groove, all the way round, ends butted together.",
+        "Baffle on, tongue into the groove: <b>8 × M3 × 8</b>. Start all 8 by hand, then tighten in a cross pattern until the faces close with no gap.",
+        "Tape the two leads to the wall or wrap them in foam. Fill the space behind the driver loosely with <b>polyfill</b>, pulled apart, not packed. Keep it off the back of the cone.",
         "Driver into the 98.5 mm hole, foam gasket down. Grille on top: <b>4 × M3 × 16</b> through grille + frame into the baffle's inserts.",
         "Snug, not tight: the inserts sit in PLA.",
     ]),

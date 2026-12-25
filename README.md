@@ -640,7 +640,7 @@ The host tests (`bash test/run.sh`) also run the same model against the controll
 - **Speaker box:** 140 × 140 × 120 mm.
 - **Printer:** Bambu Lab A1. See [Print settings](#print-settings).
 - **Screws:** every screw goes into a heat-set insert (`use_inserts = True`). Counts and lengths: [parts list](docs/parts.md#screw-and-insert-counts).
-  - **M3 inserts (16):** lid, S3 breakout, speaker box, speaker baffle.
+  - **M3 inserts (20):** lid, S3 breakout, speaker box, speaker baffle.
   - **M2 inserts (20):** relay, main board, amp, buck carrier, display, lid board. Add M2 washers on the relay and display (their holes are 3 mm).
   - Set `use_inserts = False` to drive screws straight into the plastic instead.
 
@@ -662,8 +662,8 @@ The host tests (`bash test/run.sh`) also run the same model against the controll
 | `box` | Base: standoffs (S3, relay, main board, buck carrier, amp), GX12 holes on the bottom wall, zip-tie anchors, weep hole, mounting ears. Back engraved "THIRST-O-MATIC v3.2". |
 | `lid` | Display window, LED, posts for the display and lid board. Engraved "THIRST-O-MATIC". 4.0" touchscreen window with a recess for the glass and posts for the module. Module sizes were measured Dec 15 and 16. |
 | `gasket` | Optional lid seal (TPU) |
-| `speaker_box` | Sealed box for the Dayton driver, GX12 socket in the back |
-| `speaker_baffle` | Front panel the driver screws into |
+| `speaker_box` | Sealed box for the Dayton driver, GX12 socket in the back. The 15 mm rim keeps the sides from bending in; its groove holds a foam cord seal. |
+| `speaker_baffle` | Front panel the driver screws into. A tongue on its back fits the box's groove and squeezes the cord. |
 | `speaker_grille` | Guard over the cone, held by the driver screws |
 | `tube_clip` | Holds the pump tube on the stand rim |
 | `tube_anchor` | Optional backup: push pin for a 1/4" hole in the stand lip, with velcro strap slots |
@@ -689,19 +689,22 @@ For all final parts, in Bambu Studio:
 - **Check the preset and wall loops before every slice.** A 3MF from `enclosure/out` loads the shape only, not these settings. Bambu Studio keeps whatever preset you used last.
 - **Don't use 0.12mm High Quality.** It is much slower, and hole fits may differ from the coupon.
 - **Print the coupons first** (`fit_test`, `fit_test_screws`), with the same settings and filament as the final parts. `fit_test_screws` is for the M2 inserts: melt one into each size. Set the winning hole sizes in `Params` and rebuild before you print the box, lid or speaker parts.
+- **Print `fit_test_joint` before the speaker box and baffle.** It is one corner of their tongue and groove joint. How to test it: [parts list](docs/parts.md#still-to-measure).
+- **Print `speaker_box` and `speaker_baffle` as a pair.** Ones printed before Dec 25, 2026 don't fit the new ones: the screws moved and the joint is new. The grille hasn't changed, so reuse it.
 - **`speaker_grille` prints face down**, bars on the plate. The other way up, its bars would bridge about 95 mm of air.
 - **`gasket` is optional and needs TPU**, so these settings don't apply to it.
 
-Slicer estimates from Dec 17, 2026, one part per plate. Times include about 6 min of prep. Hole-size changes will barely move them.
+Slicer estimates from Dec 17, 2026 (`speaker_box`, `speaker_baffle` and `fit_test_joint`: Dec 25), one part per plate. Times include about 6 min of prep. Hole-size changes will barely move them.
 
 | Part | Time | Filament | Colour |
 |---|---|---|---|
 | `box` | 4 h 25 min | 198 g | Grass Green |
 | `lid` | 2 h 1 min | 69 g | Ivory |
-| `speaker_box` | 6 h 6 min | 305 g | Scarlet |
-| `speaker_baffle` | 1 h 31 min | 50 g | Ivory |
+| `speaker_box` | 7 h 36 min | 346 g | Scarlet |
+| `speaker_baffle` | 1 h 39 min | 54 g | Ivory |
 | `speaker_grille` | 1 h 5 min | 33 g | Grass Green |
-| **Five main parts** | **about 15 h** | **655 g** | |
+| **Five main parts** | **about 17 h** | **700 g** | |
+| `fit_test_joint` (coupon) | 41 min | 18 g | — |
 | `tube_clip` | 20 min | 3 g | — |
 | `tube_anchor` (optional) | 15 min | 3 g | — |
 | `probe_hanger` (capacitive mode only) | 28 min | 17 g | — |
