@@ -76,7 +76,7 @@ def main():
     fx, fy = p.inner(*p.flake_at)
     name_fill = inlay(lid, wx, ly + p.name_dy, z, 110, 12)
     flake_fill = inlay(lid, fx, fy, z, 22, 22)
-    label_fill = inlay(lid, led[0], led[1] + 7, z, 24, 5.5)
+    label_fill = inlay(lid, led[0], led[1] + 8, z, 30, 7)
     back_fill = inlay(box, ol / 2, ow / 2, 0.05, 130, 10)
 
     # LED dome peeks through

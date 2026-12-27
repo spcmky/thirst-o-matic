@@ -314,7 +314,9 @@ def lead_in_cone(x: float, y: float, z_top: float, d: float, c: float) -> Part:
 
 
 def engraving(text: str, size: float, plane: Plane, depth=0.8) -> Part:
-    return extrude(plane.offset(-depth) * Text(text, size), amount=depth + 0.1)
+    """Bold engraved text. Regular weight at 3-8 mm gave 0.3-0.8 mm grooves, which closed up on the printer."""
+    assert size >= 7, f"engraved '{text}' too small: bold strokes are about 1 mm wide at size 7"
+    return extrude(plane.offset(-depth) * Text(text, size, font_style=FontStyle.BOLD), amount=depth + 0.1)
 
 
 def snowflake(r=9.0, w=1.4) -> Sketch:
@@ -422,15 +424,15 @@ def make_box(p: Params) -> Part:
     for x, (label, hole) in zip(p.connector_x(), p.connectors):
         d, flats = getattr(p, hole)
         box -= Pos(x, p.wall / 2, cz) * teardrop_y(d, flats, p.wall + 2)
-        box -= engraving(label, 4, Plane(origin=(x, 0, cz + d / 2 + 6), x_dir=(1, 0, 0), z_dir=(0, -1, 0)))
+        box -= engraving(label, 7, Plane(origin=(x, 0, cz + d / 2 + 6.5), x_dir=(1, 0, 0), z_dir=(0, -1, 0)))
     box -= Pos(p.wall + 12, p.wall / 2, p.floor_t + p.weep_hole_d / 2 + 0.4) * Rot(90, 0, 0) * Cylinder(p.weep_hole_d / 2, p.wall + 2)
 
     # Floor labels, back label
     (al, aw), _, aat = p.amp_board
     ax0, ay0 = p.inner(*aat)
-    box -= engraving("U4 AMP", 3, Plane(origin=(ax0 + al / 2, ay0 - 5, p.floor_t), x_dir=(1, 0, 0), z_dir=(0, 0, 1)), 0.4)
+    box += raised_label("U4 AMP", ax0 + al / 2, ay0 - 5.5, p.floor_t)
     back = Plane(origin=(ol / 2, ow / 2, 0), x_dir=(-1, 0, 0), z_dir=(0, 0, -1))
-    box -= engraving("THIRST-O-MATIC v3.2", 7, back)
+    box -= engraving("THIRST-O-MATIC v3.2", 9, back)
     return box
 
 
@@ -491,10 +493,10 @@ def make_lid(p: Params) -> Part:
     def face_at(x, y):
         return Plane(origin=(x, y, top), x_dir=(1, 0, 0), z_dir=(0, 0, 1))
 
-    lid -= engraving("THIRST-O-MATIC", 8, face_at(wx, ly + p.name_dy))
+    lid -= engraving("THIRST-O-MATIC", 10, face_at(wx, ly + p.name_dy))
     fx, fy = p.inner(*p.flake_at)
     lid -= extrude(Plane.XY.offset(top - 0.6) * (Pos(fx, fy) * snowflake(8)), amount=0.7)
-    lid -= engraving("STATUS", 3.4, face_at(led[0], led[1] + 7))
+    lid -= engraving("STATUS", 7, face_at(led[0], led[1] + 8))
     return lid
 
 
@@ -563,7 +565,7 @@ def make_speaker_box(p: Params) -> Part:
     for fx in (18, W - 18):
         for fz in (18, depth - 18):
             box += Pos(fx, 0.01, fz) * Rot(90, 0, 0) * Cylinder(6, 1.5, align=CBOT)
-    box -= engraving("SPKR", 5, Plane(origin=(W / 2, H * 0.25 + 12, 0), x_dir=(-1, 0, 0), z_dir=(0, 0, -1)))
+    box -= engraving("SPKR", 8, Plane(origin=(W / 2, H * 0.25 + 13, 0), x_dir=(-1, 0, 0), z_dir=(0, 0, -1)))
     return box
 
 
