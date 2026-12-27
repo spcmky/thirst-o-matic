@@ -58,7 +58,7 @@ Most of the build is already on hand. The rest was ordered Dec 12, 2026 (most ar
 | D2 | 1N5822 Schottky diode, 3 A (pack) | Reverse-polarity crowbar across the 12 V input after F1. Stripe to +12 V. If the plug is reversed, D2 holds the input under about 1 V, which protects the bucks. F1 is meant to blow, but may not: a 12 V 3 A supply can go into current limit, or take a long time to blow a 2 A fuse. If nothing powers up, unplug at once, check the plug polarity, then check F1 and D2 before trying again. |
 | — | 2N2222A NPN transistors (200) | **Not used (spare).** Was the LCD backlight switch (Q1). The touchscreen has its own. |
 | — | Rindion 32-pc double-sided perfboard kit | 5×7 cm main board (dividers). 4×6 cm lid board (LED1). 4×6 cm buck carrier (U2, U3). |
-| — | 22 AWG 3-conductor cable | Sensor runs (J2, J3, J5) |
+| — | 22 AWG 3-conductor cable | Sensor runs (J2, J3, J5). Its single wires also do the 12 V and 5 V power wiring inside the box. |
 | — | 20 AWG 2-conductor cable | Pump (J1) and speaker (J4) runs |
 | — | M3 × 4 × 5 heat-set inserts (4 mm long, 5 mm OD), from the insert kit on hand | 20: lid bosses, S3 standoffs, speaker box, speaker baffle (see counts below) |
 | — | M2 × 4 × 3.2 heat-set inserts (4 mm long, 3.2 mm OD), from the same insert kit (60 on hand) | 20: relay, main board, U4 amp, buck carrier, display, lid board |
@@ -76,7 +76,7 @@ Most of the build is already on hand. The rest was ordered Dec 12, 2026 (most ar
 | — | 68-pc PCB screw terminal kit (2.54 / 5.08 mm) | Blue 5.08 mm terminals for power wiring. 4 × green 2.54 mm 2-pin on the buck carrier (U2/U3 IN and OUT). |
 | — | Flux pen | GX12 solder cups, perfboard |
 | M1 (new) | 4-pack DC 3–5 V brushless mini submersible pumps + 2× 1 m vinyl tubing, $10.59 | Replaces last year's pump; spares. 0.18 A, lift 40–110 cm, outlet 7.5 mm OD (fits ~6 mm ID tubing). Calibrate 'Pump flow rate' with the tube going over the bucket rim. |
-| LS1 leads | Insulated female quick-disconnects, 2.8 mm + 4.8 mm | Speaker tabs are two sizes (polarity keyed). Crimp onto 18–22 AWG speaker cable. Amp end uses the green screw terminal that ships with each MAX98357A. |
+| LS1 leads | Insulated female quick-disconnects, 2.8 mm + 4.8 mm | Speaker tabs are two sizes (polarity keyed). Crimp onto the 20 AWG speaker cable. Amp end uses the green screw terminal that ships with each MAX98357A. |
 
 ## Arrived Dec 17, 2026
 

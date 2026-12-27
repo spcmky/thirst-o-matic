@@ -273,7 +273,9 @@ Pin 1 first, as printed next to the header. If the order on your module differs,
 
 | Use | Wire |
 |---|---|
-| 12 V and 5 V power | 20 AWG red / black. 22 AWG with tinned ends into the green 2.54 mm terminals on the buck carrier. |
+| 12 V and 5 V power inside the box | 22 AWG red / black, ends tinned. It has to fit the green 2.54 mm terminals on the buck carrier. |
+| Pump and speaker (J1, J4) | 20 AWG 2-core, including the short leads from the sockets into the box |
+| Sensors and leak probe (J2, J3, J5) | 22 AWG 3-core |
 | Signals | 22–26 AWG |
 | Display header | Dupont female ends, so the lid unplugs |
 
@@ -294,14 +296,14 @@ U2 and U3 sit on the buck carrier. Each buck's IN and OUT have their own 2-pin t
 | # | From | To | Wire | Note |
 |---|---|---|---|---|
 | P1 | J0 DC jack + pigtail | F1 fuse holder lead | As is | Find the + pigtail with the meter, brick plugged in. Solder + heat shrink. |
-| P2 | F1 other lead | U2 IN+ and U3 IN+ (two red wires) + D2 striped leg | 20 AWG red | One soldered splice, heat-shrunk |
-| P3 | J0 − pigtail | U2 IN− and U3 IN− (two black wires) + D2 plain leg | 20 AWG black | **Star ground** point |
-| P4 | U2 OUT+ terminal (buck carrier) | C2 + leg, relay DC+, relay COM screw | 20 AWG red | C2 1000 µF soldered on the carrier right across U2's OUT pins, stripe to OUT− |
-| P5 | U2 OUT− terminal (buck carrier) | C2 − leg, relay DC−, J1 pin 2 | 20 AWG black | Pump ground never goes near the main board |
-| P6 | Relay NO screw | J1 pin 1 | 20 AWG red | |
-| P7 | U3 OUT+ / OUT− | Main board T1 +5V (C2) / GND (C4) | 20 AWG red / black | |
-| P8 | Main T2 +5V / GND | S3 breakout 5V / right-hand GND screws | 20–22 AWG red / black | The S3 gets power here. **Never** through the breakout's barrel jack. T2 also takes the display's VCC / GND (W12). |
-| P9 | Main T3 +5V / GND | U4 amp VIN / GND | 22 AWG | T3 GND also takes the lid LED's GND (W11). |
+| P2 | F1 other lead | U2 IN+ and U3 IN+ (two red wires) + D2 striped leg | 22 AWG red | One soldered splice, heat-shrunk |
+| P3 | J0 − pigtail | U2 IN− and U3 IN− (two black wires) + D2 plain leg | 22 AWG black | **Star ground** point |
+| P4 | U2 OUT+ terminal (buck carrier) | C2 + leg, relay DC+, relay COM screw | 22 AWG red, Y-spliced near the relay | C2 1000 µF soldered on the carrier right across U2's OUT pins, stripe to OUT− |
+| P5 | U2 OUT− terminal (buck carrier) | C2 − leg, relay DC−, J1 pin 2 | 22 AWG black, Y-spliced near the relay to J1's own 20 AWG lead | Pump ground never goes near the main board |
+| P6 | Relay NO screw | J1 pin 1 | 20 AWG red | This is J1's own lead |
+| P7 | U3 OUT+ / OUT− | Main board T1 +5V (C2) / GND (C4) | 22 AWG red / black | |
+| P8 | Main T2 +5V / GND | S3 breakout 5V / right-hand GND screws | 22 AWG red / black | The S3 gets power here. **Never** through the breakout's barrel jack. T2 also takes the display's VCC / GND (W12). |
+| P9 | Main T3 +5V / GND | U4 amp VIN / GND | 22 AWG red / black | T3 GND also takes the lid LED's GND (W11). |
 
 ### Signal wires
 

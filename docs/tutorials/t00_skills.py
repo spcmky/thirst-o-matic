@@ -265,7 +265,7 @@ def sections():
         page(1, "Strip a wire", "Remove just enough insulation. Too much leaves bare copper that can touch something.", pic_strip(),
              ["Practise on 5 scrap ends of the 22 AWG wire: 7 mm, 2 mm and 4 mm.",
               "Check each end: no cut strands, no nicked copper."], h="3.7in",
-             learn=("AWG", "is the wire size. Bigger number = thinner wire. 22 AWG is the thin signal and 5 V wire, 20 AWG is a little thicker, for 12 V and the pump.")),
+             learn=("AWG", "is the wire size. Bigger number = thinner wire. 22 AWG is the thinner one, for signals, sensors and the power wiring inside the box. 20 AWG is a little thicker, for the pump and speaker.")),
         page(2, "Tin a wire end", "Tinned ends don't fray under a screw and solder to a cup in a second.", pic_tin(),
              ["Iron on, about 330 °C. Wipe the tip on the sponge, then melt a little solder on the tip: it should look shiny.",
               "Tin 5 of your practice ends. Each one silver, not a blob."],

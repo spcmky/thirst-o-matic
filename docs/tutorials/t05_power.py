@@ -117,7 +117,7 @@ def pic_logic():
     wire(s, [m["T2 −"], (248, 180), (360, 180), (360, 270)], BLK)
     wire(s, [m["T3 +"], (304, 160), (540, 160), (540, 270)], RED)
     wire(s, [m["T3 −"], (360, 140), (620, 140), (620, 270)], BLK)
-    lines(s, 450, 40, ["*Every red here is +5 V (logic).", "*Every black is GND.", "Carrier end: 22 AWG.", "Main board end: blue 5.08 mm", "terminals take 20 or 22 AWG."], 13)
+    lines(s, 450, 40, ["*Every red here is +5 V (logic).", "*Every black is GND.", "All of it is 22 AWG, to fit", "the carrier's tiny terminals."], 13)
     return s.markup()
 
 
