@@ -11,7 +11,7 @@ Work through sheets 0 to 9 in this order. Sheet 10 is a reference: keep it besid
 | 2 | [Lid board](02-lid-board.pdf) | The 4×6 cm LED board: T7, R6, LED1 |
 | — | [Buck carrier](../buck-carrier/buck-carrier.pdf) | U2 and U3 on their carrier (built and tested Dec 18) |
 | 3 | [Panel connectors](03-panel-connectors.pdf) | GX12 leads, D1 on J1, the 12 V harness (J0, F1, D2), sockets into the wall |
-| 4 | [Inserts and mounting](04-inserts-and-mounting.pdf) | All 40 heat-set inserts, then every board into the box |
+| 4 | [Inserts and mounting](04-inserts-and-mounting.pdf) | All 40 heat-set inserts, with a map of the [box](../assembly/insert-map-box.svg) and the [lid](../assembly/insert-map-lid.svg), then every board into the box |
 | 5 | [Power wiring](05-power-wiring.pdf) | P1–P9: carrier, relay, J1, main board, S3 and amp power, first 12 V check |
 | 6 | [Signal wiring](06-signal-wiring.pdf) | W1–W10: sensors, leak probe with R5, R8/R9 monitor, relay input, amp, J4 |
 | 7 | [Lid and screen](07-lid-and-screen.pdf) | Screen and lid board on the lid, W12 screen cable, W11 LED wires |
@@ -19,7 +19,7 @@ Work through sheets 0 to 9 in this order. Sheet 10 is a reference: keep it besid
 | 9 | [Outside cables and first power](09-cables-and-first-power.pdf) | Sensor, pump and leak probe plugs, then power up one piece at a time |
 | 10 | [GX12 connectors](10-gx12-connectors.pdf) | Reference for every wire that meets a GX12, by technique (A to F) and by connector. Use it alongside sheets 3, 5, 6, 8 and 9, not after them |
 
-The sheets take their facts from the [wiring guide](../assembly/wiring-guide.md), the [parts list](../parts.md) and the board layouts in [build_boards.py](../diagrams/build_boards.py). If one of those changes, rebuild:
+The sheets take their facts from the [wiring guide](../assembly/wiring-guide.md), the [parts list](../parts.md) and the board layouts in [build_boards.py](../diagrams/build_boards.py). Sheet 4 also draws its insert maps from [enclosure.py](../../enclosure/enclosure.py). If one of those changes, rebuild:
 
 ```bash
 cd enclosure && uv run python ../docs/tutorials/build.py          # all of them

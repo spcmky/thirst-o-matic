@@ -1,9 +1,13 @@
 """04 Inserts and mounting: heat-set inserts in every printed part, then each board into the box."""
+import sys
+
 from kit import (HERE, image, box_map, BLK, DOCS, GREY, GRN, RED, ROOT, arrow, callout, cover, inline_svg, lines, new_svg, page, picture, ticks)
 
 NAME, TITLE = "04-inserts-and-mounting", "Thirst-O-Matic tutorial 4: inserts and mounting"
 LAYOUT = DOCS / "assembly/box-layout.svg"
 PREV = ROOT / "enclosure/previews"
+sys.path.insert(0, str(DOCS / "assembly"))
+import build_insert_map  # noqa: E402
 
 
 def pic_insert():
@@ -52,6 +56,7 @@ def pic_relay():
 
 
 def sections():
+    insert_box, insert_lid = build_insert_map.build()
     return [
         cover("Inserts and mounting: what you are doing",
               "Brass inserts melted into the printed posts give every screw a real thread. Then each board is screwed into the box.",
@@ -74,15 +79,18 @@ def sections():
               "Went in crooked? While it's still hot, put the iron back and gently straighten it, or pull it out and try again."],
              learn=("Why inserts?", "A screw driven straight into plastic strips its hole after a few turns. Brass threads last for years of opening the lid."),
              h="3.9in"),
-        page(2, "Inserts in the box", "Eight M3 and fourteen M2.", box_map(),
-             ["<b>M3:</b> the 4 lid bosses in the corners (orange circles).",
-              "<b>M3:</b> the 4 S3 breakout standoffs, top-left.",
-              "<b>M2:</b> relay 4, main board 4, buck carrier 4, amp 2 (grey circles).",
-              "Count when you're done: 8 M3, 14 M2."], h="5.1in"),
-        page(3, "Inserts in the lid", "Six M2: four for the screen, two for the lid board.", picture(PREV / "lid-underside.png", 790, 520),
-             ["<b>M2:</b> the 4 screen posts. One side of each post is flat and thin: go gently, keep the iron straight, and don't let melted plastic bulge out toward the window.",
+        page(2, "Inserts in the box", "Eight M3 and fourteen M2. The boards go in later: their outlines show which posts are which.", insert_box,
+             ["Turn the box so the row of connector holes is nearest you, like the map.",
+              "<b>M3 (orange):</b> the 4 tall posts in the corners, then the 4 S3 breakout posts, top-left.",
+              "<b>M2 (grey):</b> relay 4, main board 4, buck carrier 4, amp 2.",
+              "Nothing goes where there's a red cross.",
+              "Count when you're done: 8 M3, 14 M2."], h="6.3in"),
+        page(3, "Inserts in the lid", "Six M2: four for the screen, two for the lid board.",
+             [(insert_lid, "5.2in"), (picture(PREV / "lid-underside.png", 790, 520), "2.3in")],
+             ["Lay the lid face down, screen window to the right, like the map and the picture.",
+              "<b>M2:</b> the 4 screen posts. One side of each post is flat and thin: go gently, keep the iron straight, and don't let melted plastic bulge out toward the window.",
               "<b>M2:</b> the 2 lid board posts on diagonal corners.",
-              "Look through the window from the front: no bulges or strings near the glass recess."], h="5.0in"),
+              "Look through the window from the front: no bulges or strings near the glass recess."]),
         page(4, "Inserts in the speaker box and baffle", "Twelve M3.", picture(PREV / "speaker.png", 790, 520),
              ["<b>M3:</b> the 8 holes in the speaker box rim: 4 corners and the middle of each side. Keep melted plastic out of the groove beside them.",
               "<b>M3:</b> the 4 wide holes in the <b>back</b> of the baffle (the flat panel with the big round hole). They go in from the back, not the front.",
