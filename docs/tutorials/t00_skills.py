@@ -15,7 +15,8 @@ ORDER = [("0", "Skills (this one)", "Practise on a spare perfboard first"),
          ("7", "Lid and screen", "Screen, lid board, the lid cable"),
          ("8", "Speaker box", "Driver, socket, baffle and the speaker cable"),
          ("9", "Outside cables and first power", "Sensor, pump and leak plugs; power up in order"),
-         ("10", "GX12 connectors", "Reference: keep it beside you for sheets 3, 5, 6, 8 and 9")]
+         ("10", "GX12 connectors", "Reference: keep it beside you for sheets 3, 5, 6, 8 and 9"),
+         ("11", "12 V input", "Fuse, splices and lengths, slowly: use it at sheet 3 step 7 and sheet 5 step 2")]
 
 
 def iron(s, x, y, ang=-35, L=170):
@@ -40,7 +41,7 @@ def pic_strip():
     s = new_svg(790, 330)
     s.text(10, 24, "How much insulation to take off", 16, weight="800")
     for i, (mm, use) in enumerate(((7, "Screw terminals: 6 to 7 mm"), (2.3, "Crimp contacts (Dupont, JST-XH): 2 to 2.5 mm"),
-                                   (4, "Solder cups and splices: about 4 mm"))):
+                                   (4, "Solder cups: about 4 mm (splices: 10 mm)"))):
         y = 80 + i * 80
         k = 14
         s.rect(60, y - 9, 300, 18, fill=RED, rx=9)

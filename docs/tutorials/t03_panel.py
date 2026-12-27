@@ -184,9 +184,9 @@ def sections():
                       ("J1, diode check", "Meter on the diode setting. Red probe on the <b>black</b> lead, black probe on the <b>red</b> lead", "About <b>0.5 V</b>. Swap the probes: <b>OL</b> (nothing)")],
                      head=["Socket", "Probes", "Expect"])
              + "<p class='tip warn'>J1 shows 0.5 V with the probes the other way round (red on red)? D1 is backwards. Fix it now: it would short the pump rail.</p>"),
-        page(7, "12 V input harness", "Jack, fuse, diode and the four wires to the bucks, joined in two splices. Work with the box on its back, pigtails pulled out.", pic_harness(),
+        page(7, "12 V input harness", "Jack, fuse, diode and four wires, joined in three splices. <b>Tutorial 11 takes this page and the next one slowly.</b> Box on its back, pigtails pulled out.", pic_harness(),
              ["<b>Fit J0 first.</b> The fuse holder won't fit through the jack's hole, so the harness is built with the jack already in the wall. Pigtails in from outside, turn the jack until its flat lines up with the hole's flat, nut on from inside: finger-tight plus a quarter turn.",
-              "Find the jack's <b>+ pigtail</b>: plug the brick into J0, meter on DC volts, read both pigtails (ends apart!). The one that reads +12 V with the red probe on it is +. Tape it red. <b>Unplug.</b>",
+              "Find the jack's <b>+ pigtail</b>: plug the brick into J0, meter on DC volts, read both pigtails (ends apart!). The one that reads +12 V with the red probe on it is +. <b>Unplug</b>, then tape it red.",
               "<b>P1:</b> + pigtail to one fuse holder lead. Heat shrink on first, twist, solder, shrink.",
               "<b>+12 V splice:</b> heat shrink on. Twist the fuse holder's other lead, two 15 cm red 22 AWG wires and D2's <b>striped</b> leg together. Solder. Shrink.",
               "<b>GND splice:</b> heat shrink on. Twist the − pigtail, two 15 cm black 22 AWG wires and D2's other leg. Solder. Shrink.",

@@ -2,7 +2,7 @@
 
 Printable step-by-step sheets for every soldering, crimping, wiring and assembly job, written for a first-time builder. Each step has its own page, with a picture and tick boxes. They follow the same format as the [buck carrier bench sheet](../buck-carrier/buck-carrier.pdf).
 
-Work through sheets 0 to 9 in this order. Sheet 10 is a reference: keep it beside you for sheets 3, 5, 6, 8 and 9.
+Work through sheets 0 to 9 in this order. Sheet 10 is a reference: keep it beside you for sheets 3, 5, 6, 8 and 9. Sheet 11 covers the 12 V input in more detail: use it in place of sheet 3 steps 7 and 8, and sheet 5 step 2.
 
 | # | Sheet | What it covers |
 |---|---|---|
@@ -18,6 +18,7 @@ Work through sheets 0 to 9 in this order. Sheet 10 is a reference: keep it besid
 | 8 | [Speaker box](08-speaker-box.pdf) | Socket, spade leads, baffle, driver, grille, speaker cable |
 | 9 | [Outside cables and first power](09-cables-and-first-power.pdf) | Sensor, pump and leak probe plugs, then power up one piece at a time |
 | 10 | [GX12 connectors](10-gx12-connectors.pdf) | Reference for every wire that meets a GX12, by technique (A to F) and by connector. Use it alongside sheets 3, 5, 6, 8 and 9, not after them |
+| 11 | [12 V input](11-12v-input.pdf) | Brick to buck carrier: where fuse F1 goes and why, wire lengths, splices P1 to P3 with D2, testing, first power into the bucks |
 
 The sheets take their facts from the [wiring guide](../assembly/wiring-guide.md), the [parts list](../parts.md) and the board layouts in [build_boards.py](../diagrams/build_boards.py). If one of those changes, rebuild:
 
@@ -43,6 +44,7 @@ Not confirmed yet. Each sheet tells you to go by what's printed on the part wher
 | LED height (about 3 mm off the board) | Tutorials 2 and 7 | Worked out from the lid model, then checked by eye in tutorial 7. |
 | Screen capacitors | Tutorial 7 | Only fitted if the screen tests showed they're needed. |
 | Leak probe on 3.3 V | Tutorial 9 | The dry and wet readings are checked at first power. |
+| 12 V wire lengths, and where the fuse holder sits | Tutorial 11 | Worked out from the box drawing. The jack's pigtails and the fuse holder haven't been measured. Lay the parts in the box before trimming. |
 
 None of the sheets has been followed at the bench yet.
 

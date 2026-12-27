@@ -168,7 +168,7 @@ def sections():
              ["Practise on a spare terminal: strip 6 to 7 mm, tin lightly, clamp, tug.",
               "Header pins instead of screws (the amp)? Crimp a Dupont female on the wire instead (tutorial 0, page 7) and push it on."],
              learn=("Ferrules", "are little metal tubes crimped over the strands. They do the same job as tinning. Use either, not both."), h="3.2in"),
-        page(2, "12 V into the carrier", "The harness's four ends go into the two IN terminals.", [(pic_photo(), "3.3in"), (pic_overview(), "3.6in")],
+        page(2, "12 V into the carrier", "The harness's four ends go into the two IN terminals. Tutorial 11, step 9, takes this slowly. Its step 10 is a powered check to do before page 3.", [(pic_photo(), "3.3in"), (pic_overview(), "3.6in")],
              ["Route the harness from J0 to the carrier's IN edge. Trim the four wires so they reach with a little slack, strip 6 mm, tin.",
               "Red <b>U2 IN +</b> wire into U2 IN <b>+</b> (right screw). Black <b>U2 IN −</b> into U2 IN <b>−</b> (left screw).",
               "Red <b>U3 IN +</b> into U3 IN <b>+</b>. Black <b>U3 IN −</b> into U3 IN <b>−</b>.",
